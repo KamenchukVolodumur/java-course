@@ -1,0 +1,9 @@
+add Milk 2
+add bread
+ADD milk 3
+
+list
+remove Butter
+add Eggs zero
+total
+quit

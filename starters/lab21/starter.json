@@ -1,0 +1,19 @@
+{
+  "readme": {
+    "title": { "ua": "Лабораторна 21: Конкурентність — агрегатор цін на авіаквитки", "en": "Lab 21: Concurrency — a Flight Price Aggregator" },
+    "files": [
+      { "names": ["FlightsDemo.java"], "status": { "ua": "**ваше**: п'ять симульованих постачальників уже створено", "en": "**yours**: the five simulated providers are already created" } },
+      { "names": ["model/*", "FlightProvider", "SimulatedProvider", "RateService"], "status": "given" },
+      { "names": ["ThreadedSearch", "Spinner", "ExecutorSearch", "AsyncSearch", "EventLoop", "MinPriceTask", "Pipeline", "PrintingSubscriber"], "status": "yours" },
+      { "names": ["PriceWatch", "UiThread", "LoadTest", "OfferStats", "OfferPublisher"], "status": { "ua": "**ваше**: порожні заготовки для вимірювань і ❓, тести їх не перевіряють", "en": "**yours**: empty stubs for the measurements and ❓, not tested" } },
+      { "names": ["src/test/java/..."], "status": "tests" }
+    ],
+    "jdk": 21,
+    "mains": ["pl.mini.flights.FlightsDemo"],
+    "stages": ["stage1", "stage2", "stage3", "stage4"],
+    "notes": {
+      "ua": "> Тести використовують власних детермінованих постачальників (фіксована затримка, ціни, збій), а не `SimulatedProvider`. Кожен тест обмежено 20 секундами: якщо ви десь забули `join`/`shutdown`, тест упаде за тайм-аутом, а не зависне.",
+      "en": "> The tests use their own deterministic providers (a fixed latency, prices and failure) instead of `SimulatedProvider`. Every test is limited to 20 seconds: if you forget a `join`/`shutdown` somewhere, the test fails with a timeout instead of hanging."
+    }
+  }
+}

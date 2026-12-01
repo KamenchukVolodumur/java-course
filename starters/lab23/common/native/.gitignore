@@ -1,0 +1,8 @@
+*.so
+*.dll
+*.dylib
+*.obj
+*.o
+*.exp
+*.lib
+*.ppm

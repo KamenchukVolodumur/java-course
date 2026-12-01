@@ -1,0 +1,18 @@
+{
+  "readme": {
+    "title": { "ua": "Лабораторна 24: Синхронізація — диспетчерська аеропорту", "en": "Lab 24: Synchronization — an Airport Dispatch Center" },
+    "files": [
+      { "names": ["AirportDemo.java", "VisibilityBug"], "status": { "ua": "**ваше**: експерименти для `NOTES.md`", "en": "**yours**: the experiments for `NOTES.md`" } },
+      { "names": ["Gate", "Transfers.moveNaive"], "status": "given" },
+      { "names": ["Counters", "TicketIds", "LockFreeStack", "Transfers.moveOrdered / moveTryLock", "SpinLock", "DispatcherLock", "Runways", "DepartureBoard", "BaggageBelt", "PreFlight", "Boarding", "FlightPhases", "CrewHandover", "Parker", "PassengerStats", "ScheduledDeparture"], "status": "yours" },
+      { "names": ["src/test/java/..."], "status": "tests" }
+    ],
+    "jdk": 21,
+    "mains": ["pl.mini.airport.AirportDemo"],
+    "stages": ["stage1", "stage2", "stage3", "stage4"],
+    "notes": {
+      "ua": "> Тести перевіряють коректність (жодне оновлення не загублене, інваріант пасажирів зберігається, семафор не пускає більше трьох літаків), а не швидкість: таблиці вимірювань, дамп потоків при взаємоблокуванні й відповіді на ❓ — у `NOTES.md`. Кожен тест обмежено 30 секундами, тож взаємоблокування дає падіння за тайм-аутом, а не зависання.",
+      "en": "> The tests check correctness (no lost updates, the passenger invariant holds, the semaphore lets in at most three planes), not speed: the measurement tables, the deadlock thread dump and the ❓ answers go into `NOTES.md`. Every test is limited to 30 seconds, so a deadlock fails with a timeout instead of hanging."
+    }
+  }
+}

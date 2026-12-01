@@ -1,0 +1,146 @@
+---
+title: Lab 23: Native Code — Image Processing with the FFM API
+description: MemorySegment and arenas (confined, shared, auto, global), bounds and thread confinement, ValueLayout, byte order and bit reinterpretation, heap array segments; structs with alignment, unions, arrays of structs and pointers between them; calling C standard library functions, strings, callbacks (qsort), errno and critical calls; a custom C library with output parameters and a progress callback, an AutoCloseable wrapper, jextract and a comparison with JNI.
+---
+
+## Before You Start
+
+> [!NOTE]
+> **Lectures:** 11.1 "Native Memory", 11.2 "Native Functions" · **Time:** 3 h · **Points:** 10
+
+You will write a small image processing library in which the pixels live in **native memory** and the heavy operations are performed by C code called through the Foreign Function & Memory API — without JNI and without a single line of C++ glue.
+
+```text
+lab23/
+├── native/
+│   ├── imgproc.h
+│   └── imgproc.c              ← stage 4
+└── src/main/java/pl/mini/img/
+    ├── ImgDemo.java
+    ├── memory/   Segments, Bits
+    ├── layout/   Layouts, Image, Pixel
+    ├── libc/     LibC
+    └── native_/  ImgProc (a wrapper over imgproc)
+```
+
+### Rules
+
+* JDK **22** or newer (the FFM API is final). Run with `--enable-native-access=ALL-UNNAMED` to avoid warnings.
+* A C compiler: `gcc`/`clang` (Linux/macOS, MinGW on Windows) or `cl` from Visual Studio.
+* No `sun.misc.Unsafe`. Every arena except `global` is closed.
+
+## A Quick Theory Recap
+
+```java
+try (Arena arena = Arena.ofConfined()) {
+    MemorySegment ints = arena.allocate(ValueLayout.JAVA_INT, 1_000);    // 1000 ints, zeroed
+    ints.setAtIndex(ValueLayout.JAVA_INT, 0, 42);
+}                                                                       // memory freed
+```
+
+```java
+static final StructLayout PIXEL = MemoryLayout.structLayout(
+        JAVA_BYTE.withName("r"), JAVA_BYTE.withName("g"), JAVA_BYTE.withName("b"), JAVA_BYTE.withName("a"));
+static final VarHandle R = PIXEL.varHandle(PathElement.groupElement("r"));
+```
+
+```java
+Linker linker = Linker.nativeLinker();
+MethodHandle strlen = linker.downcallHandle(
+        linker.defaultLookup().find("strlen").orElseThrow(),
+        FunctionDescriptor.of(JAVA_LONG, ADDRESS));
+long n = (long) strlen.invokeExact(arena.allocateFrom("Привіт"));
+```
+
+## Stage 1: Segments and Arenas (2 pts)
+
+The `Segments` class is a series of experiments; each prints its result, and the expected exceptions are caught and printed with their class name.
+
+1. Allocate 10 million `int`s in an `Arena.ofConfined()`, fill them with `i * 3`, compute the sum with `getAtIndex`. Compare the time with an `int[]` of the same length.
+2. **Bounds**: reading index 10 million → `IndexOutOfBoundsException`. **Lifetime**: keep the segment in a variable, close the arena and read → `IllegalStateException`. **Threads**: reading a confined segment from another thread → `WrongThreadException`; with `Arena.ofShared()` it works.
+3. `Arena.ofAuto()` — the GC frees the segment; `Arena.global()` — never. ❓ Fill in a table: who frees the memory, when, from which threads it is accessible, whether it can be closed explicitly — for all four arenas.
+4. `asSlice(offset, length)` — a "window" without copying; a change through the slice is visible in the original.
+5. **Heap segments**: `MemorySegment.ofArray(new int[]{...})`, copying into a native segment with `MemorySegment.copy` and back with `toArray(JAVA_INT)`. ❓ Why can a heap segment not be passed to a native function (without `critical(true)`)?
+
+### Bits — Bit Reinterpretation and Byte Order
+
+* `int floatBits(float f)` — write a `JAVA_FLOAT` and read a `JAVA_INT` from the same segment; compare with `Float.floatToRawIntBits`. For `1.0f` — `0x3F800000`.
+* Write the `int` `0x11223344` with `JAVA_INT.withOrder(BIG_ENDIAN)` and print the bytes one by one; repeat with `LITTLE_ENDIAN`. ❓ What is your machine's order (`ByteOrder.nativeOrder()`)?
+* "Pointer arithmetic": walk a byte segment with a step of 4 using `getAtIndex(JAVA_INT_UNALIGNED, ...)` at an arbitrary offset and explain why `_UNALIGNED` is needed.
+
+## Stage 2: Structs (3 pts)
+
+Describe C structs in Java with `MemoryLayout`:
+
+```c
+typedef struct { uint8_t r, g, b, a; } Pixel;            // 4 bytes
+
+typedef union {                                           // 4 bytes
+    uint32_t rgba;
+    Pixel    parts;
+} Color;
+
+typedef struct {
+    int32_t  width;
+    int32_t  height;
+    uint8_t  channels;        // 3 or 4
+    /* 7 bytes of padding */
+    Pixel   *data;            // a pointer to width*height pixels
+} Image;                      // 24 bytes on a 64-bit platform
+```
+
+* `Layouts.IMAGE` — a `structLayout` with an explicit `MemoryLayout.paddingLayout(7)`; check that `IMAGE.byteSize() == 24` and `IMAGE.byteOffset(groupElement("data")) == 16`. ❓ What happens without the padding (Java throws an alignment exception — which one)?
+* `Layouts.COLOR` — a `unionLayout`. Write `rgba = 0xFF102030` and read `parts.r`, `parts.a`. ❓ Explain the result in terms of byte order.
+* `Image.allocate(Arena arena, int w, int h)` — allocates an `Image` struct and, separately, a pixel array `sequenceLayout(w * h, PIXEL)`, and writes the pointer to the array into the `data` field (`ADDRESS`).
+* Access through `VarHandle`s with paths: `IMAGE.varHandle(groupElement("width"))`, the pixel `(x, y)` via `PIXELS.varHandle(sequenceElement(), groupElement("r"))` with the index `y * w + x`.
+* Read the `data` pointer back as a zero-length `MemorySegment` and extend it with `reinterpret(w * h * 4)` (or `ADDRESS.withTargetLayout(...)`). ❓ Why does FFM return zero-length segments for "foreign" pointers and why is `reinterpret` dangerous?
+* Pure-Java operations on native memory: `fill(Color)`, `gradient()`, `grayscale()` (`0.299 R + 0.587 G + 0.114 B`), `invert()`.
+* `writePpm(Path)` — saving to the PPM format (`P6`, a header + RGB bytes) with `FileChannel.write(segment.asByteBuffer())` without copying into a `byte[]`. Open the result in an image viewer (or GIMP).
+
+## Stage 3: C Standard Library Functions (2 pts)
+
+A `LibC` class with `static final MethodHandle`s for:
+
+| Function | What it shows |
+| --- | --- |
+| `strlen(const char*)` | strings: `arena.allocateFrom(String)` (UTF-8, null-terminated); ❓ why is `strlen("Привіт")` 12 and not 6? |
+| `toupper(int)` in a loop / `strcat` | reading the result with `segment.getString(0)` |
+| `qsort(void*, size_t, size_t, int(*)(const void*, const void*))` | a **callback**: a Java comparator (`linker.upcallStub`), sorting a native `int` array in descending order |
+| `getpid()` / `_getpid()` (Windows) | looking up a symbol depending on the OS |
+| `fopen` of a missing file + `errno` | `Linker.Option.captureCallState("errno")`, reading `errno` from the call-state struct and the error text via `strerror` |
+| `abs(int)` | `Linker.Option.critical(false)` — ❓ measure the speed difference for 10 million calls and explain when critical calls are appropriate |
+
+* ❓ What happens if the `qsort` callback throws an exception? Why must everything be caught inside an upcall?
+* ❓ Why is a wrong `FunctionDescriptor` (for example, `JAVA_INT` instead of `JAVA_LONG` for `size_t`) not caught by the compiler and what are the consequences?
+
+## Stage 4: A Custom C Library (3 pts)
+
+### imgproc.c
+
+```c
+// imgproc.h
+typedef void (*progress_cb)(int percent);
+
+int  blur(Image *img, int radius, progress_cb cb);   // box blur; returns 0 or an error code
+void histogram(const Image *img, int32_t out[256]);  // output parameter: a brightness histogram
+int  brightest(const Image *img, int32_t *x, int32_t *y);   // two output parameters
+const char *imgproc_version(void);
+```
+
+* Build a shared library: `gcc -O2 -shared -fPIC -o libimgproc.so imgproc.c` (Linux), `-dynamiclib -o libimgproc.dylib` (macOS) or `cl /O2 /LD imgproc.c` (Windows, with `__declspec(dllexport)`).
+* `blur` calls `cb` every 10% of the rows; `radius < 1` → returns `-1`.
+
+### ImgProc — the Wrapper
+
+* `ImgProc implements AutoCloseable`: the constructor creates its own `Arena.ofShared()` and `SymbolLookup.libraryLookup(path, arena)`; `close()` closes the arena and unloads the library. No `MethodHandle` or `MemorySegment` "leaks" into the public API: methods accept and return your classes `Image`, `int[]`, `Point`.
+* `blur(Image img, int radius, IntConsumer progress)` — the progress callback is created as an upcall in a **confined** arena for the duration of the call. An error code → an exception.
+* `int[] histogram(Image)` — the output array `int32_t[256]` is allocated in a temporary arena and copied into an `int[]`.
+* `Point brightest(Image)` — two `int32_t*` output parameters.
+* ❓ Compare the time of a radius-5 `blur` for a 4000×3000 image: a Java implementation (over the same `MemorySegment`) versus C. Is native code always faster? How much does the call itself cost?
+
+### jextract and JNI (bonus, no points)
+
+* Generate bindings with `jextract --output src/gen -t pl.mini.img.gen native/imgproc.h` and rewrite one `ImgProc` method using the generated code. ❓ Which part of your manual `Image` description did jextract do for you?
+* Implement `imgproc_version` through JNI (a `native` method, `javac -h`, a C file with `JNIEXPORT`) and compare the amount of code and the build steps with FFM.
+
+Commit (without the compiled `.so/.dll/.dylib`), tag it `lab23` and push.

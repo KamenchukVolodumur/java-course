@@ -1,0 +1,14 @@
+// {{benchHint}}
+public class Bench {
+
+    static long work() {
+        long acc = 0;
+        for (int i = 0; i < 20_000_000; i++) acc += (long) i * i % 7;
+        return acc;
+    }
+
+    public static void main(String[] args) {
+        // TODO (stage 2): {{benchTodo}}
+        //   round 3: acc=60000006 time=21 ms
+    }
+}

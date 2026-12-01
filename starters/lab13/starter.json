@@ -1,0 +1,45 @@
+{
+  "maven": false,
+  "messages": {
+    "benchHint": { "ua": "Етап 2: виміряйте 15 раундів work() і надрукуйте кожен.", "en": "Stage 2: measure 15 rounds of work() and print each one." },
+    "benchTodo": { "ua": "15 разів поспіль виміряйте work() через System.nanoTime() і надрукуйте рядок у форматі", "en": "measure work() 15 times in a row with System.nanoTime() and print a line in the format" },
+    "slHint": { "ua": "Етапи 3–4: лише String, StringBuilder, ArrayList, Scanner/BufferedReader і цикли (без Stream API і Map).", "en": "Stages 3–4: only String, StringBuilder, ArrayList, Scanner/BufferedReader and loops (no Stream API, no Map)." },
+    "slTodo3": { "ua": "розберіть рядок і виконайте add / remove / list / total / quit; помилки — у System.err як \"error: ...\"", "en": "parse the line and run add / remove / list / total / quit; errors go to System.err as \"error: ...\"" },
+    "slTodo4": { "ua": "find / sort / undo / export, --quiet і код виходу 0 або 2 (System.exit)", "en": "find / sort / undo / export, --quiet and exit code 0 or 2 (System.exit)" },
+    "checkerTitle": { "ua": "Перевіряє src/pl/mini/shop/ShoppingList.java (етапи 3 і 4).", "en": "Checks src/pl/mini/shop/ShoppingList.java (stages 3 and 4)." },
+    "allStages": { "ua": "усі перевірки", "en": "all checks" },
+    "oneStage": { "ua": "лише етап 3 (або stage4)", "en": "only stage 3 (or stage4)" },
+    "checkerHow": { "ua": "Кожна перевірка запускає ShoppingList.java окремим процесом, подає команди на стандартний вхід і порівнює stdout, stderr і код виходу із завданням.", "en": "Each check runs ShoppingList.java as a separate process, feeds commands to standard input and compares stdout, stderr and the exit code with the task." },
+    "noFile": { "ua": "Файл не знайдено (запускайте перевірку з папки lab13):", "en": "File not found (run the checker from the lab13 folder):" },
+    "spacesAndCase": { "ua": "зайві пробіли і регістр", "en": "extra spaces and case" },
+    "errorsToStderr": { "ua": "дві помилки в System.err", "en": "two errors on System.err" },
+    "exitZero": { "ua": "без помилок → код 0", "en": "no errors → exit code 0" },
+    "exitTwo": { "ua": "була помилка → код 2", "en": "an error happened → exit code 2" },
+    "emptyHistory": { "ua": "undo з порожньою історією", "en": "undo with an empty history" },
+    "passedWord": { "ua": "Пройдено", "en": "Passed" },
+    "failedWord": { "ua": "провалено", "en": "failed" },
+    "lineWord": { "ua": "рядок", "en": "line" },
+    "expectedWord": { "ua": "очікувалось", "en": "expected" },
+    "gotWord": { "ua": "отримано", "en": "got" },
+    "exitExpected": { "ua": "очікувався код виходу", "en": "expected exit code" }
+  },
+  "readme": {
+    "title": { "ua": "Лабораторна 13: Платформа Java зсередини", "en": "Lab 13: The Java Platform Inside Out" },
+    "intro": {
+      "ua": "Етапи 1–2 виконуються в терміналі без IDE, тож Maven-проєкту тут немає — лише файли, які інакше довелося б копіювати із завдання, і перевірка етапів 3–4.",
+      "en": "Stages 1–2 are done in the terminal without an IDE, so there is no Maven project here — only the files you would otherwise copy from the task, and a checker for stages 3–4."
+    },
+    "files": [
+      { "names": ["Hello.java"], "status": { "ua": "надано: програма етапу 1", "en": "given: the stage 1 program" } },
+      { "names": ["Bench.java"], "status": { "ua": "**ваше**: `work()` надано, `main` — допишіть (етап 2)", "en": "**yours**: `work()` is given, write `main` (stage 2)" } },
+      { "names": ["src/pl/mini/shop/ShoppingList.java"], "status": { "ua": "**ваше**: заготовка з record `Item` і читанням stdin", "en": "**yours**: a skeleton with the `Item` record and reading stdin" } },
+      { "names": ["input.txt"], "status": { "ua": "вхід для перевірки етапу 3", "en": "the stage 3 check input" } },
+      { "names": ["NOTES.md"], "status": { "ua": "**ваше**: шаблон відповідей на ❓", "en": "**yours**: a template for the ❓ answers" } },
+      { "names": ["CheckShoppingList.java"], "status": { "ua": "перевірка етапів 3 і 4", "en": "a checker for stages 3 and 4" } }
+    ],
+    "notes": {
+      "ua": "## Як користуватися\n\nПотрібна Java 21 або новіша. Запускайте все з цієї папки:\n\n```bash\njavac -d out Hello.java && java -cp out Hello Ann     # етап 1\njava Bench.java                                       # етап 2\njava src/pl/mini/shop/ShoppingList.java < input.txt   # етап 3\njava CheckShoppingList.java stage3\njava CheckShoppingList.java                           # етапи 3 і 4\n```\n\nПеревірка лише підказує: відповіді в `NOTES.md` оцінюють окремо.",
+      "en": "## How to use\n\nJava 21 or newer is required. Run everything from this folder:\n\n```bash\njavac -d out Hello.java && java -cp out Hello Ann     # stage 1\njava Bench.java                                       # stage 2\njava src/pl/mini/shop/ShoppingList.java < input.txt   # stage 3\njava CheckShoppingList.java stage3\njava CheckShoppingList.java                           # stages 3 and 4\n```\n\nThe checker only gives hints: the answers in `NOTES.md` are graded separately."
+    }
+  }
+}

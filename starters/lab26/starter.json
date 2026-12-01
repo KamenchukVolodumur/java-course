@@ -1,0 +1,18 @@
+{
+  "readme": {
+    "title": { "ua": "Лабораторна 26: Сервіс коротких посилань", "en": "Lab 26: A Link Shortener Service" },
+    "files": [
+      { "names": ["App.java", "AppConfig", "JsonMapper", "RequestIdFilter"], "status": { "ua": "**ваше**: збирання залежностей і інфраструктура (етап 4)", "en": "**yours**: wiring and infrastructure (stage 4)" } },
+      { "names": ["Click", "*Exception", "LinkReader", "LinkWriter", "ClickRepository", "CodeGenerator", "ClickListener", "ErrorResponse", "Schema", "schema.sql", ".env.example"], "status": "given" },
+      { "names": ["ShortLink", "ShortenRequest", "Base62", "*CodeGenerator", "CodeGenerators", "StatsListener", "ClickRecorder", "LinkService", "InMemoryLinkRepository", "CachingLinkReader", "JdbcLinkRepository", "HttpApi"], "status": "yours" },
+      { "names": ["DomainSpecTest", "JdbcSpecTest", "HttpSpecTest"], "status": { "ua": "перевірки викладача до етапів 1, 3, 4; власні тести етапу 2 (Mockito, `@Nested`, `@TempDir`, JaCoCo) пишете поруч", "en": "the instructor's checks of stages 1, 3, 4; write your own stage 2 tests (Mockito, `@Nested`, `@TempDir`, JaCoCo) next to them" } }
+    ],
+    "jdk": 21,
+    "mains": ["pl.mini.shortener.App"],
+    "stages": ["stage1", "stage3", "stage4"],
+    "notes": {
+      "ua": "> У `pom.xml` уже є JUnit 5, AssertJ, Mockito, Jackson, SLF4J + Logback, HikariCP, H2 і драйвер PostgreSQL. Плагін JaCoCo з правилом ≥ 80 % для `service` додайте самі (етап 2). `Dockerfile`, `docker-compose.yml` і `.env` — теж ваші (етап 4); `.env` уже в `.gitignore`.",
+      "en": "> `pom.xml` already has JUnit 5, AssertJ, Mockito, Jackson, SLF4J + Logback, HikariCP, H2 and the PostgreSQL driver. Add the JaCoCo plugin with the ≥ 80% rule for `service` yourself (stage 2). The `Dockerfile`, `docker-compose.yml` and `.env` are yours too (stage 4); `.env` is already in `.gitignore`."
+    }
+  }
+}

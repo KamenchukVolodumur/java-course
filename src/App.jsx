@@ -10,6 +10,9 @@ const t = {
     search: 'Пошук',
     lectures: 'Лекції',
     labs: 'Лабораторні',
+    labsByLecture: 'За лекціями',
+    labsComplex: 'Комплексні',
+    complexLab: 'Комплексна лабораторна: поєднує матеріал кількох лекцій',
     language: 'Українська',
     noResults: 'Нічого не знайдено',
     progress: 'Прогрес',
@@ -39,6 +42,9 @@ const t = {
     search: 'Search',
     lectures: 'Lectures',
     labs: 'Laboratories',
+    labsByLecture: 'By lecture',
+    labsComplex: 'Comprehensive',
+    complexLab: 'Comprehensive lab: combines material from several lectures',
     language: 'English',
     noResults: 'No results',
     progress: 'Progress',
@@ -171,7 +177,9 @@ function App() {
   const [langOpen, setLangOpen] = useState(false)
   const [done, setDone] = useState(() => readStorage('java_guide_completed', {}))
   const current = allItems.find(i => i.id === currentId) || allItems[0]
-  const groupsOf = (item) => (isLab(item) ? { labs: true } : { lectures: true, [item.chapter]: true })
+  const groupsOf = (item) => (isLab(item)
+    ? { labs: true, [item.complex ? 'labs-complex' : 'labs-lectures']: true }
+    : { lectures: true, [item.chapter]: true })
   const [openGroups, setOpenGroups] = useState(() => groupsOf(current))
   const L = t[lang] || t.ua
 
@@ -210,6 +218,10 @@ function App() {
     item.sections.some(s => (s.title || '').toLowerCase().includes(q) || s.content.toLowerCase().includes(q))
   const visibleChapters = chapters.map(c => ({ ...c, pages: c.pages.filter(matches) })).filter(c => c.pages.length)
   const visibleLabs = labs.filter(matches)
+  const visibleComplexLabs = visibleLabs.filter(l => l.complex)
+  const visibleLabChapters = chapters
+    .map(c => ({ ...c, labs: visibleLabs.filter(l => l.chapter === c.id) }))
+    .filter(c => c.labs.length)
   const isOpen = (key) => Boolean(q) || Boolean(openGroups[key])
   const toggle = (key) => setOpenGroups(o => ({ ...o, [key]: !o[key] }))
 
@@ -302,7 +314,33 @@ function App() {
                 </button>
                 {isOpen('labs') && (
                   <ul>
-                    {visibleLabs.map(item => menuItem(item, <span className="menu-num">{numberOf(item)}.</span>))}
+                    {visibleLabChapters.length > 0 && (
+                      <li>
+                        <button className={`menu-row ${isOpen('labs-lectures') ? 'open' : ''}`} onClick={() => toggle('labs-lectures')}>
+                          <span className="grow">{L.labsByLecture}</span><Icon name="chevron" />
+                        </button>
+                        {isOpen('labs-lectures') && (
+                          <ul>
+                            {visibleLabChapters.map(c => (
+                              <li key={c.id}>
+                                <span className="menu-caption muted">{Number(c.number)}. {c.title}</span>
+                                <ul>{c.labs.map(item => menuItem(item, <span className="menu-num">{numberOf(item)}.</span>))}</ul>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </li>
+                    )}
+                    {visibleComplexLabs.length > 0 && (
+                      <li>
+                        <button className={`menu-row ${isOpen('labs-complex') ? 'open' : ''}`} onClick={() => toggle('labs-complex')}>
+                          <span className="grow">{L.labsComplex}</span><Icon name="chevron" />
+                        </button>
+                        {isOpen('labs-complex') && (
+                          <ul>{visibleComplexLabs.map(item => menuItem(item, <span className="menu-num">{numberOf(item)}.</span>))}</ul>
+                        )}
+                      </li>
+                    )}
                     {visibleLabs.length === 0 && <li className="muted menu-empty">{L.noResults}</li>}
                   </ul>
                 )}
@@ -336,6 +374,7 @@ function App() {
 
         <article className="markdown book-article">
           {chapterOf && <p className="crumb muted">{Number(chapterOf.number)}. {chapterOf.title}</p>}
+          {current.complex && <p className="crumb muted">{L.complexLab}</p>}
           <h1>{current.title}</h1>
           {current.description && <p className="lead">{current.description}</p>}
           {isLab(current) && starterUrl(current.id, lang) && (

@@ -1,0 +1,18 @@
+{
+  "readme": {
+    "title": { "ua": "Лабораторна 17: Можливості мови — калькулятор виразів", "en": "Lab 17: Language Features — an Expression Calculator" },
+    "files": [
+      { "names": ["CalcDemo.java"], "status": { "ua": "**ваше**: демонстрація за етапами", "en": "**yours**: a stage-by-stage demonstration" } },
+      { "names": ["ParseException", "EvaluationEvent", "EvaluationListener"], "status": "given" },
+      { "names": ["expr/*", "eval/*", "Parser", "Lexer", "Calculator", "HistoryLog", "ResultFormatter"], "status": "yours" },
+      { "names": ["src/test/java/..."], "status": "tests" }
+    ],
+    "jdk": 21,
+    "mains": ["pl.mini.calc.CalcDemo"],
+    "stages": ["stage1", "stage2", "stage3", "stage4"],
+    "notes": {
+      "ua": "> Тести не перевіряють Javadoc, `Cleaner`, suppressed-винятки й форматування дат — їх перевіряє викладач. Документацію збирайте командою `./mvnw javadoc:javadoc`.",
+      "en": "> The tests do not check the Javadoc, the `Cleaner`, suppressed exceptions and date formatting — the instructor checks them. Build the documentation with `./mvnw javadoc:javadoc`."
+    }
+  }
+}

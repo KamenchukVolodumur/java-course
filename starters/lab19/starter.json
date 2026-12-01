@@ -1,0 +1,18 @@
+{
+  "readme": {
+    "title": { "ua": "Лабораторна 19: Файлова система — утиліта інкрементних копій", "en": "Lab 19: The File System — an Incremental Backup Utility" },
+    "files": [
+      { "names": ["Bkp.java"], "status": { "ua": "**ваше**: розбір команд", "en": "**yours**: command parsing" } },
+      { "names": ["FileEntry", "IndexFile.MAGIC / VERSION / COUNT_OFFSET"], "status": "given" },
+      { "names": ["io/*", "Snapshot", "Cleanup", "DiskSpace", "IndexWriter", "IndexReader", "IndexFile.load", "ZipBackup", "ZipRestore", "Watcher"], "status": "yours" },
+      { "names": ["src/test/java/..."], "status": "tests" }
+    ],
+    "jdk": 21,
+    "mains": ["pl.mini.bkp.Bkp"],
+    "stages": ["stage1", "stage2", "stage3", "stage4"],
+    "notes": {
+      "ua": "> Тести працюють у тимчасових папках (`@TempDir`) і не чіпають ваших файлів. `bkp list`, атрибути, `WatchService`, JAR і `--gzip-index` тести не перевіряють — покажіть їх вручну.\n\nПісля етапу 4 зберіть JAR:\n\n```bash\n./mvnw compile\njar --create --file bkp.jar --main-class pl.mini.bkp.Bkp -C target/classes .\njava -jar bkp.jar list backups\n```",
+      "en": "> The tests work in temporary folders (`@TempDir`) and do not touch your files. `bkp list`, attributes, `WatchService`, the JAR and `--gzip-index` are not tested — show them by hand.\n\nAfter stage 4 build the JAR:\n\n```bash\n./mvnw compile\njar --create --file bkp.jar --main-class pl.mini.bkp.Bkp -C target/classes .\njava -jar bkp.jar list backups\n```"
+    }
+  }
+}

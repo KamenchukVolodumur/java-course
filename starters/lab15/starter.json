@@ -1,0 +1,19 @@
+{
+  "readme": {
+    "title": { "ua": "Лабораторна 15: Основи мови — бібліотека TextKit", "en": "Lab 15: Language Basics — the TextKit Library" },
+    "files": [
+      { "names": ["TextKitDemo.java"], "status": { "ua": "**ваше**: заготовка `main` з константою `VERSION`", "en": "**yours**: a `main` skeleton with the `VERSION` constant" } },
+      { "names": ["Numbers", "Strings", "ArrayTools", "Polygon", "Describer", "Params"], "status": "yours" },
+      { "names": ["Point"], "status": { "ua": "**ваше**: конструктор і геттери надано, `toString`/`equals`/`hashCode` — допишіть", "en": "**yours**: the constructor and getters are given, add `toString`/`equals`/`hashCode`" } },
+      { "names": ["package-info.java"], "status": { "ua": "**ваше**: Javadoc пакета (етапи 1 і 4)", "en": "**yours**: the package Javadoc (stages 1 and 4)" } },
+      { "names": ["src/test/java/..."], "status": "tests" }
+    ],
+    "jdk": 21,
+    "mains": ["pl.mini.textkit.TextKitDemo"],
+    "stages": ["stage1", "stage2", "stage3", "stage4"],
+    "notes": {
+      "ua": "> Тести перевіряють приклади з таблиць «Перевірка». Відповіді на ❓ (передбачення результатів, String Pool, перевантаження, `var`) пишіть у `NOTES.md` — їх тести не бачать.",
+      "en": "> The tests check the examples from the \"Check\" tables. Write the ❓ answers (predictions, the String Pool, overloading, `var`) into `NOTES.md` — the tests do not see them."
+    }
+  }
+}

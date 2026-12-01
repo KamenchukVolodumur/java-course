@@ -1,0 +1,19 @@
+{
+  "readme": {
+    "title": { "ua": "Лабораторна 18: Колекції — мережа міського транспорту", "en": "Lab 18: Collections — a City Transit Network" },
+    "files": [
+      { "names": ["TransitDemo.java"], "status": { "ua": "**ваше**: демонстрація за етапами", "en": "**yours**: a stage-by-stage demonstration" } },
+      { "names": ["model/*", "DataLoader"], "status": "given" },
+      { "names": ["stops.csv", "lines.csv", "departures.csv"], "status": { "ua": "приклад даних — розширте до розміру із завдання", "en": "sample data — extend it to the size the task requires" } },
+      { "names": ["Route", "Iterators", "Network", "Timetable", "PathFinder", "RecentSearches", "Reports"], "status": "yours" },
+      { "names": ["src/test/java/..."], "status": "tests" }
+    ],
+    "jdk": 21,
+    "mains": ["pl.mini.transit.TransitDemo"],
+    "stages": ["stage1", "stage2", "stage3"],
+    "notes": {
+      "ua": "> Тести будують власну маленьку мережу (таку ж, як у прикладі CSV), тож ваші файли даних можуть бути іншими. Час між сусідніми зупинками задає `LineType.minutesPerHop()`: трамвай 2 хв, автобус 5 хв. Заборону циклів у `report` і колекцій «наперед» в `iter` тести не перевіряють — її перевіряє викладач.",
+      "en": "> The tests build their own small network (the same as the sample CSVs), so your data files may differ. The time between neighbouring stops comes from `LineType.minutesPerHop()`: 2 min by tram, 5 min by bus. The tests do not check the ban on loops in `report` and on collecting \"future\" elements in `iter` — the instructor checks it."
+    }
+  }
+}

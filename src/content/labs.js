@@ -32,7 +32,21 @@ export function starterUrl(labId, lang) {
   return `${import.meta.env.BASE_URL}starters/${labId.toLowerCase()}-${lang}.zip`
 }
 
+// Labs 13+ each practise one lecture chapter (Lab13 -> chapter 01, Lab14 -> 02, ...).
+// Labs 01-12 came first and combine material from several chapters: they are "complex" labs.
+const CHAPTER_IDS = ['01-intro', '02-tools', '03-basics', '04-types', '05-features', '06-collections',
+  '07-filesystem', '08-reflection', '09-concurrency', '10-ipc', '11-native', '12-synchronization',
+  '13-other', '14-extra']
+const FIRST_CHAPTER_LAB = 13
+
+function withGroup(lab) {
+  const n = Number(lab.id.replace('Lab', ''))
+  const chapter = CHAPTER_IDS[n - FIRST_CHAPTER_LAB]
+  return chapter ? { ...lab, chapter } : { ...lab, complex: true }
+}
+
+const cache = {}
+
 export function getLabs(lang) {
-  if (lang !== 'en') return uaLabs
-  return uaLabs.map(lab => enLabs[lab.id] || lab)
+  return (cache[lang] ||= (lang === 'en' ? uaLabs.map(lab => enLabs[lab.id] || lab) : uaLabs).map(withGroup))
 }

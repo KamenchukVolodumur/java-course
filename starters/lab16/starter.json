@@ -1,0 +1,18 @@
+{
+  "readme": {
+    "title": { "ua": "Лабораторна 16: Створення типів — система бронювання готелю", "en": "Lab 16: Creating Types — a Hotel Booking System" },
+    "files": [
+      { "names": ["HotelDemo.java"], "status": { "ua": "**ваше**: демонстрація всіх вимог", "en": "**yours**: a demonstration of every requirement" } },
+      { "names": ["Identifiable"], "status": "given" },
+      { "names": ["model/*", "rooms/*", "pricing/*", "booking/*", "Repository", "Interval", "Generics", "Entity"], "status": "yours" },
+      { "names": ["src/test/java/..."], "status": "tests" }
+    ],
+    "jdk": 21,
+    "mains": ["pl.mini.hotel.HotelDemo"],
+    "stages": ["stage1", "stage2", "stage3", "stage4"],
+    "notes": {
+      "ua": "> Заготовки фіксують сигнатури, на які спираються тести, і ціни, яких немає в завданні: Single 200, Double 320, Family 400, Suite 750 PLN за ніч; PARKING 30, SPA 120 PLN. Експерименти з `protected`, приховуванням, правилами перевизначення, пасткою конструктора й `Refundable` — ваші: тести їх не перевіряють, опишіть їх у `NOTES.md`.",
+      "en": "> The stubs fix the signatures the tests rely on and the prices the task does not give: Single 200, Double 320, Family 400, Suite 750 PLN per night; PARKING 30, SPA 120 PLN. The experiments with `protected`, hiding, overriding rules, the constructor trap and `Refundable` are yours: the tests do not check them, describe them in `NOTES.md`."
+    }
+  }
+}

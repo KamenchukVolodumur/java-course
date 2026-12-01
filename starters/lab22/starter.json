@@ -1,0 +1,19 @@
+{
+  "readme": {
+    "title": { "ua": "Лабораторна 22: Міжпроцесна взаємодія — мережеве сховище ключ-значення", "en": "Lab 22: Inter-Process Communication — a Networked Key-Value Store" },
+    "files": [
+      { "names": ["Kvd.java"], "status": { "ua": "**ваше**: режим `--worker` і запуск сервера", "en": "**yours**: the `--worker` mode and starting the server" } },
+      { "names": ["Frame"], "status": "given" },
+      { "names": ["Workers", "FrameCodec", "Command", "Response", "Store", "BlockingServer", "NioServer", "KvClient", "PingService", "MappedLog", "SharedCounter", "Value", "Snapshots", "Config", "GsonValues"], "status": "yours" },
+      { "names": ["Pipelines", "ProcInfo", "NetInfo", "Discovery", "Announcer"], "status": { "ua": "**ваше**: порожні заготовки, тести їх не перевіряють (мережа й ОС у всіх різні)", "en": "**yours**: empty stubs, not tested (networks and OSes differ)" } },
+      { "names": ["src/test/java/..."], "status": "tests" }
+    ],
+    "jdk": 22,
+    "mains": ["pl.mini.kv.Kvd"],
+    "stages": ["stage1", "stage3", "stage4"],
+    "notes": {
+      "ua": "> Етап 2 (`NetInfo`) тестів не має. Тест етапу 1 запускає дочірню JVM з `pl.mini.kv.Kvd --worker`, тож він запрацює, коли ви напишете цей режим у `Kvd`. Мережеві тести працюють лише на `localhost` і на вільних портах (`port 0`). Jackson і Gson уже підключено в `pom.xml`.",
+      "en": "> Stage 2 (`NetInfo`) has no tests. The stage 1 test starts a child JVM with `pl.mini.kv.Kvd --worker`, so it passes once you write that mode in `Kvd`. The networking tests use only `localhost` and free ports (`port 0`). Jackson and Gson are already in `pom.xml`."
+    }
+  }
+}

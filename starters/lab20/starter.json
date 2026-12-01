@@ -1,0 +1,19 @@
+{
+  "readme": {
+    "title": { "ua": "Лабораторна 20: Рефлексія — валідатор, DI-контейнер і локалізовані повідомлення", "en": "Lab 20: Reflection — a Validator, a DI Container and Localized Messages" },
+    "files": [
+      { "names": ["AppMain.java"], "status": { "ua": "**ваше**: демонстрація на моделі застосунку", "en": "**yours**: a demonstration on the application model" } },
+      { "names": ["Violation", "ConstraintCheck", "ConstraintProvider", "pl.mini.di.Component / Inject / Value / PostConstruct / Timed", "ValidationMessages*.properties", "app.properties"], "status": "given" },
+      { "names": ["constraints/*"], "status": { "ua": "**ваше**: члени і `@Target` надано, `@Retention`, склад `@Email` і мета-анотації `@Validated` — допишіть", "en": "**yours**: the members and `@Target` are given, add `@Retention`, the composition of `@Email` and the meta-annotations of `@Validated`" } },
+      { "names": ["Validator", "ObjectDescriber", "Container"], "status": "yours" },
+      { "names": ["src/test/java/...", "src/test/resources/META-INF/services/..."], "status": "tests" }
+    ],
+    "jdk": 21,
+    "mains": ["pl.mini.app.AppMain"],
+    "stages": ["stage1", "stage2", "stage3", "stage4"],
+    "notes": {
+      "ua": "> Почніть з одного модуля, як у заготовці; модулі JPMS, `iban-plugin` і досліди з завантажувачами класів (етап 4) — ваші, тести їх не перевіряють. Тест `serviceLoaderAddsConstraints` реєструє власний `ConstraintProvider` через `META-INF/services` з тестових ресурсів.\n>\n> Пастка етапу 4: якщо мова системи українська, `ResourceBundle.getBundle(\"ValidationMessages\", Locale.ENGLISH)` поверне український файл (запасний варіант — локаль системи). Тести очікують англійські повідомлення для `Locale.ENGLISH` — подумайте, як вимкнути цей запасний крок.",
+      "en": "> Start with a single module as in the starter; the JPMS modules, `iban-plugin` and the class loader experiments (stage 4) are yours and not tested. The `serviceLoaderAddsConstraints` test registers its own `ConstraintProvider` through `META-INF/services` in the test resources.\n>\n> A stage 4 trap: on a machine whose default locale has its own bundle (for example Ukrainian), `ResourceBundle.getBundle(\"ValidationMessages\", Locale.ENGLISH)` returns that bundle (the default locale is a fallback step). The tests expect English messages for `Locale.ENGLISH` — think about how to switch that fallback step off."
+    }
+  }
+}

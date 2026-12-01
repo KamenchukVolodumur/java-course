@@ -135,6 +135,14 @@
 
 .menu-empty { padding: 0.4375rem 0; }
 
+.menu-caption {
+  display: block;
+  padding: 0.5rem 0 0.125rem;
+  font-size: 0.8125rem;
+}
+
+.book-menu nav ul .menu-caption + ul { padding-inline-start: 0; }
+
 .menu-footer {
   margin-top: 2rem;
   padding-top: 1rem;

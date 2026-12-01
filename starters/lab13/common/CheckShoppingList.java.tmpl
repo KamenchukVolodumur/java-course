@@ -1,0 +1,172 @@
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * {{checkerTitle}}
+ *
+ *   java CheckShoppingList.java            {{allStages}}
+ *   java CheckShoppingList.java stage3     {{oneStage}}
+ *
+ * {{checkerHow}}
+ */
+public class CheckShoppingList {
+
+    static final Path PROGRAM = Path.of("src", "pl", "mini", "shop", "ShoppingList.java");
+
+    record Result(int exitCode, String out, String err) { }
+
+    static int passed, failed;
+
+    public static void main(String[] args) throws Exception {
+        Set<String> only = new HashSet<>(Arrays.asList(args));
+        if (!Files.exists(PROGRAM)) {
+            System.out.println("{{noFile}} " + PROGRAM);
+            System.exit(2);
+        }
+
+        if (only.isEmpty() || only.contains("stage3")) {
+            System.out.println("== stage3 ==");
+            Result r = run(Files.readString(Path.of("input.txt")));
+            expectOut("input.txt: stdout", r, """
+                    added Milk x2
+                    added bread x1
+                    added Milk x3
+                    1. Milk x5
+                    2. bread x1
+                    items=2 units=6
+                    bye
+                    """);
+            expectErr("input.txt: stderr", r, """
+                    error: no such item: Butter
+                    error: bad quantity: zero
+                    """);
+            Result spaces = run("   \n  add   Tea   4  \nAdd TEA\nlist\nREMOVE tea\nlist\ntotal\nfly\nadd Jam -2\nquit\n");
+            expectOut("{{spacesAndCase}}", spaces, """
+                    added Tea x4
+                    added Tea x1
+                    1. Tea x5
+                    removed Tea
+                    items=0 units=0
+                    bye
+                    """);
+            expectErrLines("{{errorsToStderr}}", spaces, 2);
+        }
+
+        if (only.isEmpty() || only.contains("stage4")) {
+            System.out.println("== stage4 ==");
+            String script = """
+                    add Milk 2
+                    add bread
+                    add Butter 3
+                    find mi
+                    find zz
+                    remove bread
+                    undo
+                    undo
+                    export
+                    add apple
+                    sort
+                    list
+                    quit
+                    """;
+            Result r = run(script);
+            expectOut("find / undo / export / sort", r, """
+                    added Milk x2
+                    added bread x1
+                    added Butter x3
+                    1. Milk x2
+                    nothing found
+                    removed bread
+                    undone: remove bread
+                    undone: add Butter
+                    Milk(2), bread(1)
+                    added apple x1
+                    sorted
+                    1. apple x1
+                    2. bread x1
+                    3. Milk x2
+                    bye
+                    """);
+            expectExit("{{exitZero}}", r, 0);
+            Result q = run(script, "--quiet");
+            expectOut("--quiet", q, """
+                    1. Milk x2
+                    nothing found
+                    undone: remove bread
+                    undone: add Butter
+                    Milk(2), bread(1)
+                    sorted
+                    1. apple x1
+                    2. bread x1
+                    3. Milk x2
+                    bye
+                    """);
+            Result e = run("undo\nexport\nquit\n");
+            expectErr("{{emptyHistory}}", e, "error: nothing to undo\n");
+            expectExit("{{exitTwo}}", e, 2);
+            expectExit("input.txt → 2", run(Files.readString(Path.of("input.txt"))), 2);
+        }
+
+        System.out.printf("%n{{passedWord}}: %d, {{failedWord}}: %d%n", passed, failed);
+        System.exit(failed == 0 ? 0 : 1);
+    }
+
+    static Result run(String stdin, String... args) throws Exception {
+        String java = ProcessHandle.current().info().command().orElse("java");
+        List<String> cmd = new ArrayList<>(List.of(java, "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8",
+                "-Dstderr.encoding=UTF-8", PROGRAM.toString()));
+        cmd.addAll(Arrays.asList(args));
+        Process p = new ProcessBuilder(cmd).start();
+        var out = new ByteArrayOutputStream();
+        var err = new ByteArrayOutputStream();
+        Thread t1 = Thread.ofPlatform().start(() -> copy(p.getInputStream(), out));
+        Thread t2 = Thread.ofPlatform().start(() -> copy(p.getErrorStream(), err));
+        try (OutputStream in = p.getOutputStream()) {
+            in.write(stdin.getBytes(StandardCharsets.UTF_8));
+        }
+        if (!p.waitFor(30, TimeUnit.SECONDS)) { p.destroyForcibly(); throw new IllegalStateException("timeout"); }
+        t1.join();
+        t2.join();
+        return new Result(p.exitValue(),
+                out.toString(StandardCharsets.UTF_8).replace("\r\n", "\n"),
+                err.toString(StandardCharsets.UTF_8).replace("\r\n", "\n"));
+    }
+
+    static void copy(InputStream in, OutputStream out) {
+        try { in.transferTo(out); } catch (IOException e) { throw new UncheckedIOException(e); }
+    }
+
+    static void expectOut(String name, Result r, String expected) { compare(name, r.out(), expected, r); }
+
+    static void expectErr(String name, Result r, String expected) { compare(name, r.err(), expected, r); }
+
+    static void compare(String name, String actual, String expected, Result r) {
+        if (actual.equals(expected)) { ok(name); return; }
+        fail(name);
+        if (r.err().contains("Exception")) System.out.println("    " + r.err().strip().replace("\n", "\n    "));
+        String[] e = expected.split("\n", -1), o = actual.split("\n", -1);
+        for (int i = 0; i < Math.max(e.length, o.length); i++) {
+            String a = i < e.length ? e[i] : "<->", b = i < o.length ? o[i] : "<->";
+            if (!a.equals(b)) System.out.printf("    {{lineWord}} %d: {{expectedWord}} \"%s\", {{gotWord}} \"%s\"%n", i + 1, a, b);
+        }
+    }
+
+    static void expectErrLines(String name, Result r, int count) {
+        long lines = r.err().lines().filter(l -> l.startsWith("error: ")).count();
+        if (lines == count) { ok(name); return; }
+        fail(name);
+        System.out.println("    {{expectedWord}} " + count + " × \"error: ...\" (System.err), {{gotWord}} " + lines);
+    }
+
+    static void expectExit(String name, Result r, int code) {
+        if (r.exitCode() == code) { ok(name); return; }
+        fail(name);
+        System.out.println("    {{exitExpected}} " + code + ", {{gotWord}} " + r.exitCode());
+    }
+
+    static void ok(String name) { passed++; System.out.println("  ✓ " + name); }
+    static void fail(String name) { failed++; System.out.println("  ✗ " + name); }
+}

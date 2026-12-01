@@ -1,0 +1,19 @@
+{
+  "readme": {
+    "title": { "ua": "Лабораторна 23: Нативний код — обробка зображень через FFM API", "en": "Lab 23: Native Code — Image Processing with the FFM API" },
+    "files": [
+      { "names": ["ImgDemo.java"], "status": { "ua": "**ваше**: демонстрація за етапами", "en": "**yours**: a stage-by-stage demonstration" } },
+      { "names": ["Pixel", "native/imgproc.h"], "status": "given" },
+      { "names": ["Segments", "Bits", "Layouts", "Image", "LibC", "ImgProc"], "status": "yours" },
+      { "names": ["native/imgproc.c"], "status": { "ua": "**ваше**: заготовка C-бібліотеки (етап 4)", "en": "**yours**: the C library skeleton (stage 4)" } },
+      { "names": ["src/test/java/..."], "status": "tests" }
+    ],
+    "jdk": 22,
+    "mains": ["pl.mini.img.ImgDemo"],
+    "stages": ["stage1", "stage2", "stage3", "stage4"],
+    "notes": {
+      "ua": "> Потрібен JDK 22 або новіший: у Java 21 FFM API ще preview. Тести вже запускаються з `--enable-native-access=ALL-UNNAMED` (див. `pom.xml`).\n>\n> Тест етапу 4 шукає бібліотеку в `native/` (`libimgproc.so`, `libimgproc.dylib` або `imgproc.dll`, залежно від ОС) і пропускається, поки її немає. Інший шлях можна передати так: `./mvnw test -Dgroups=stage4 -DargLine=\"--enable-native-access=ALL-UNNAMED -Dimgproc.lib=/шлях/до/бібліотеки\"`. Зібрані бібліотеки вже в `native/.gitignore`.",
+      "en": "> JDK 22 or newer is required: in Java 21 the FFM API is still a preview. The tests already run with `--enable-native-access=ALL-UNNAMED` (see `pom.xml`).\n>\n> The stage 4 test looks for the library in `native/` (`libimgproc.so`, `libimgproc.dylib` or `imgproc.dll`, depending on the OS) and is skipped until it exists. Another path can be passed like this: `./mvnw test -Dgroups=stage4 -DargLine=\"--enable-native-access=ALL-UNNAMED -Dimgproc.lib=/path/to/library\"`. Built libraries are already in `native/.gitignore`."
+    }
+  }
+}

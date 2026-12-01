@@ -6,6 +6,7 @@
 //   starters/labNN/starter.json
 //       maven     false for a lab without a Maven project (default true)
 //       shared    optional list of the _shared/maven files to take (default: all of them)
+//       mavenDir  optional subfolder for the _shared/maven files when the Maven project is not the root
 //       messages  { key: { ua, en } } — "{{key}}" in *.tmpl files is replaced, and ".tmpl" is dropped
 //       readme    data for the generated README.md (used when no layer has its own README.md)
 //
@@ -191,15 +192,16 @@ for (const lab of labs) {
       for (const rel of listFiles(dir)) {
         if (isShared && cfg.shared && !cfg.shared.includes(rel)) continue
         const full = path.join(dir, rel)
+        const out = isShared && cfg.mavenDir ? `${cfg.mavenDir}/${rel}` : rel
         if (rel.endsWith('.tmpl')) {
-          files.set(rel.slice(0, -5), Buffer.from(render(fs.readFileSync(full, 'utf8'), messages, lang, `${lab}/${rel}`)))
+          files.set(out.slice(0, -5), Buffer.from(render(fs.readFileSync(full, 'utf8'), messages, lang, `${lab}/${rel}`)))
         } else {
-          files.set(rel, fs.readFileSync(full))
+          files.set(out, fs.readFileSync(full))
         }
       }
     }
     if (!files.has('README.md') && cfg.readme) {
-      files.set('README.md', Buffer.from(readme({ ...cfg.readme, maven: cfg.maven }, lang)))
+      files.set('README.md', Buffer.from(readme({ ...cfg.readme, maven: cfg.readme.maven ?? cfg.maven }, lang)))
     }
 
     const names = [...files.keys()].sort()

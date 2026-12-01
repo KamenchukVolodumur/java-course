@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>pl.mini</groupId>
+        <artifactId>lab25</artifactId>
+        <version>1.0</version>
+    </parent>
+
+    <artifactId>builder-demo</artifactId>
+
+    <dependencies>
+        <dependency>
+            <groupId>pl.mini</groupId>
+            <artifactId>builder-annotations</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+    </dependencies>
+
+    <!-- TODO (stage 1): plug the processor in through maven-compiler-plugin -> <annotationProcessorPaths>
+         (pl.mini:builder-processor:${project.version}), not as a regular dependency -->
+</project>
