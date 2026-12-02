@@ -7,7 +7,7 @@ export const lab12 = {
       title: "Перед початком",
       content: `
 > [!NOTE]
-> **Лекції:** 14.4 «HTTP, REST і JSON», 14.5 «Бази даних і JDBC», 14.6 «Логування і Mockito», 14.7 «Docker» · **Час:** 3 год · **Бали:** 10
+> **Лекції:** 14.4 «HTTP, REST і JSON», 14.5 «Бази даних і JDBC», 14.6 «Логування і Mockito», 14.7 «Docker» · **Час:** 3 год
 
 Код лабораторної 10 працює, але досвідчений інженер на рев'ю знайде в ньому кілька проблем, які проявляться в production:
 
@@ -47,7 +47,7 @@ export const lab12 = {
 `
     },
     {
-      title: "Етап 1: Конфігурація і пул з'єднань (2 б.)",
+      title: "Етап 1: Конфігурація і пул з'єднань",
       content: `
 \`\`\`java
 public record AppConfig(String dbUrl, String dbUser, String dbPassword, int httpPort, int poolSize) {
@@ -74,7 +74,7 @@ public record AppConfig(String dbUrl, String dbUser, String dbPassword, int http
 `
     },
     {
-      title: "Етап 2: REST API (2 б.)",
+      title: "Етап 2: REST API",
       content: `
 Використайте \`com.sun.net.httpserver.HttpServer\` (див. сторінку «HTTP, REST і JSON») з \`Executors.newVirtualThreadPerTaskExecutor()\`.
 
@@ -107,7 +107,7 @@ curl -i -X POST localhost:8080/transfers -d '{"from":"44051401359","to":"0207080
 `
     },
     {
-      title: "Етап 3: Наскрізний requestId і журнал доступу (2 б.)",
+      title: "Етап 3: Наскрізний requestId і журнал доступу",
       content: `
 Один запит проходить через обробник, сервіс і репозиторій. Щоб знайти **усі** його рядки в логах, кожен рядок має містити ідентифікатор запиту.
 
@@ -130,7 +130,7 @@ curl -i -X POST localhost:8080/transfers -d '{"from":"44051401359","to":"0207080
 `
     },
     {
-      title: "Етап 4: Testcontainers — тести на справжньому PostgreSQL (2 б.)",
+      title: "Етап 4: Testcontainers — тести на справжньому PostgreSQL",
       content: `
 \`\`\`java
 @Testcontainers
@@ -165,7 +165,7 @@ class PostgresClientRepositoryIT {
 `
     },
     {
-      title: "Етап 5: Docker і Docker Compose (2 б.)",
+      title: "Етап 5: Docker і Docker Compose",
       content: `
 ### Dockerfile (багатоетапний)
 
@@ -196,54 +196,13 @@ docker compose down
 > [!IMPORTANT]
 > Усередині мережі Compose база доступна як \`db:5432\`, а не \`localhost:5432\`. \`localhost\` у контейнері \`app\` — це сам контейнер.
 
-### Без балів
+### Додатково
 
 * GitHub Actions: workflow, що на кожен push виконує \`mvn verify\` (Testcontainers працюють на \`ubuntu-latest\` без налаштувань) і збирає образ.
 * Graceful shutdown: \`Runtime.getRuntime().addShutdownHook\`, який зупиняє \`HttpServer\` (\`server.stop(5)\`) і закриває пул. Перевірте через \`docker compose stop app\`: у логах має бути коректне завершення, а не обрив.
 
 Закомітьте, позначте тегом \`lab12\` і запуште.
 `
-    }
-  ],
-  quiz: [
-    {
-      question: "Навіщо AppConfig.fromEnv приймає Map, а не викликає System.getenv() усередині?",
-      options: [
-        "System.getenv() повільний",
-        "Щоб метод можна було протестувати з довільним набором змінних, не змінюючи середовище процесу",
-        "Так вимагає Docker",
-        "Різниці немає"
-      ],
-      answer: 1,
-      explanation: "Залежність від глобального стану (змінних середовища) винесено в параметр. Це той самий принцип DI, тільки для конфігурації."
-    },
-    {
-      question: "Який код статусу повернути, якщо на рахунку бракує коштів для переказу?",
-      options: ["400 Bad Request", "404 Not Found", "422 Unprocessable Content", "500 Internal Server Error"],
-      answer: 2,
-      explanation: "Запит синтаксично правильний, але його неможливо виконати через бізнес-правило. Помилкою сервера (500) це не є."
-    },
-    {
-      question: "Навіщо тести репозиторію на PostgreSQL у Testcontainers, якщо вони вже проходять на H2?",
-      options: [
-        "Вони швидші",
-        "H2 емулює PostgreSQL неповністю: діалект, типи й коди помилок відрізняються, а тести мають перевіряти те, що працюватиме в production",
-        "H2 не підтримує транзакцій",
-        "Так вимагає Maven"
-      ],
-      answer: 1,
-      explanation: "Тест на «схожій» базі дає хибне відчуття безпеки. Контейнер з тією самою версією PostgreSQL, що й у production, усуває цей розрив."
-    },
-    {
-      question: "Чому застосунок у контейнері підключається до бази за адресою db:5432, а не localhost:5432?",
-      options: [
-        "localhost заборонено в Docker",
-        "Кожен контейнер має власний мережевий простір: localhost — це сам контейнер, а Compose дає DNS-імена сервісів",
-        "Порт 5432 зайнятий",
-        "Так вимагає PostgreSQL"
-      ],
-      answer: 1,
-      explanation: "Compose створює спільну мережу, у якій сервіси знаходять один одного за іменами."
     }
   ]
 };

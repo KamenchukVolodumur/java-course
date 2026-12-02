@@ -5,9 +5,6 @@ description: Byte streams, manual buffered copying and transferTo, decorators (b
 
 ## Before You Start
 
-> [!NOTE]
-> **Lectures:** 07.1 "I/O Streams", 07.2 "The File System", 07.3 "Archives" · **Time:** 3 h · **Points:** 10
-
 You will write a console utility `bkp` that makes incremental backups of a directory: the first backup contains all files, the following ones only the changed files. The state of the previous backup is stored in a binary index file.
 
 ```text
@@ -53,7 +50,7 @@ try (FileSystem zip = FileSystems.newFileSystem(zipPath, Map.of("create", "true"
 }
 ```
 
-## Stage 1: Byte and Text Streams (3 pts)
+## Stage 1: Byte and Text Streams
 
 ### 1.1. Streams and Decorators
 
@@ -97,7 +94,7 @@ Add your own `StreamsTest`:
 | `convertRoundTrip()` | `windows-1251` → `UTF-8` → reading gives `"Привіт"` |
 | `bom()` | files with the three kinds of BOM and without one |
 
-## Stage 2: The File System (3 pts)
+## Stage 2: The File System
 
 ### 2.1. Snapshot
 
@@ -141,7 +138,7 @@ Path.of("/x/y").relativize(Path.of("/x/z/w"))
 
 For `toRealPath()`, create a file in a `@TempDir` and check that `toRealPath()` of a non-existent path → `NoSuchFileException`.
 
-## Stage 3: The Binary Index (2 pts)
+## Stage 3: The Binary Index
 
 After every backup a `backup-NNNN.idx` is stored next to it:
 
@@ -180,7 +177,7 @@ entry × count:
 | `truncated()` | a file cut in the middle of an entry → `EOFException` |
 | `longPath()` | a path longer than 65,535 UTF-8 bytes → `UTFDataFormatException` when writing |
 
-## Stage 4: Archives and Watching (2 pts)
+## Stage 4: Archives and Watching
 
 ### 4.1. ZipBackup
 

@@ -5,14 +5,12 @@ description: Primitive types, conversions and overflow, BigDecimal and BigIntege
 
 ## Before You Start
 
-> [!NOTE]
-> **Lectures:** 03.1 "The Type System", 03.2 "Primitive Types", 03.3 "Strings", 03.4 "Arrays", 03.5 "The Object Class", 03.6 "Statements", 03.7 "Variables", 03.8 "Method Parameters", 03.9 "Packages and import" · **Time:** 3 h · **Points:** 10
-
 You will write a small utility library, **TextKit**: every method is a small task on one topic of the "Language Basics" chapter. Besides the library methods, you write your own `PitfallsTest`: every language "pitfall" in it is pinned down as an `assertEquals`/`assertThrows` with the correct expected value.
 
 ```text
 src/main/java/pl/mini/textkit/
 ├── TextKitDemo.java          ← main: calls everything and prints the results
+├── TextKitChecks.java        ← given: checks for the stages (uncomment one by one)
 ├── numbers/   Numbers.java, package-info.java
 ├── text/      Strings.java, package-info.java
 ├── arrays/    ArrayTools.java, Point.java, Polygon.java, package-info.java
@@ -26,7 +24,7 @@ src/test/java/pl/mini/textkit/
 
 * Utility classes are `final`, with a private constructor and only `static` methods.
 * No Stream API (except `String.codePoints()`/`chars()` in stage 1) and no third-party libraries.
-* Check every method in `TextKitDemo` against the examples from the "Check" tables.
+* Check every method in `TextKitChecks`: after a stage, uncomment its `STAGE N` block and run `main`.
 * `PitfallsTest`: write the expected value first, **then** run the test. If it fails, figure out why and fix the expectation.
 
 ## A Quick Theory Recap
@@ -60,7 +58,7 @@ String r = switch (o) {                          // pattern matching (Java 21)
 };
 ```
 
-## Stage 1: Numbers, Conversions and Unicode (2 pts)
+## Stage 1: Numbers, Conversions and Unicode
 
 ### Numbers
 
@@ -94,19 +92,7 @@ The `pl.mini.textkit.numbers.Numbers` class. Use `import static java.lang.Math.*
 
 ### Check
 
-| Call | Result |
-| --- | --- |
-| `saturatedAdd(Integer.MAX_VALUE, 1)` | `2147483647` |
-| `saturatedAdd(-2_000_000_000, -2_000_000_000)` | `-2147483648` |
-| `unsignedByte((byte) -1)` | `255` |
-| `average(1, 2)` / `average()` | `1.5` / `NaN` |
-| `factorialExact(20)` / `factorialExact(21)` | `2432902008176640000` / `ArithmeticException` |
-| `factorial(25)` | `15511210043330985984000000` |
-| `splitBill(new BigDecimal("100.00"), 3)` | `[33.34, 33.33, 33.33]` |
-| `parseOrDefault(" 42 ", 0)` / `("4x", -1)` / `(null, 7)` | `42` / `-1` / `7` |
-| `parseBinary("1011")` / `toBinary(11)` | `11` / `"1011"` |
-| `sameValue(128, 128)` | `true` (while `==` would give `false`) |
-| `countLetters("Їжак 🦔!")` | `4` |
+Uncomment the `STAGE 1` block in `TextKitChecks` and run `main`: every line prints `OK`, `FAIL` (with the expected and the actual value) or `TODO`.
 
 ### PitfallsTest: Numbers
 
@@ -125,7 +111,7 @@ Add two more:
 * `assertThrows(NullPointerException.class, ...)` — auto-unboxing `Integer n = null; int m = n;`.
 * `assertNotEquals(new BigDecimal("0.1"), new BigDecimal(0.1))`.
 
-## Stage 2: Strings (3 pts)
+## Stage 2: Strings
 
 ### Strings
 
@@ -145,15 +131,7 @@ The `pl.mini.textkit.text.Strings` class.
 
 ### Check
 
-| Call | Result |
-| --- | --- |
-| `isPalindrome("А роза упала на лапу Азора")` | `true` |
-| `capitalizeWords("  hello   wORLD of java ")` | `"Hello World Of Java"` |
-| `decompress("x12")` | twelve `x` |
-| `caesar("Hello, World!", 3)` | `"Khoor, Zruog!"` |
-| `caesar("Hello, World!", 29)` | `"Khoor, Zruog!"` |
-| `caesar(caesar(s, 3), -3)` | `s` |
-| `countOccurrences("aaaa", "aa")` | `3` |
+Uncomment the `STAGE 2` block in `TextKitChecks` and run `main`: every line prints `OK`, `FAIL` (with the expected and the actual value) or `TODO`.
 
 `table(new String[]{"Name", "Qty"}, new String[][]{{"Milk", "2"}, {"Bread", "10"}})`:
 
@@ -206,7 +184,7 @@ Concatenate 100,000 `"x"` strings in two ways — `s += "x"` and a `StringBuilde
 concat +=: 1234 ms, StringBuilder: 2 ms
 ```
 
-## Stage 3: Arrays and the Object Class (2 pts)
+## Stage 3: Arrays and the Object Class
 
 ### ArrayTools
 
@@ -222,13 +200,7 @@ concat +=: 1234 ms, StringBuilder: 2 ms
 
 ### Check
 
-| Call | Result |
-| --- | --- |
-| `Arrays.deepToString(pascal(5))` | `[[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]` |
-| `rotateRight({{1,2,3},{4,5,6}})` | `[[4, 1], [5, 2], [6, 3]]` |
-| `topK({5,1,9,3,7}, 3)` | `[9, 7, 5]` |
-| `insertionPoint({1, 3, 5, 7}, 4)` / `(…, 5)` / `(…, 9)` | `2` / `2` / `4` |
-| `fillAll(new String[2], 42)` | `ArrayStoreException` |
+Uncomment the `STAGE 3` block in `TextKitChecks` and run `main`: every line prints `OK`, `FAIL` (with the expected and the actual value) or `TODO`.
 
 ### Point
 
@@ -258,7 +230,7 @@ concat +=: 1234 ms, StringBuilder: 2 ms
 | `Arrays.binarySearch(new int[]{1, 3, 5, 7}, 4)` | `assertEquals` |
 | `copy.move(0, ...)` after `clone()` | the original's vertex is unchanged |
 
-## Stage 4: Statements, Variables, Parameters and Packages (3 pts)
+## Stage 4: Statements, Variables, Parameters and Packages
 
 ### Describer: describe — switch with Patterns
 

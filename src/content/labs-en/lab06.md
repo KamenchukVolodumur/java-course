@@ -6,7 +6,7 @@ description: Parsing log lines with regular expressions, streaming processing of
 ## Before You Start
 
 > [!NOTE]
-> **Lectures:** 05.2 "Events", 05.3 "Resource Management", 05.8 "Exceptions", 07.1 "I/O Streams", 07.2 "File System", 07.3 "Archives" · **Time:** 3 h · **Points:** 10
+> **Lectures:** 05.2 "Events", 05.3 "Resource Management", 05.8 "Exceptions", 07.1 "I/O Streams", 07.2 "File System", 07.3 "Archives" · **Time:** 3 h
 
 You are writing a tool for an administrator: it analyzes an application's logs, archives them and watches for new entries in real time.
 
@@ -120,7 +120,7 @@ ALERT new.log: crash again
 2
 ```
 
-## Stage 1: The Model and the Parser (2 pts)
+## Stage 1: The Model and the Parser
 
 ```java
 public enum Level { TRACE, DEBUG, INFO, WARN, ERROR }
@@ -139,7 +139,7 @@ public final class LogParser {
 > [!TIP]
 > Why `Optional` and not `null`? The signature immediately tells the caller: "there may be no result". Besides, `parse` is convenient to use in streams: `lines.map(LogParser::parse).flatMap(Optional::stream)`.
 
-## Stage 2: Streaming Analysis of One File (2 pts)
+## Stage 2: Streaming Analysis of One File
 
 ```java
 public record LogStats(Map<Level, Long> counts,           // an EnumMap: only the levels that occurred
@@ -164,7 +164,7 @@ public final class LogAnalyzer {
 > [!WARNING]
 > An `EnumMap` cannot be created from an empty ordinary map with the `new EnumMap<>(map)` constructor: it throws an `IllegalArgumentException`. Use `new EnumMap<>(Level.class)` + `putAll`.
 
-## Stage 3: Analyzing a Directory (2 pts)
+## Stage 3: Analyzing a Directory
 
 ```java
 public final class DirectoryAnalyzer {
@@ -179,7 +179,7 @@ public final class DirectoryAnalyzer {
 > [!TIP]
 > `merge` for maps — one line per key: `result.merge(level, count, Long::sum)`. Hence `analyzeAll` is simply `reduce(LogStats.empty(), LogStats::merge)` over all the files.
 
-## Stage 4: A CSV Report and a ZIP Archive (2 pts)
+## Stage 4: A CSV Report and a ZIP Archive
 
 ```java
 public final class ReportWriter {
@@ -201,7 +201,7 @@ if (!target.startsWith(targetDir.normalize()))
 > [!CAUTION]
 > **Zip Slip** is a real vulnerability that once affected thousands of projects. A `../../.bashrc` entry in an archive downloaded from the internet would overwrite the user's file.
 
-## Stage 5: A Log Watcher with Events (2 pts)
+## Stage 5: A Log Watcher with Events
 
 A file watcher implemented with polling: this way its behavior is deterministic and easy to test.
 
@@ -228,7 +228,7 @@ public class LogWatcher {
 > [!NOTE]
 > Count the position in **bytes**, not in characters: Cyrillic in UTF-8 takes 2 bytes per letter, and an emoji 4. That is why use a `FileChannel` or a `RandomAccessFile`, not `BufferedReader.skip`.
 
-### No Points: a Real WatchService
+### Extra: a Real WatchService
 
 Add a `watchForever()` method that, instead of a loop with `Thread.sleep`, waits for `ENTRY_CREATE`/`ENTRY_MODIFY` events from a `WatchService` and calls `poll()` after each.
 

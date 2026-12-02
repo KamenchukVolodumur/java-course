@@ -3,17 +3,18 @@
     "title": { "ua": "Лабораторна 15: Основи мови — бібліотека TextKit", "en": "Lab 15: Language Basics — the TextKit Library" },
     "files": [
       { "names": ["TextKitDemo.java"], "status": { "ua": "**ваше**: заготовка `main` з константою `VERSION`", "en": "**yours**: a `main` skeleton with the `VERSION` constant" } },
+      { "names": ["TextKitChecks.java"], "status": { "ua": "надано: перевірки до етапів — розкоментовуйте блоки `STAGE` по черзі", "en": "given: checks for the stages — uncomment the `STAGE` blocks one by one" } },
       { "names": ["Numbers", "Strings", "ArrayTools", "Polygon", "Describer", "Params"], "status": "yours" },
       { "names": ["Point"], "status": { "ua": "**ваше**: конструктор і геттери надано, `toString`/`equals`/`hashCode` — допишіть", "en": "**yours**: the constructor and getters are given, add `toString`/`equals`/`hashCode`" } },
       { "names": ["package-info.java"], "status": { "ua": "**ваше**: Javadoc пакета (етапи 1 і 4)", "en": "**yours**: the package Javadoc (stages 1 and 4)" } },
       { "names": ["src/test/java/..."], "status": "tests" }
     ],
     "jdk": 21,
-    "mains": ["pl.mini.textkit.TextKitDemo"],
+    "mains": ["pl.mini.textkit.TextKitChecks", "pl.mini.textkit.TextKitDemo"],
     "stages": ["stage1", "stage2", "stage3", "stage4"],
     "notes": {
-      "ua": "> Тести перевіряють приклади з таблиць «Перевірка». Пастки мови (передбачення результатів, String Pool, передавання параметрів, перевантаження) фіксуєте у власному `src/test/java/pl/mini/textkit/PitfallsTest.java`.",
-      "en": "> The tests check the examples from the \"Check\" tables. You pin down the language pitfalls (predictions, the String Pool, parameter passing, overloading) in your own `src/test/java/pl/mini/textkit/PitfallsTest.java`."
+      "ua": "> Приклади із завдання — у `TextKitChecks`: після етапу розкоментуйте його блок `STAGE` і запустіть `main`. Пастки мови (передбачення результатів, String Pool, передавання параметрів, перевантаження) фіксуєте у власному `src/test/java/pl/mini/textkit/PitfallsTest.java`.",
+      "en": "> The examples from the task are in `TextKitChecks`: after a stage, uncomment its `STAGE` block and run `main`. You pin down the language pitfalls (predictions, the String Pool, parameter passing, overloading) in your own `src/test/java/pl/mini/textkit/PitfallsTest.java`."
     }
   }
 }

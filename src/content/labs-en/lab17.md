@@ -5,14 +5,12 @@ description: An expression tree of sealed records with compact constructors and 
 
 ## Before You Start
 
-> [!NOTE]
-> **Lectures:** 05.1 "Functional Interfaces and Lambdas", 05.2 "Events", 05.3 "Resource Management", 05.4 "Javadoc", 05.5 "Formatting", 05.6 "null and Optional", 05.7 "Records", 05.8 "Exceptions", 05.9 "Pattern Matching" · **Time:** 3 h · **Points:** 10
-
 You will write a calculator that parses a string such as `2 * (x + 3) - sqrt(16)`, builds an expression tree, simplifies and evaluates it, notifies listeners about the results, keeps a log and formats numbers for different locales.
 
 ```text
 src/main/java/pl/mini/calc/
 ├── CalcDemo.java
+├── CalcChecks.java   ← given: checks for the stages (uncomment one by one)
 ├── expr/      Expr (sealed), Num, Var, Neg, Abs, Bin, Call, Op, Printer, Simplifier
 ├── eval/      Env, Evaluator, Functions, EvalException
 ├── parse/     Lexer, Parser, ParseException
@@ -27,6 +25,7 @@ src/main/java/pl/mini/calc/
 * JDK **21+**. No third-party libraries.
 * No public method returns `null`: a missing value is an `Optional` or an empty collection, an error is an exception.
 * Every public type and method has Javadoc (stage 4).
+* After each stage, uncomment its `STAGE N` block in `CalcChecks` and run `main`.
 
 ## A Quick Theory Recap
 
@@ -56,7 +55,7 @@ try (var log = new HistoryLog(path); var calc = new Calculator()) {   // closed 
 } catch (ParseException | EvalException ex) { ... }                    // multi-catch
 ```
 
-## Stage 1: Records and Pattern Matching (3 pts)
+## Stage 1: Records and Pattern Matching
 
 ### 1.1. The Expression Tree
 
@@ -119,7 +118,7 @@ switch (new Pair(l, r)) {
 3. Complete `eval`, `Printer` (`|x - 3|`) and `Simplifier` (`|Num v|` → `Num(|v|)`, `||x||` → `|x|`).
 4. Parser: `abs(...)` is still parsed as a `Call`; `Simplifier` turns `Call("abs", e)` into `Abs(e)`.
 
-## Stage 2: Parsing, Exceptions and Optional (2 pts)
+## Stage 2: Parsing, Exceptions and Optional
 
 ### 2.1. Parser — Recursive Descent
 
@@ -160,17 +159,9 @@ Use `orElse`, `orElseGet`, `orElseThrow`, `map`, `filter`, `ifPresentOrElse`, `o
 
 ### Check
 
-| Input | Result |
-| --- | --- |
-| `2 * (x + 3) - sqrt(16)` with `x = 4` | `10.0` |
-| `2 ^ 3 ^ 2` | `512.0` (right-associative) |
-| `-x ^ 2` with `x = 3` | `-9.0` |
-| `2 * (3 + 4` | `ParseException`: `expected ')' at position 10` |
-| `y + 1` with an empty `Env` | `EvalException`: `unknown variable: y` |
-| `1 / (x - x)` with `x = 1` | `EvalException`: `division by zero` |
-| `variables(x * y + x)` | `[x, y]` |
+Uncomment the `STAGE 2` block in `CalcChecks` and run `main`: every line prints `OK`, `FAIL` (with the expected and the actual value) or `TODO`.
 
-## Stage 3: Functional Interfaces and Events (2 pts)
+## Stage 3: Functional Interfaces and Events
 
 ### 3.1. Functions — a Function Registry
 
@@ -229,7 +220,7 @@ The number of decimal places, with `PropertyChangeSupport`: `addPropertyChangeLi
 | `failingListener()` | the first listener throws — the second one still receives the event |
 | `precisionEvent()` | the listener receives the old and the new value |
 
-## Stage 4: Resources, Formatting, Javadoc (3 pts)
+## Stage 4: Resources, Formatting, Javadoc
 
 ### 4.1. HistoryLog — AutoCloseable
 

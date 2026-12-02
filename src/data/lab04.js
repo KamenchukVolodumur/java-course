@@ -7,7 +7,7 @@ export const lab04 = {
       title: "Перед початком",
       content: `
 > [!NOTE]
-> **Лекції:** 04.8 «Generics», 06.1 «Ітератори», 06.2 «Колекції» · **Час:** 3 год · **Бали:** 10
+> **Лекції:** 04.8 «Generics», 06.1 «Ітератори», 06.2 «Колекції» · **Час:** 3 год
 
 \`\`\`text
 src/main/java/pl/mini/collections/
@@ -130,7 +130,7 @@ OK: read-only
 `
     },
     {
-      title: "Етап 1: RingBuffer<T> (2 б.)",
+      title: "Етап 1: RingBuffer<T>",
       content: `
 Кільцевий буфер фіксованої місткості: коли він заповнений, новий елемент **перезаписує найстаріший**. Застосування: останні N подій, ковзне вікно вимірювань.
 
@@ -154,7 +154,7 @@ public class RingBuffer<T> implements Iterable<T> {
 `
     },
     {
-      title: "Етап 2: Fail-fast ітератор і toString (2 б.)",
+      title: "Етап 2: Fail-fast ітератор і toString",
       content: `
 1. Додайте поле \`modCount\` і збільшуйте його в кожному \`add\`.
 2. Ітератор запам'ятовує \`modCount\` під час створення. Якщо в \`next()\` значення відрізняється → \`ConcurrentModificationException\`.
@@ -167,7 +167,7 @@ public class RingBuffer<T> implements Iterable<T> {
 `
     },
     {
-      title: "Етап 3: Узагальнені методи і PECS (2 б.)",
+      title: "Етап 3: Узагальнені методи і PECS",
       content: `
 Клас \`CollectionUtils\` (final, приватний конструктор):
 
@@ -190,7 +190,7 @@ public static double sum(Iterable<? extends Number> numbers);
 `
     },
     {
-      title: "Етап 4: MultiMap<K, V> (2 б.)",
+      title: "Етап 4: MultiMap<K, V>",
       content: `
 Мапа, у якій одному ключу відповідає **список** значень (як \`Multimap\` у Guava).
 
@@ -214,7 +214,7 @@ public class MultiMap<K, V> {
 `
     },
     {
-      title: "Етап 5: LRU-кеш і частотний індекс (2 б.)",
+      title: "Етап 5: LRU-кеш і частотний індекс",
       content: `
 ### LruCache<K, V>
 
@@ -243,41 +243,6 @@ public class WordIndex {
 
 Закомітьте, позначте тегом \`lab04\` і запуште.
 `
-    }
-  ],
-  quiz: [
-    {
-      question: "Чому в RingBuffer масив створюють як (T[]) new Object[capacity]?",
-      options: [
-        "Так швидше",
-        "Через стирання типів new T[n] неможливий: тип T невідомий під час виконання",
-        "Object[] займає менше пам'яті",
-        "Це помилка"
-      ],
-      answer: 1,
-      explanation: "Під час виконання T стерто до Object. Приведення безпечне, доки масив не «втікає» назовні як T[]."
-    },
-    {
-      question: "Яка сигнатура дозволяє скопіювати List<Integer> у List<Number> і в List<Object>?",
-      options: [
-        "<T> void copy(List<T> src, List<T> dst)",
-        "<T> void copy(Iterable<? extends T> src, Collection<? super T> dst)",
-        "void copy(List<?> src, List<?> dst)",
-        "<T> void copy(Collection<? super T> src, Iterable<? extends T> dst)"
-      ],
-      answer: 1,
-      explanation: "PECS: джерело — producer (extends), приймач — consumer (super)."
-    },
-    {
-      question: "Що робить accessOrder = true у конструкторі LinkedHashMap?",
-      options: [
-        "Сортує ключі",
-        "Кожне звертання (get/put) переносить запис у кінець, тож першим лишається найдавніше використаний",
-        "Робить мапу потокобезпечною",
-        "Забороняє null"
-      ],
-      answer: 1,
-      explanation: "Разом з removeEldestEntry це готова реалізація LRU-кешу."
     }
   ]
 };

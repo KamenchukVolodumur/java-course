@@ -5,9 +5,6 @@ description: An end-to-end project: a layered architecture following SOLID, Stra
 
 ## Before You Start
 
-> [!NOTE]
-> **Lectures:** 14.1 "Testing with JUnit 5", 14.2 "SOLID and Design Patterns", 14.3 "Patterns in Practice", 14.4 "HTTP, REST and JSON", 14.5 "Databases and JDBC", 14.6 "Logging and Mockito", 14.7 "Docker" · **Time:** 3 h · **Points:** 10
-
 Labs 10–12 built a banking module step by step. This one is a standalone capstone: you write from scratch a small but complete link shortener service (like bit.ly) and apply **everything** from the "Extras" chapter together.
 
 ```text
@@ -57,7 +54,7 @@ try (PreparedStatement ps = c.prepareStatement("SELECT * FROM links WHERE code =
 }
 ```
 
-## Stage 1: Domain, SOLID and Patterns (2 pts)
+## Stage 1: Domain, SOLID and Patterns
 
 ### 1.1. The Domain
 
@@ -88,7 +85,7 @@ Time always comes from an injected `Clock`; there is no argument-less `LocalDate
 * **DIP**: `LinkService` depends only on interfaces received through its constructor.
 * `CodeGenerators` keeps no mutable state between `fromConfig` calls.
 
-## Stage 2: Tests (2 pts)
+## Stage 2: Tests
 
 ### 2.1. Base62
 
@@ -124,7 +121,7 @@ Do **not** mock records, `Clock` or `Base62` — use the real ones (`Clock.fixed
 * The report at `target/site/jacoco/index.html`.
 * A `check` rule: **≥ 80%** line coverage for the `service` package; below that the build fails.
 
-## Stage 3: JDBC (3 pts)
+## Stage 3: JDBC
 
 ```sql
 CREATE TABLE links (
@@ -187,7 +184,7 @@ An integration test looks up the code `x' OR '1'='1`:
 * HikariCP, `maximumPoolSize = 10`; the `DataSource` is injected into the repositories.
 * Integration tests — on H2 in PostgreSQL mode (or Testcontainers with PostgreSQL — optional).
 
-## Stage 4: HTTP, Logging, Docker (3 pts)
+## Stage 4: HTTP, Logging, Docker
 
 ### 4.1. REST API
 

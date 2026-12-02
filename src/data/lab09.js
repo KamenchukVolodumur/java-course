@@ -7,7 +7,7 @@ export const lab09 = {
       title: "Перед початком",
       content: `
 > [!NOTE]
-> **Лекції:** 09.3 «Асинхронне програмування», 09.5 «Віртуальні потоки», 10.4 «TCP», 10.7 «Серіалізація», 12.5 «Потокобезпечні колекції», 14.4 «HTTP, REST і JSON» · **Час:** 3 год · **Бали:** 10
+> **Лекції:** 09.3 «Асинхронне програмування», 09.5 «Віртуальні потоки», 10.4 «TCP», 10.7 «Серіалізація», 12.5 «Потокобезпечні колекції», 14.4 «HTTP, REST і JSON» · **Час:** 3 год
 
 \`\`\`text
           TCP, JSON lines                     HTTPS
@@ -123,7 +123,7 @@ Info[text=bob вийшов]
 `
     },
     {
-      title: "Етап 1: Протокол і серіалізація (2 б.)",
+      title: "Етап 1: Протокол і серіалізація",
       content: `
 \`\`\`java
 public sealed interface Message {
@@ -151,7 +151,7 @@ public final class MessageCodec {
 `
     },
     {
-      title: "Етап 2: Сервер і приєднання (2 б.)",
+      title: "Етап 2: Сервер і приєднання",
       content: `
 \`\`\`java
 public class ChatServer implements AutoCloseable {
@@ -172,7 +172,7 @@ public class ChatServer implements AutoCloseable {
 `
     },
     {
-      title: "Етап 3: Розсилка (2 б.)",
+      title: "Етап 3: Розсилка",
       content: `
 * Активні клієнти — у \`ConcurrentHashMap<String, ClientHandler>\` (ключ — ім'я).
 * \`Say\` від користувача розсилається **всім іншим** (не відправнику). Поле \`user\` у розісланому повідомленні сервер встановлює сам — за ім'ям з \`Join\`, а не з того, що надіслав клієнт. Інакше будь-хто міг би писати від чужого імені.
@@ -184,7 +184,7 @@ public class ChatServer implements AutoCloseable {
 `
     },
     {
-      title: "Етап 4: Клієнт і унікальні імена (2 б.)",
+      title: "Етап 4: Клієнт і унікальні імена",
       content: `
 \`\`\`java
 public class ChatClient implements AutoCloseable {
@@ -204,7 +204,7 @@ public class ChatClient implements AutoCloseable {
 `
     },
     {
-      title: "Етап 5: Команда /weather (2 б.)",
+      title: "Етап 5: Команда /weather",
       content: `
 \`\`\`java
 @FunctionalInterface
@@ -237,52 +237,6 @@ public class OpenMeteoProvider implements WeatherProvider {
 
 Закомітьте, позначте тегом \`lab09\` і запуште.
 `
-    }
-  ],
-  quiz: [
-    {
-      question: "Навіщо протоколу правило «один JSON-об'єкт на рядок»?",
-      options: [
-        "Так JSON швидший",
-        "TCP не зберігає меж повідомлень; перенос рядка — роздільник кадрів, а JSON гарантує, що всередині повідомлення сирого \\n не буде",
-        "Так вимагає ServerSocket",
-        "Щоб економити трафік"
-      ],
-      answer: 1,
-      explanation: "Отримувач читає readLine() і щоразу отримує рівно одне повідомлення, незалежно від того, як TCP розбив байти на пакети."
-    },
-    {
-      question: "Чому сервер має сам встановлювати поле user у розісланому Say?",
-      options: [
-        "Щоб економити пам'ять",
-        "Щоб клієнт не міг підробити відправника: довіряти можна лише імені, перевіреному під час Join",
-        "Цього вимагає Jackson",
-        "Не має"
-      ],
-      answer: 1,
-      explanation: "Дані від клієнта недовірені. Ідентичність відправника визначає сервер за станом з'єднання."
-    },
-    {
-      question: "Чому реєстрація імені має використовувати putIfAbsent, а не containsKey + put?",
-      options: [
-        "putIfAbsent коротший",
-        "containsKey + put — це check-then-act: два клієнти можуть одночасно пройти перевірку і обидва зареєструватися",
-        "containsKey не працює з ConcurrentHashMap",
-        "Різниці немає"
-      ],
-      answer: 1,
-      explanation: "Кожен метод окремо потокобезпечний, але їх послідовність — ні. putIfAbsent виконує перевірку й вставку атомарно."
-    },
-    {
-      question: "Чому для двох HTTP-запитів OpenMeteoProvider (геокодування, потім прогноз) використовують thenCompose?",
-      options: [
-        "thenApply не працює з HTTP",
-        "Другий запит сам повертає CompletableFuture; thenCompose «сплющує» результат замість CompletableFuture<CompletableFuture<Double>>",
-        "thenCompose виконує запити паралельно",
-        "Так вимагає HttpClient"
-      ],
-      answer: 1,
-      explanation: "thenCompose — це flatMap для асинхронних обчислень, наступний крок стартує, коли завершиться попередній future."
     }
   ]
 };

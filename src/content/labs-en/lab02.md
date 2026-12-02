@@ -6,7 +6,7 @@ description: A multi-module Maven project: the stats-core library with statistic
 ## Before You Start
 
 > [!NOTE]
-> **Lectures:** 02.2 "Maven and Gradle", 03.4 "Arrays", 04.1 "Classes", 14.1 "Testing with JUnit 5" · **Time:** 3 h · **Points:** 10
+> **Lectures:** 02.2 "Maven and Gradle", 03.4 "Arrays", 04.1 "Classes", 14.1 "Testing with JUnit 5" · **Time:** 3 h
 
 You will create a project with two modules:
 
@@ -111,7 +111,7 @@ lab02/
 | `mvn test -Dtest=StatisticsTest#median*` | selected tests |
 | `mvn dependency:tree` | the dependency tree |
 
-## Stage 1: The Project Structure (1 pt)
+## Stage 1: The Project Structure
 
 1. Create the directory structure and the three `pom.xml` files as in the section above.
 2. The `stats-cli` module must depend on `stats-core`:
@@ -126,7 +126,7 @@ lab02/
 4. Check: `mvn verify` at the root must end with `BUILD SUCCESS`, and both modules must appear in the log (*Reactor Summary*).
 5. Open the project in IntelliJ as a **Maven project** (*Open → pom.xml → Open as Project*).
 
-## Stage 2: The Statistics Library (3 pts)
+## Stage 2: The Statistics Library
 
 In the `pl.mini.stats` package, implement a **final** class `Statistics` with a private constructor and static methods. Every public method must have Javadoc (`@param`, `@return`, `@throws`).
 
@@ -156,7 +156,7 @@ public final class Statistics {
 > [!TIP]
 > For the variance, the one-pass formula "the mean of the squares minus the square of the mean" is numerically unstable. Compute in two passes: first the mean, then the sum of squared deviations.
 
-## Stage 3: Unit Tests (3 pts)
+## Stage 3: Unit Tests
 
 In `stats-core/src/test/java/pl/mini/stats/StatisticsTest.java`, write JUnit 5 tests. Minimum requirements:
 
@@ -203,7 +203,7 @@ class StatisticsTest {
 > [!TIP]
 > First write a test for an edge case and make sure it **fails**, and only then fix the code. This way you check that the test really checks something.
 
-## Stage 4: The stats-cli Application (2 pts)
+## Stage 4: The stats-cli Application
 
 `pl.mini.stats.cli.Main` reads numbers from a file (one or several per line, separated by spaces or commas; empty lines and lines starting with `#` are skipped) and prints statistics.
 
@@ -249,7 +249,7 @@ The line format: `String.format("%-8s = %.3f", name, value)`, and an integer for
 > [!WARNING]
 > Parsing numbers: `Double.parseDouble` expects a dot regardless of the locale. Do not use `Scanner.nextDouble()` without `useLocale(Locale.ROOT)`: in a Polish or Ukrainian locale it expects a comma.
 
-## Stage 5: An Executable JAR (1 pt)
+## Stage 5: An Executable JAR
 
 `stats-cli` must be built into **one** JAR together with `stats-core`. Add to `stats-cli/pom.xml`:
 
@@ -288,7 +288,7 @@ echo $?          # 0 (PowerShell: $LASTEXITCODE)
 
 Commit, tag it `lab02` and push.
 
-## Extras (No Points)
+## Extras
 
 * Add **JaCoCo** and bring the coverage of `stats-core` to 100% of lines. Look at which branches remain uncovered.
 * Add `--histogram K`: a histogram of K intervals in the form of lines of `#`.

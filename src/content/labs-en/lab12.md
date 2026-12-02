@@ -6,7 +6,7 @@ description: Turning the lab 10 module into a service: configuration from enviro
 ## Before You Start
 
 > [!NOTE]
-> **Lectures:** 14.4 "HTTP, REST and JSON", 14.5 "Databases and JDBC", 14.6 "Logging and Mockito", 14.7 "Docker" · **Time:** 3 h · **Points:** 10
+> **Lectures:** 14.4 "HTTP, REST and JSON", 14.5 "Databases and JDBC", 14.6 "Logging and Mockito", 14.7 "Docker" · **Time:** 3 h
 
 The lab 10 code works, but an experienced engineer would find several problems in it during a review, problems that will show up in production:
 
@@ -44,7 +44,7 @@ Continue in the lab 10 repository: copy the code into a `lab12/` directory (or i
 > [!CAUTION]
 > Spring, Quarkus and other frameworks are forbidden: the goal is to understand what they do for you. Only the JDK, the driver, HikariCP, Jackson, SLF4J/Logback and Testcontainers.
 
-## Stage 1: Configuration and a Connection Pool (2 pts)
+## Stage 1: Configuration and a Connection Pool
 
 ```java
 public record AppConfig(String dbUrl, String dbUser, String dbPassword, int httpPort, int poolSize) {
@@ -69,7 +69,7 @@ public record AppConfig(String dbUrl, String dbUser, String dbPassword, int http
 > [!TIP]
 > This is the **12-factor app** principle: the same artifact (a JAR, an image) runs in dev, test and prod, and only the environment variables differ.
 
-## Stage 2: A REST API (2 pts)
+## Stage 2: A REST API
 
 Use `com.sun.net.httpserver.HttpServer` (see the "HTTP, REST and JSON" page) with `Executors.newVirtualThreadPerTaskExecutor()`.
 
@@ -100,7 +100,7 @@ curl -i localhost:8080/clients/44051401359
 curl -i -X POST localhost:8080/transfers -d '{"from":"44051401359","to":"02070803628","amount":"1000.00"}'
 ```
 
-## Stage 3: An End-to-End requestId and an Access Log (2 pts)
+## Stage 3: An End-to-End requestId and an Access Log
 
 One request passes through the handler, the service and the repository. To find **all** its lines in the logs, each line must contain the request id.
 
@@ -121,7 +121,7 @@ One request passes through the handler, the service and the repository. To find 
 
 In the report (the lab's `README.md`), show a log fragment of two parallel requests in which the lines are interleaved but can be separated by `requestId`.
 
-## Stage 4: Testcontainers — Tests on a Real PostgreSQL (2 pts)
+## Stage 4: Testcontainers — Tests on a Real PostgreSQL
 
 ```java
 @Testcontainers
@@ -154,7 +154,7 @@ class PostgresClientRepositoryIT {
 > [!NOTE]
 > How does H2 differ from PostgreSQL? For example, in case-sensitive string comparison, `TIMESTAMP` types, `ON CONFLICT` and error codes (`SQLState`). A test that is "green on H2" does not guarantee that the code works on the production database.
 
-## Stage 5: Docker and Docker Compose (2 pts)
+## Stage 5: Docker and Docker Compose
 
 ### Dockerfile (Multi-Stage)
 
@@ -185,7 +185,7 @@ docker compose down
 > [!IMPORTANT]
 > Inside the Compose network the database is reachable as `db:5432`, not `localhost:5432`. `localhost` in the `app` container is the container itself.
 
-### No Points
+### Extras
 
 * GitHub Actions: a workflow that runs `mvn verify` on every push (Testcontainers work on `ubuntu-latest` without any setup) and builds the image.
 * Graceful shutdown: a `Runtime.getRuntime().addShutdownHook` that stops the `HttpServer` (`server.stop(5)`) and closes the pool. Check it with `docker compose stop app`: the logs must show a clean shutdown, not an abrupt stop.

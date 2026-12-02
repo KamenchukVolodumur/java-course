@@ -5,9 +5,6 @@ description: Child processes, stdin/stdout pipes, deadlocks on streams, process 
 
 ## Before You Start
 
-> [!NOTE]
-> **Lectures:** 10.1 "Overview", 10.2 "Processes and Pipes", 10.3 "Networking", 10.4 "TCP", 10.5 "UDP", 10.6 "Memory-Mapped Files", 10.7 "Serialization" · **Time:** 3 h · **Points:** 10
-
 You will write a mini-Redis: a server `kvd` that stores key-value pairs, accepts commands over TCP, announces itself on the network over UDP and survives a restart thanks to a log in a memory-mapped file. The client `kv` finds the server by itself.
 
 ```text
@@ -55,7 +52,7 @@ try (var socket = new MulticastSocket(4446)) {
 }
 ```
 
-## Stage 1: Processes and Pipes (2 pts)
+## Stage 1: Processes and Pipes
 
 ### 1.1. Workers — a Child from the Same Program
 
@@ -88,7 +85,7 @@ The parent process:
 
 Bonus: a named pipe (`mkfifo` on Linux or `\\.\pipe\kv` on Windows via `RandomAccessFile`).
 
-## Stage 2: Networking (1 pt)
+## Stage 2: Networking
 
 `NetInfo` is a diagnostic tool. It prints:
 
@@ -113,7 +110,7 @@ Also:
 * encode parameter values with `URLEncoder.encode(v, UTF_8)`;
 * get URLs only via `URI.toURL()`, without the deprecated `new URL(String)`.
 
-## Stage 3: TCP (3 pts)
+## Stage 3: TCP
 
 ### 3.1. The Protocol
 
@@ -167,7 +164,7 @@ Synchronous, over one socket. A dropped connection → one automatic reconnect a
 | `reconnect()` | after a server restart the client's next `get` succeeds |
 | `ServerBench` (`main`) | 1,000 concurrent clients with 100 requests each: a table of time and thread count for `BlockingServer` on platform threads, on virtual threads, and for `NioServer` |
 
-## Stage 4: UDP, Memory, Serialization (4 pts)
+## Stage 4: UDP, Memory, Serialization
 
 ### 4.1. Discovery over UDP
 

@@ -7,7 +7,7 @@ export const lab05 = {
       title: "Перед початком",
       content: `
 > [!NOTE]
-> **Лекції:** 05.1 «Функціональні інтерфейси й лямбди», 06.2 «Колекції», 06.3 «Stream API» · **Час:** 3 год · **Бали:** 10 (A: 5, B: 5)
+> **Лекції:** 05.1 «Функціональні інтерфейси й лямбди», 06.2 «Колекції», 06.3 «Stream API» · **Час:** 3 год
 
 \`\`\`text
 src/main/java/pl/mini/functional/
@@ -112,7 +112,7 @@ OK: похідна ≈ 0
 `
     },
     {
-      title: "Етап A1: Обхід дерева з колбеками (1 б.)",
+      title: "Етап A1: Обхід дерева з колбеками",
       content: `
 \`\`\`java
 public class BinaryTree<T extends Comparable<? super T>> {
@@ -133,7 +133,7 @@ public class BinaryTree<T extends Comparable<? super T>> {
 `
     },
     {
-      title: "Етап A2: «Розширення» для Map (1 б.)",
+      title: "Етап A2: «Розширення» для Map",
       content: `
 Клас \`MapUtils\` (final, приватний конструктор):
 
@@ -149,7 +149,7 @@ public static Map<String, Integer> countWords(String text);
 `
     },
     {
-      title: "Етап A3: Власна згортка (1 б.)",
+      title: "Етап A3: Власна згортка",
       content: `
 Клас \`FunctionalUtils\`:
 
@@ -167,7 +167,7 @@ public static <T extends Comparable<? super T>> Optional<T> min(Iterable<? exten
 `
     },
     {
-      title: "Етап A4: Функції-фабрики і метод Монте-Карло (1 б.)",
+      title: "Етап A4: Функції-фабрики і метод Монте-Карло",
       content: `
 Клас \`Factories\`:
 
@@ -189,7 +189,7 @@ public static double monteCarloPi(Supplier<Point> points);                      
 `
     },
     {
-      title: "Етап A5: Метод Ньютона (1 б.)",
+      title: "Етап A5: Метод Ньютона",
       content: `
 Клас \`Numerics\`:
 
@@ -293,7 +293,7 @@ rock: 3 (23.1%)
 `
     },
     {
-      title: "Етап B1: Завантаження і перші запити (1 б.)",
+      title: "Етап B1: Завантаження і перші запити",
       content: `
 \`\`\`java
 public static Map<String, Track> parseTracks(String csv);   // id -> Track, у порядку файлу (LinkedHashMap)
@@ -311,7 +311,7 @@ public long listeningDays();         // різні дати
 `
     },
     {
-      title: "Етап B2: Рейтинги (1 б.)",
+      title: "Етап B2: Рейтинги",
       content: `
 \`\`\`java
 public List<String> topTracks(int n);
@@ -326,7 +326,7 @@ public Map<String, Double> topArtistsByMinutes();
 `
     },
     {
-      title: "Етап B3: Жанри і дослуховування (1 б.)",
+      title: "Етап B3: Жанри і дослуховування",
       content: `
 \`\`\`java
 public long unknownPlays();                 // відтворення треків, яких немає в каталозі
@@ -339,7 +339,7 @@ public Map<Boolean, Long> completion();     // true — secondsPlayed >= duratio
 `
     },
     {
-      title: "Етап B4: Помісячна статистика (1 б.)",
+      title: "Етап B4: Помісячна статистика",
       content: `
 \`\`\`java
 public List<String> monthly();
@@ -357,7 +357,7 @@ public List<String> monthly();
 `
     },
     {
-      title: "Етап B5: Підсумковий звіт (1 б.)",
+      title: "Етап B5: Підсумковий звіт",
       content: `
 \`\`\`java
 public String report(int year);
@@ -382,58 +382,12 @@ public String report(int year);
 `
     },
     {
-      title: "Додатково (без балів)",
+      title: "Додатково",
       content: `
 * Перепишіть \`topArtistsByMinutes\` з \`parallelStream()\` і поясніть, чому результат той самий, а \`forEach\` з паралельного потоку виводив би рядки в довільному порядку.
 * Додайте «тиждень року»: тиждень (\`IsoFields.WEEK_OF_WEEK_BASED_YEAR\`) з найбільшою кількістю хвилин.
 * Згенеруйте 1 000 000 випадкових відтворень і порівняйте час \`stream()\` та \`parallelStream()\` для B2.
 `
-    }
-  ],
-  quiz: [
-    {
-      question: "Чому DoubleSupplier, повернутий з randomInRange, може використовувати параметр from після завершення методу?",
-      options: [
-        "Бо from — статичне поле",
-        "Бо лямбда захоплює (копіює) значення effectively final змінних: це замикання",
-        "Бо Java зберігає стек методу",
-        "Не може, це помилка"
-      ],
-      answer: 1,
-      explanation: "Значення захоплених локальних змінних копіюються в об'єкт лямбди. Тому вони мають бути effectively final."
-    },
-    {
-      question: "Як у Java задати «параметр за замовчуванням» samples = 1024 для monteCarloPi?",
-      options: [
-        "int samples = 1024 у сигнатурі",
-        "Перевантажити метод: версія без samples викликає версію з 1024",
-        "Анотацією @Default(1024)",
-        "Через Optional<Integer>"
-      ],
-      answer: 1,
-      explanation: "У Java немає параметрів за замовчуванням і іменованих аргументів. Їх замінюють перевантаженнями або патерном Builder."
-    },
-    {
-      question: "Який колектор розділить відтворення на дві групи: дослухані й пропущені?",
-      options: [
-        "groupingBy(Play::date)",
-        "partitioningBy(предикат, counting())",
-        "toMap(...)",
-        "joining()"
-      ],
-      answer: 1,
-      explanation: "partitioningBy завжди повертає мапу з двома ключами (true і false), навіть якщо одна з груп порожня."
-    },
-    {
-      question: "Чому date.toEpochDay() − індекс однаковий для днів однієї серії поспіль?",
-      options: [
-        "Це збіг",
-        "У серії і дата, і індекс у відсортованому списку зростають рівно на 1, тому різниця стала; після розриву дата «стрибає» сильніше за індекс",
-        "toEpochDay завжди повертає 0",
-        "Через часові зони"
-      ],
-      answer: 1,
-      explanation: "Цей класичний прийом «gaps and islands» перетворює пошук серій на звичайне групування."
     }
   ]
 };

@@ -6,7 +6,7 @@ description: A messaging protocol on sealed records serialized to JSON (one obje
 ## Before You Start
 
 > [!NOTE]
-> **Lectures:** 09.3 "Asynchronous Programming", 09.5 "Virtual Threads", 10.4 "TCP", 10.7 "Serialization", 12.5 "Thread-Safe Collections", 14.4 "HTTP, REST and JSON" · **Time:** 3 h · **Points:** 10
+> **Lectures:** 09.3 "Asynchronous Programming", 09.5 "Virtual Threads", 10.4 "TCP", 10.7 "Serialization", 12.5 "Thread-Safe Collections", 14.4 "HTTP, REST and JSON" · **Time:** 3 h
 
 ```text
           TCP, JSON lines                     HTTPS
@@ -116,7 +116,7 @@ silence: true
 > [!NOTE]
 > Stages 2–5 are checked by one block: uncomment it after stage 2 and add the lines of the following stages gradually.
 
-## Stage 1: The Protocol and Serialization (2 pts)
+## Stage 1: The Protocol and Serialization
 
 ```java
 public sealed interface Message {
@@ -142,7 +142,7 @@ public final class MessageCodec {
 > [!TIP]
 > `Message.Error` clashes by name with `java.lang.Error`. The import `pl.mini.chat.Message.*` does **not** resolve this: both it and the implicit `java.lang.*` are on-demand imports, so the compiler reports "reference to Error is ambiguous". You need a single-type import, `import pl.mini.chat.Message.Error;`, as in `Main`, or the full name `Message.Error`.
 
-## Stage 2: The Server and Joining (2 pts)
+## Stage 2: The Server and Joining
 
 ```java
 public class ChatServer implements AutoCloseable {
@@ -161,7 +161,7 @@ public class ChatServer implements AutoCloseable {
 > [!IMPORTANT]
 > Create the `PrintWriter` with `autoFlush = true` or call `flush()` after every message. Without this the reply stays in the buffer, and the client waits forever (see the "TCP" page).
 
-## Stage 3: Broadcasting (2 pts)
+## Stage 3: Broadcasting
 
 * Active clients live in a `ConcurrentHashMap<String, ClientHandler>` (the key is the name).
 * A `Say` from a user is sent to **all others** (not to the sender). The server sets the `user` field of the broadcast message itself — from the name in the `Join`, not from what the client sent. Otherwise anyone could write on behalf of someone else.
@@ -171,7 +171,7 @@ public class ChatServer implements AutoCloseable {
 > [!WARNING]
 > Writing to a client's socket from **several** threads at once (broadcasts from different senders) can interleave the bytes of two messages in one line. Make the `ClientHandler.send(Message)` method `synchronized` (or use a separate lock on the writer).
 
-## Stage 4: The Client and Unique Names (2 pts)
+## Stage 4: The Client and Unique Names
 
 ```java
 public class ChatClient implements AutoCloseable {
@@ -189,7 +189,7 @@ public class ChatClient implements AutoCloseable {
 > [!TIP]
 > Check the atomicity with a test: 20 clients join with the same name simultaneously (on the signal of a `CountDownLatch`). Exactly one must succeed.
 
-## Stage 5: The /weather Command (2 pts)
+## Stage 5: The /weather Command
 
 ```java
 @FunctionalInterface

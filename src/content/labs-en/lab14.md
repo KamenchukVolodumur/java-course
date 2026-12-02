@@ -5,9 +5,6 @@ description: Git objects (blob, tree, commit), HEAD, the index, the three reset 
 
 ## Before You Start
 
-> [!NOTE]
-> **Lectures:** 02.1 "git", 02.2 "Maven and Gradle" · **Time:** 3 h · **Points:** 10
-
 Lab 01 taught you to **use** Git, and Lab 02 to **build** a Maven project. Here you look under the hood: which files Git creates in `.git`, what `reset` really does, where Maven gets the version of a library you never declared, and how the same project is described in Gradle.
 
 ```text
@@ -61,7 +58,7 @@ The identifier of every object is the hash of its contents.
 
 Maven resolves transitive conflicts with the **"nearest wins"** rule, not "newest wins". Gradle picks the **highest** version by default.
 
-## Stage 1: Objects, Branches and HEAD (2 pts)
+## Stage 1: Objects, Branches and HEAD
 
 Everything below is a step of the `git/stage1.sh` script. Read objects with `git cat-file -t`/`-p` and `git rev-parse`.
 
@@ -107,7 +104,7 @@ Create the `feature` branch **only** by writing the HEAD hash into the file `.gi
 3. Find that commit with `git reflog` and create the `rescued` branch on it.
 4. Print `git log --oneline -1 rescued` — it must show `detached work`.
 
-## Stage 2: Index, reset, merge, remote, .gitignore (3 pts)
+## Stage 2: Index, reset, merge, remote, .gitignore
 
 Everything below is a step of the `git/stage2.sh` script.
 
@@ -174,7 +171,7 @@ At the end print:
 | the file on disk | present |
 | `git log --oneline -- secret.properties` | the commit that added it (the file stayed in history) |
 
-## Stage 3: A Multi-Module Maven Project (3 pts)
+## Stage 3: A Multi-Module Maven Project
 
 The `units-maven` project is a converter of length, mass and temperature units.
 
@@ -237,7 +234,7 @@ In the parent POM add `maven-enforcer-plugin` with the `requireJavaVersion` rule
 
 Check: `./mvnw help:active-profiles` with and without `CI=true`.
 
-## Stage 4: Gradle and a Single-File Launch (2 pts)
+## Stage 4: Gradle and a Single-File Launch
 
 ### 4.1. The Same Project in Gradle
 

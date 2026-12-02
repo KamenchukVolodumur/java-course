@@ -5,9 +5,6 @@ description: Custom Iterables and iterators as state machines, lazy generators a
 
 ## Before You Start
 
-> [!NOTE]
-> **Lectures:** 06.1 "Iterators", 06.2 "Collections", 06.3 "Stream API" · **Time:** 3 h · **Points:** 10
-
 You will write a model of a city transit network: stops, tram and bus lines, a departure timetable. On it you will practice everything the Java Collections Framework offers: from a custom iterator to finding the shortest route and Stream API reports.
 
 ```text
@@ -61,7 +58,7 @@ Map<String, Long> byDistrict = stops.stream()
     .collect(Collectors.groupingBy(Stop::district, TreeMap::new, Collectors.counting()));
 ```
 
-## Stage 1: Iterators (2 pts)
+## Stage 1: Iterators
 
 ### 1.1. Route — a Custom Iterable Collection
 
@@ -102,7 +99,7 @@ Create your own `CollectionsTest`:
 | `lazyPipeline()` | `take(map(schedule(...), f), 3)`, where `f` increments a counter: after iterating, the counter is exactly `3` |
 | `removeWhileIterating()` | removing the `Center` stops with `for-each` + `list.remove` → `ConcurrentModificationException`; with `Iterator.remove()` and with `removeIf` — it works |
 
-## Stage 2: Collections (4 pts)
+## Stage 2: Collections
 
 ### 2.1. Network
 
@@ -166,7 +163,7 @@ For `get(i)` on a `LinkedList`, `N = 20_000` is enough.
 | `listOfNull()` | `List.of("a", null)` → `NullPointerException` |
 | `recentSearches()` | 6 searches → 5 remain; a repeated search becomes the newest |
 
-## Stage 3: Stream API (4 pts)
+## Stage 3: Stream API
 
 The `Reports` class — streams only, no loops.
 

@@ -7,7 +7,7 @@ export const lab07 = {
       title: "Перед початком",
       content: `
 > [!NOTE]
-> **Лекції:** 04.8 «Generics», 08.1 «Анотації», 08.2 «Рефлексія», 08.3 «Модулі й завантажувачі класів» · **Час:** 3 год · **Бали:** 10
+> **Лекції:** 04.8 «Generics», 08.1 «Анотації», 08.2 «Рефлексія», 08.3 «Модулі й завантажувачі класів» · **Час:** 3 год
 
 Ви напишете спрощені версії механізмів, на яких тримаються JUnit, Jackson і Spring. Після цієї лабораторної «магія» фреймворків стане зрозумілою.
 
@@ -111,7 +111,7 @@ OK: NPE, price(null) !! NullPointerException
 `
     },
     {
-      title: "Етап 1: Тест-раннер (2 б.)",
+      title: "Етап 1: Тест-раннер",
       content: `
 Анотації (усі \`RUNTIME\`, \`METHOD\`): \`@Test\` (з елементом \`expected\`, див. теорію), \`@BeforeEach\`, \`@Disabled\`.
 
@@ -141,7 +141,7 @@ public final class TestRunner {
 `
     },
     {
-      title: "Етап 2: Помилки та очікувані винятки (2 б.)",
+      title: "Етап 2: Помилки та очікувані винятки",
       content: `
 Розширте \`TestRunner\`:
 
@@ -159,7 +159,7 @@ public final class TestRunner {
 `
     },
     {
-      title: "Етап 3: Серіалізатор JSON на рефлексії (2 б.)",
+      title: "Етап 3: Серіалізатор JSON на рефлексії",
       content: `
 Анотації \`@JsonName(String value)\` і \`@JsonIgnore\`: \`RUNTIME\`, \`@Target(ElementType.RECORD_COMPONENT)\`.
 
@@ -189,7 +189,7 @@ public final class Json {
 `
     },
     {
-      title: "Етап 4: Реєстр плагінів (2 б.)",
+      title: "Етап 4: Реєстр плагінів",
       content: `
 \`\`\`java
 public interface Plugin {
@@ -219,11 +219,11 @@ public final class PluginRegistry {
 * \`pipeline\` для невідомої назви → \`IllegalArgumentException\`. Композицію будуйте через \`Function.andThen\`, а не циклом під час кожного виклику.
 
 > [!TIP]
-> Без балів: завантажте плагін з окремого JAR через \`URLClassLoader\` або \`ServiceLoader\` (файл \`META-INF/services/pl.mini.reflect.plugins.Plugin\`), як описано на сторінці «Модулі й завантажувачі класів».
+> Додатково: завантажте плагін з окремого JAR через \`URLClassLoader\` або \`ServiceLoader\` (файл \`META-INF/services/pl.mini.reflect.plugins.Plugin\`), як описано на сторінці «Модулі й завантажувачі класів».
 `
     },
     {
-      title: "Етап 5: Динамічні проксі (2 б.)",
+      title: "Етап 5: Динамічні проксі",
       content: `
 \`\`\`java
 @Retention(RetentionPolicy.RUNTIME) @Target(ElementType.METHOD)
@@ -253,52 +253,6 @@ public final class Proxies {
 
 Закомітьте, позначте тегом \`lab07\` і запуште.
 `
-    }
-  ],
-  quiz: [
-    {
-      question: "Чому TestRunner не побачить анотацію @Test, оголошену без @Retention?",
-      options: [
-        "Бо за замовчуванням Retention — SOURCE",
-        "Бо за замовчуванням Retention — CLASS: анотація є в байт-коді, але недоступна рефлексії під час виконання",
-        "Бо анотації на методах взагалі невидимі",
-        "Побачить"
-      ],
-      answer: 1,
-      explanation: "Для читання через getAnnotation потрібен RetentionPolicy.RUNTIME."
-    },
-    {
-      question: "Що повертає getCause() для InvocationTargetException з Method.invoke?",
-      options: [
-        "null",
-        "Справжній виняток, кинутий викликаним методом",
-        "IllegalAccessException",
-        "Той самий InvocationTargetException"
-      ],
-      answer: 1,
-      explanation: "Рефлексія загортає виняток методу, щоб відрізнити його від помилок самої рефлексії (неправильні аргументи, немає доступу)."
-    },
-    {
-      question: "Чому cached(logging(real)) не записує в лог повторний виклик price(\"tea\")?",
-      options: [
-        "Лог переповнений",
-        "Зовнішній проксі кешування повертає збережений результат і взагалі не викликає внутрішній проксі логування",
-        "Логування вимикається для double",
-        "Через помилку в Proxy"
-      ],
-      answer: 1,
-      explanation: "Проксі нашаровуються, як декоратори: порядок обгортання визначає поведінку."
-    },
-    {
-      question: "Як перевірити, що клас c реалізує інтерфейс Plugin?",
-      options: [
-        "c instanceof Plugin",
-        "Plugin.class.isAssignableFrom(c)",
-        "c.getName().contains(\"Plugin\")",
-        "c.isInterface()"
-      ],
-      answer: 1,
-      explanation: "instanceof працює з об'єктами, а не з Class. isAssignableFrom відповідає на питання, чи можна присвоїти екземпляр c змінній типу Plugin."
     }
   ]
 };

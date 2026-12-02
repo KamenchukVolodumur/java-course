@@ -1,8 +1,8 @@
 package pl.mini.textkit;
 
 /**
- * Calls every method of TextKit and prints the results. Fill it in stage by stage:
- * compare the output with the "Check" tables of the task.
+ * Calls every method of TextKit and prints the results. Fill it in stage by stage;
+ * the ready-made checks for each stage are in TextKitChecks.
  */
 public class TextKitDemo {
 

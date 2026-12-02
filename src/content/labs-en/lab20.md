@@ -5,9 +5,6 @@ description: Custom annotations with parameters, meta-annotations, repeatability
 
 ## Before You Start
 
-> [!NOTE]
-> **Lectures:** 08.1 "Annotations", 08.2 "Reflection", 08.3 "Modules and Class Loaders" · **Time:** 3 h · **Points:** 10
-
 In Lab 07 you wrote a mini-JUnit, a JSON serializer and plugins. Now come two other classic tasks that frameworks (Bean Validation, Spring, Guice) solve with reflection: **declarative validation** and **dependency injection**.
 
 ```text
@@ -53,7 +50,7 @@ VarHandle vh = MethodHandles.privateLookupIn(type, MethodHandles.lookup())
 vh.set(instance, 8080);
 ```
 
-## Stage 1: Annotations (2 pts)
+## Stage 1: Annotations
 
 ### 1.1. Constraints
 
@@ -94,7 +91,7 @@ Your own `AnnotationsTest`:
 | `inherited()` | a subclass of a `@Validated` class is `@Validated` too |
 | `origin()` | the violation's `origin` points at the test method |
 
-## Stage 2: Reflection — Validator and ObjectDescriber (3 pts)
+## Stage 2: Reflection — Validator and ObjectDescriber
 
 ### 2.1. Validator
 
@@ -138,7 +135,7 @@ public class pl.mini.app.service.UserRepository extends pl.mini.app.service.Repo
 | `bridgeMethod()` | a `User implements Comparable<User>` class has a `compareTo(Object)` method with `isBridge() == true`; `describe` does not print it |
 | `parameterNames()` | `getParameters()[0].getName()` of `register(String email, int age)` is `email` |
 
-## Stage 3: A DI Container (3 pts)
+## Stage 3: A DI Container
 
 ```java
 var c = new Container()
@@ -181,7 +178,7 @@ Method.invoke:             180 ms
 
 Sum and print the result of every call so that the JIT cannot drop the loop.
 
-## Stage 4: Resources, Class Loaders, Modules (2 pts)
+## Stage 4: Resources, Class Loaders, Modules
 
 ### 4.1. ResourceBundle
 

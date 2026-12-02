@@ -5,9 +5,6 @@ description: An annotation processor on javax.annotation.processing — rounds, 
 
 ## Before You Start
 
-> [!NOTE]
-> **Lectures:** 13.1 "Annotation Processors", 13.2 "JVM and Garbage Collection" · **Time:** 3 h · **Points:** 10
-
 Two independent parts. In the first you will write a metaprogram that runs **inside the compiler** and generates Java code (like Lombok, MapStruct or Dagger, but honestly — without AST hacks). In the second you will look under the hood of the JVM: how the GC works, how to tune it and how to find a memory leak in a program that is "slowly dying".
 
 ```text
@@ -52,7 +49,7 @@ jcmd <pid> GC.heap_info          jcmd <pid> GC.class_histogram          jcmd <pi
 jstat -gcutil <pid> 1000
 ```
 
-## Stage 1: A Builder Generator (3 pts)
+## Stage 1: A Builder Generator
 
 ### 1.1. Annotations (the builder-annotations module)
 
@@ -114,7 +111,7 @@ Each points at a concrete element via `Messager.printMessage(ERROR, "...", eleme
 
 Add a test: a `@GenerateBuilder` class has a field whose type was itself generated in the first round (`FlightBuilder`). The processor does not fail and does not generate a file twice — `Filer` throws no `FilerException`.
 
-## Stage 2: An Immutability Check (2 pts)
+## Stage 2: An Immutability Check
 
 `ImmutableChecker` is a second processor (or a second part of the first one) for `@Immutable`.
 
@@ -144,7 +141,7 @@ Allowed types: primitives, `String`, wrappers, `java.time.*`, enums, other `@Imm
 
 The compiler message contains the file name, the line and your text.
 
-## Stage 3: Memory and Garbage Collectors (3 pts)
+## Stage 3: Memory and Garbage Collectors
 
 ### 3.1. MemoryInfo
 
@@ -194,7 +191,7 @@ gc=G1 pauses=142 max=18 ms total=1204 ms requests=8123456
 
 A `gc-bench.sh` script runs `GcBench` with `-Xmx512m` and each of `-XX:+UseSerialGC`, `-XX:+UseParallelGC`, `-XX:+UseG1GC`, `-XX:+UseZGC`, and combines the four lines into a table. Two more runs: G1 with `-XX:MaxGCPauseMillis=50` and Parallel with `-Xmn64m`.
 
-## Stage 4: References and Memory Leaks (2 pts)
+## Stage 4: References and Memory Leaks
 
 ### 4.1. Reference Types
 
@@ -227,7 +224,7 @@ The given "server" handles requests. Add **three** classic leaks, each behind it
 * Fix all three leaks — the flags stay, but now enable the fixed behavior.
 * A `noLeaks()` test: 50,000 requests with all three flags — the used heap after `System.gc()` does not exceed 20 MB.
 
-### 4.5. GraalVM Native Image (Bonus, No Points)
+### 4.5. GraalVM Native Image (Bonus)
 
 * Build `MemoryInfo` or `builder-demo` with `native-image -jar ...`; compare the startup time and RSS with the JVM.
 * Generate the reflection configuration with the `-agentlib:native-image-agent` agent.

@@ -6,7 +6,7 @@ description: A bank customer service module: a domain model and PESEL validation
 ## Before You Start
 
 > [!NOTE]
-> **Lectures:** 14.1 "Testing with JUnit 5", 14.5 "Databases and JDBC", 14.6 "Logging and Mockito" · **Time:** 3 h · **Points:** 10
+> **Lectures:** 14.1 "Testing with JUnit 5", 14.5 "Databases and JDBC", 14.6 "Logging and Mockito" · **Time:** 3 h
 
 So far all the code lived in `main`. Here you will build a module the way commercial projects do it:
 
@@ -101,7 +101,7 @@ log.info("Registered client {}", Pesel.mask(pesel));   // a placeholder, not "+"
 log.error("Transfer failed", e);                         // the exception as the last argument
 ```
 
-## Stage 1: The Model and the Database Schema (1 pt)
+## Stage 1: The Model and the Database Schema
 
 `src/main/resources/schema.sql`:
 
@@ -142,7 +142,7 @@ The check digit rule: the weights `1 3 7 9 1 3 7 9 1 3` for the first 10 digits,
 
 * Read `schema.sql` from the classpath (`Database.class.getResourceAsStream("/schema.sql")`) and run it with `Statement.execute`.
 
-## Stage 2: A JDBC Repository (3 pts)
+## Stage 2: A JDBC Repository
 
 ```java
 public interface ClientRepository {
@@ -164,7 +164,7 @@ public class DataAccessException extends RuntimeException { ... }   // an unchec
 > [!TIP]
 > `DataAccessException` is unchecked: the service layer should not know about `SQLException`. Spring works the same way (`org.springframework.dao.DataAccessException`).
 
-## Stage 3: A Transactional Transfer (2 pts)
+## Stage 3: A Transactional Transfer
 
 Implement `transfer(from, to, amount)` in `JdbcClientRepository` **in one transaction**:
 
@@ -215,7 +215,7 @@ class JdbcClientRepositoryIT {
 > [!WARNING]
 > `BigDecimal.equals` takes the scale into account: `70.0` ≠ `70.00`. A value from a `NUMERIC(15,2)` column has scale 2, so compare with `new BigDecimal("70.00")` or with `isEqualByComparingTo`.
 
-## Stage 4: The Service and Logging (2 pts)
+## Stage 4: The Service and Logging
 
 ```java
 public class ClientService {
@@ -239,7 +239,7 @@ public class ClientService {
 > [!NOTE]
 > Why `WARN` and not `ERROR` for "insufficient funds"? It is an expected business situation, and the system behaved correctly. `ERROR` means someone needs to step in. If every rejection is marked as `ERROR`, real failures get lost among them.
 
-## Stage 5: Unit Tests with Mockito (2 pts)
+## Stage 5: Unit Tests with Mockito
 
 Write `ClientServiceTest` **without a database**: `ClientRepository` is a mock. At a minimum:
 

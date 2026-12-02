@@ -5,9 +5,6 @@ description: The Java memory model and visibility, volatile, atomic classes, com
 
 ## Before You Start
 
-> [!NOTE]
-> **Lectures:** 12.1 "Introduction", 12.2 "Exclusive Locking", 12.3 "Non-Exclusive Locking", 12.4 "Signaling", 12.5 "Concurrent Collections" · **Time:** 3 h · **Points:** 10
-
 An airport is a natural system of limited resources and coordination: runways, gates, the departure board, the baggage belt, boarding in groups. Each of its parts is a separate synchronization primitive. In Lab 08 (the order book) you already used some of them; here you cover the **whole** chapter, and for every primitive you write a demonstration that breaks without it.
 
 ```text
@@ -50,7 +47,7 @@ synchronized (this) {
 }
 ```
 
-## Stage 1: The Memory Model and Atomic Operations (2 pts)
+## Stage 1: The Memory Model and Atomic Operations
 
 ### 1.1. VisibilityBug
 
@@ -96,7 +93,7 @@ A Treiber stack `LockFreeStack<T>` on an `AtomicReference<Node<T>>`: `push`, `po
 
 Test: 4 threads with 1 million `push`es each, then 4 threads `pop` — no element is lost or duplicated.
 
-## Stage 2: Exclusive Locking (3 pts)
+## Stage 2: Exclusive Locking
 
 ### 2.1. Gate and Transfers — a Deadlock
 
@@ -135,7 +132,7 @@ The dispatcher runs as **one** instance only:
 * a second launch prints `another dispatcher is running` and exits with code 1;
 * the lock is released on exit (try-with-resources).
 
-## Stage 3: Non-Exclusive Locking (2 pts)
+## Stage 3: Non-Exclusive Locking
 
 ### 3.1. Runways — Semaphore
 
@@ -167,7 +164,7 @@ Three implementations:
 
 A `noUpgrade()` test: in a `ReentrantReadWriteLock`, trying to take the write lock while holding the read lock fails (`tryLock(100, MILLISECONDS) == false`); downgrading write → read (take read, then release write) works.
 
-## Stage 4: Signaling and Concurrent Collections (3 pts)
+## Stage 4: Signaling and Concurrent Collections
 
 ### 4.1. BaggageBelt — a Bounded Buffer
 

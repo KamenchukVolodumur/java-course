@@ -6,10 +6,7 @@ export const lab16 = {
     {
       title: "Перед початком",
       content: `
-> [!NOTE]
-> **Лекції:** 04.1 «Класи», 04.2 «Наслідування», 04.3 «Об'єкти-значення», 04.4 «Модифікатори доступу», 04.5 «Інтерфейси», 04.6 «Перелічення», 04.7 «Вкладені типи», 04.8 «Generics» · **Час:** 3 год · **Бали:** 10
-
-Ви змоделюєте ядро системи бронювання готелю. Тут немає складних алгоритмів: оцінюється **дизайн типів** — які члени \`private\`, а які \`protected\`, де record, а де клас, де інтерфейс, а де абстрактний клас, і чи коректно оголошено generics.
+Ви змоделюєте ядро системи бронювання готелю. Тут немає складних алгоритмів: головне — **дизайн типів** — які члени \`private\`, а які \`protected\`, де record, а де клас, де інтерфейс, а де абстрактний клас, і чи коректно оголошено generics.
 
 \`\`\`text
 src/main/java/pl/mini/hotel/
@@ -60,7 +57,7 @@ static <T> void copy(List<? super T> dst, List<? extends T> src) { ... }   // PE
 `
     },
     {
-      title: "Етап 1: Класи й об'єкти-значення (2 б.)",
+      title: "Етап 1: Класи й об'єкти-значення",
       content: `
 ### Money — record
 
@@ -105,7 +102,7 @@ static <T> void copy(List<? super T> dst, List<? extends T> src) { ... }   // PE
 `
     },
     {
-      title: "Етап 2: Наслідування й sealed-ієрархія (3 б.)",
+      title: "Етап 2: Наслідування й sealed-ієрархія",
       content: `
 \`\`\`text
 Room (sealed, abstract)
@@ -161,7 +158,7 @@ Room (sealed, abstract)
 `
     },
     {
-      title: "Етап 3: Інтерфейси й перелічення (2 б.)",
+      title: "Етап 3: Інтерфейси й перелічення",
       content: `
 ### 3.1. Season
 
@@ -233,7 +230,7 @@ interface PricingRule {
 `
     },
     {
-      title: "Етап 4: Вкладені типи й generics (3 б.)",
+      title: "Етап 4: Вкладені типи й generics",
       content: `
 ### 4.1. Hotel — чотири види вкладених класів
 
@@ -283,47 +280,12 @@ class Repository<ID extends Comparable<ID>, T extends Identifiable<ID>> {
 | \`rawTypeHeapPollution()\` | \`List raw = new ArrayList<String>(); raw.add(42);\` — додавання проходить, а \`String s = strings.get(0)\` кидає \`ClassCastException\` |
 | \`erasure()\` | \`new ArrayList<String>().getClass() == new ArrayList<Integer>().getClass()\` |
 
-### 4.5. Модулі (бонус, без балів)
+### 4.5. Модулі (бонус)
 
 Додайте \`module-info.java\`, який експортує лише \`pl.mini.hotel.booking\` і \`pl.mini.hotel.model\`. Переконайтеся, що інший модуль не бачить \`public\` класів з \`pl.mini.hotel.rooms\`.
 
 Закомітьте, позначте тегом \`lab16\` і запуште.
 `
-    }
-  ],
-  quiz: [
-    {
-      question: "Чому Interval<T extends Comparable<T>> не можна параметризувати типом LocalDate?",
-      options: [
-        "LocalDate не реалізує Comparable",
-        "LocalDate реалізує Comparable<ChronoLocalDate>, а не Comparable<LocalDate>; обмеження Comparable<? super T> це враховує",
-        "Generics не працюють з класами java.time",
-        "LocalDate є final"
-      ],
-      answer: 1,
-      explanation: "Контраваріантне обмеження Comparable<? super T> дозволяє типу порівнюватися через свого предка — це класичний випадок PECS для «споживача» T."
-    },
-    {
-      question: "Навіщо sealed-ієрархія Room, якщо можна просто зробити абстрактний клас?",
-      options: [
-        "sealed пришвидшує виклики методів",
-        "Набір підкласів закритий і відомий компілятору: switch за Room може бути вичерпним без default, а нові підкласи не з'являться поза контролем автора",
-        "sealed забороняє абстрактні методи",
-        "Інакше не можна використовувати instanceof"
-      ],
-      answer: 1,
-      explanation: "permits фіксує перелік прямих нащадків; кожен із них мусить бути final, sealed або non-sealed."
-    },
-    {
-      question: "Room r = new Suite(...); і Room, і Suite оголошують static String kind(). Що поверне r.kind()?",
-      options: [
-        "Версію Suite — як для будь-якого перевизначеного методу",
-        "Версію Room: статичні методи не перевизначаються, а приховуються, і вибір робиться за статичним типом змінної",
-        "Помилку компіляції",
-        "Залежить від JIT"
-      ],
-      answer: 1,
-      explanation: "Динамічна диспетчеризація стосується лише методів екземпляра; static-методи й поля зв'язуються за оголошеним типом."
     }
   ]
 };

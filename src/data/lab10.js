@@ -7,7 +7,7 @@ export const lab10 = {
       title: "Перед початком",
       content: `
 > [!NOTE]
-> **Лекції:** 14.1 «Тестування з JUnit 5», 14.5 «Бази даних і JDBC», 14.6 «Логування і Mockito» · **Час:** 3 год · **Бали:** 10
+> **Лекції:** 14.1 «Тестування з JUnit 5», 14.5 «Бази даних і JDBC», 14.6 «Логування і Mockito» · **Час:** 3 год
 
 Досі весь код жив у \`main\`. Тут ви побудуєте модуль так, як це роблять у комерційних проєктах:
 
@@ -106,7 +106,7 @@ log.error("Переказ не вдався", e);                          // в
 `
     },
     {
-      title: "Етап 1: Модель і схема бази (1 б.)",
+      title: "Етап 1: Модель і схема бази",
       content: `
 \`src/main/resources/schema.sql\`:
 
@@ -149,7 +149,7 @@ public final class Pesel {
 `
     },
     {
-      title: "Етап 2: Репозиторій на JDBC (3 б.)",
+      title: "Етап 2: Репозиторій на JDBC",
       content: `
 \`\`\`java
 public interface ClientRepository {
@@ -173,7 +173,7 @@ public class DataAccessException extends RuntimeException { ... }   // unchecked
 `
     },
     {
-      title: "Етап 3: Транзакційний переказ (2 б.)",
+      title: "Етап 3: Транзакційний переказ",
       content: `
 Реалізуйте \`transfer(from, to, amount)\` в \`JdbcClientRepository\` **в одній транзакції**:
 
@@ -226,7 +226,7 @@ class JdbcClientRepositoryIT {
 `
     },
     {
-      title: "Етап 4: Сервіс і логування (2 б.)",
+      title: "Етап 4: Сервіс і логування",
       content: `
 \`\`\`java
 public class ClientService {
@@ -252,7 +252,7 @@ public class ClientService {
 `
     },
     {
-      title: "Етап 5: Модульні тести з Mockito (2 б.)",
+      title: "Етап 5: Модульні тести з Mockito",
       content: `
 Напишіть \`ClientServiceTest\` **без бази даних**: \`ClientRepository\` — mock. Мінімум:
 
@@ -300,52 +300,6 @@ class ClientServiceTest {
 
 Закомітьте, позначте тегом \`lab10\` і запуште. Код цієї лабораторної знадобиться в лабораторній 12.
 `
-    }
-  ],
-  quiz: [
-    {
-      question: "Чому списання робиться одним UPDATE ... WHERE balance >= ?, а не SELECT + перевірка в Java + UPDATE?",
-      options: [
-        "Так коротше",
-        "Перевірка й зміна стають атомарними в базі; між SELECT і UPDATE паралельний переказ міг би змінити баланс",
-        "SELECT не працює в транзакціях",
-        "Так вимагає H2"
-      ],
-      answer: 1,
-      explanation: "Це check-then-act на рівні бази. Умова в UPDATE і перевірка кількості змінених рядків усувають гонку."
-    },
-    {
-      question: "Чому репозиторій кидає unchecked DataAccessException замість SQLException?",
-      options: [
-        "SQLException застарів",
-        "Щоб сервісний шар не залежав від деталей JDBC: він працює з інтерфейсом ClientRepository, і реалізація може бути будь-якою",
-        "Unchecked-винятки швидші",
-        "Mockito не підтримує checked-винятки"
-      ],
-      answer: 1,
-      explanation: "Абстракція не повинна «протікати»: SQLException у сигнатурі інтерфейсу прив'язав би його до JDBC."
-    },
-    {
-      question: "Що перевіряє verify(repo, never()).save(any())?",
-      options: [
-        "Що save повертає null",
-        "Що метод save жодного разу не викликали",
-        "Що save кинув виняток",
-        "Що save викликали з null"
-      ],
-      answer: 1,
-      explanation: "Так перевіряють, що, наприклад, дублікат не збережено. Варто перевіряти і результат, і відсутність побічних ефектів."
-    },
-    {
-      question: "Чому в логах PESEL маскується?",
-      options: [
-        "Щоб логи були коротшими",
-        "PESEL — персональні дані; логи читає багато людей і систем, і зберігаються вони довго (GDPR)",
-        "Logback не підтримує цифр",
-        "Так швидше"
-      ],
-      answer: 1,
-      explanation: "Для діагностики досить кількох останніх цифр. Повний ідентифікатор у логах був би витоком персональних даних."
     }
   ]
 };

@@ -1,13 +1,10 @@
 // Labs: the Ukrainian originals are JS objects in src/data/labNN.js.
 // English translations are markdown files src/content/labs-en/labNN.md
-// (frontmatter title/description, sections on "## ") with quizzes in
-// src/content/labs-en/labNN.quiz.js ({ LabNN: [...] }). Missing translations fall back to Ukrainian.
+// (frontmatter title/description, sections on "## "). Missing translations fall back to Ukrainian.
 import { labs as uaLabs } from '../data/index'
 import { parseFrontmatter, splitSections } from './markdown-source'
 
 const enFiles = import.meta.glob('./labs-en/lab*.md', { query: '?raw', import: 'default', eager: true })
-const enQuizModules = import.meta.glob('./labs-en/*.quiz.js', { import: 'default', eager: true })
-const enQuizzes = Object.assign({}, ...Object.values(enQuizModules))
 
 const enLabs = Object.fromEntries(Object.entries(enFiles).map(([path, raw]) => {
   const id = 'Lab' + path.match(/lab(\d+)\.md$/)[1]
@@ -18,7 +15,6 @@ const enLabs = Object.fromEntries(Object.entries(enFiles).map(([path, raw]) => {
     title: meta.title || id,
     description: meta.description || '',
     sections: splitSections(body),
-    quiz: enQuizzes[id] || [],
   }]
 }))
 

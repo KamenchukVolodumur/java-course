@@ -6,7 +6,7 @@ description: The core of an online shop built on patterns: an immutable order th
 ## Before You Start
 
 > [!NOTE]
-> **Lectures:** 05.1 "Functional Interfaces and Lambdas", 05.2 "Events", 14.2 "SOLID and Design Patterns", 14.3 "Patterns in Practice" · **Time:** 3 h · **Points:** 10
+> **Lectures:** 05.1 "Functional Interfaces and Lambdas", 05.2 "Events", 14.2 "SOLID and Design Patterns", 14.3 "Patterns in Practice" · **Time:** 3 h
 
 By the end the system will be able to:
 
@@ -97,7 +97,7 @@ TOTAL 810.39
 810.39 2 2
 ```
 
-## Stage 1: Builder — an Immutable Order (2 pts)
+## Stage 1: Builder — an Immutable Order
 
 ```java
 public enum CustomerType { REGULAR, STUDENT, VIP }
@@ -142,7 +142,7 @@ public final class Order {
 > [!TIP]
 > Check individual values (the price) right away in the builder method: the error shows up on the line where it was made. Check integrity (are there any items) in `build()`, because the order of calls is arbitrary.
 
-## Stage 2: Strategy + Factory — Discounts (2 pts)
+## Stage 2: Strategy + Factory — Discounts
 
 ```java
 public interface DiscountPolicy {
@@ -175,7 +175,7 @@ public final class DiscountFactory {
 > [!NOTE]
 > Discounts **do not add up**: one, the most favorable, is chosen. This is a business rule, and it lives in one method, `best`. If tomorrow the rule changes to "add up, but at most 30%", only this method will have to change.
 
-## Stage 3: Observer — Order Events (2 pts)
+## Stage 3: Observer — Order Events
 
 ```java
 public record OrderPlaced(String orderId, Order order, BigDecimal total) { }
@@ -207,7 +207,7 @@ public class Analytics {
 > [!WARNING]
 > Error isolation is a trade-off. The order is accepted, the mail is sent, but the warehouse did not deduct the goods: the system is in an inconsistent state. In production such an event would go to a retry queue or for manual review (a dead-letter queue). Here we only record the error in `errors()`.
 
-## Stage 4: Decorator — Services and Shipping (2 pts)
+## Stage 4: Decorator — Services and Shipping
 
 ```java
 public interface Priced {
@@ -228,7 +228,7 @@ public record Shipping(Priced inner, boolean express) implements Priced { }
 > [!IMPORTANT]
 > The wrapping order changes the result: insurance is computed from the price **including** the gift wrap, and free shipping depends on the sum **after** insurance. That is why the order in `Main` is exactly Base → GiftWrap → Insurance → Shipping.
 
-## Stage 5: Facade — OrderService (2 pts)
+## Stage 5: Facade — OrderService
 
 ```java
 public record OrderRequest(Customer customer, List<OrderItem> items, String address, String promoCode,

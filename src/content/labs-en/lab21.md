@@ -5,9 +5,6 @@ description: Threads, states, daemon threads, interruption and exception handler
 
 ## Before You Start
 
-> [!NOTE]
-> **Lectures:** 09.1 "Threads", 09.2 "Executors and Futures", 09.3 "Asynchronous Programming", 09.4 "Execution Context", 09.5 "Virtual Threads", 09.6 "Parallel Computing", 09.7 "Asynchronous Sequences" · **Time:** 3 h · **Points:** 10
-
 The aggregator queries several ticket "providers", each of which responds slowly and sometimes fails, and collects the best offers. You will solve the same task with four generations of tools: from bare `Thread`s to `CompletableFuture`, virtual threads and the Flow API.
 
 ```text
@@ -73,7 +70,7 @@ try (var exec = Executors.newVirtualThreadPerTaskExecutor()) {
 }
 ```
 
-## Stage 1: Threads (2 pts)
+## Stage 1: Threads
 
 ### 1.1. ThreadedSearch
 
@@ -111,7 +108,7 @@ runs: 100, wrong count: 37, exceptions: 4 (ArrayIndexOutOfBoundsException)
 
 Then the same experiment with a synchronized list — `wrong count: 0`.
 
-## Stage 2: Executors and Futures (2 pts)
+## Stage 2: Executors and Futures
 
 ### 2.1. ExecutorSearch
 
@@ -148,7 +145,7 @@ A `periodicTaskStopsAfterException()` test: a task that throws on its third run 
 
 A 10 s background reindexing does not occupy a pool thread — run it in a separate thread named `reindex`.
 
-## Stage 3: CompletableFuture and the Execution Context (3 pts)
+## Stage 3: CompletableFuture and the Execution Context
 
 ### 3.1. AsyncSearch
 
@@ -190,7 +187,7 @@ A 10 s background reindexing does not occupy a pool thread — run it in a separ
 | `uiThread()` | code in `thenAcceptAsync(..., ui)` sees `Thread.currentThread().getName()` = `ui` |
 | `completedFutureRunsInCaller()` | `thenApply` on an already completed future runs in the calling thread |
 
-## Stage 4: Virtual Threads, Parallelism, Asynchronous Sequences (3 pts)
+## Stage 4: Virtual Threads, Parallelism, Asynchronous Sequences
 
 ### 4.1. LoadTest — Virtual Threads
 

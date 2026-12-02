@@ -6,7 +6,7 @@ description: Custom annotations with RetentionPolicy.RUNTIME, a reflection-based
 ## Before You Start
 
 > [!NOTE]
-> **Lectures:** 04.8 "Generics", 08.1 "Annotations", 08.2 "Reflection", 08.3 "Modules and Class Loaders" · **Time:** 3 h · **Points:** 10
+> **Lectures:** 04.8 "Generics", 08.1 "Annotations", 08.2 "Reflection", 08.3 "Modules and Class Loaders" · **Time:** 3 h
 
 You will write simplified versions of the mechanisms that JUnit, Jackson and Spring rely on. After this lab the "magic" of frameworks will become understandable.
 
@@ -104,7 +104,7 @@ AVAJ
 OK: NPE, price(null) !! NullPointerException
 ```
 
-## Stage 1: A Test Runner (2 pts)
+## Stage 1: A Test Runner
 
 Annotations (all `RUNTIME`, `METHOD`): `@Test` (with the `expected` element, see the theory), `@BeforeEach`, `@Disabled`.
 
@@ -132,7 +132,7 @@ public final class TestRunner {
 > [!TIP]
 > Think about why JUnit creates a new instance for each test. If there were one instance, `addsElement` would leave four elements in `data`, and the result of `freshDataEachTime` would depend on the order of the tests.
 
-## Stage 2: Failures and Expected Exceptions (2 pts)
+## Stage 2: Failures and Expected Exceptions
 
 Extend `TestRunner`:
 
@@ -148,7 +148,7 @@ Extend `TestRunner`:
 * An exception in `@BeforeEach` → the test fails, with the line `✗ name: error in @BeforeEach: ...`.
 * Check "a subclass" with `expected.isInstance(cause)`.
 
-## Stage 3: A Reflection-Based JSON Serializer (2 pts)
+## Stage 3: A Reflection-Based JSON Serializer
 
 The `@JsonName(String value)` and `@JsonIgnore` annotations: `RUNTIME`, `@Target(ElementType.RECORD_COMPONENT)`.
 
@@ -176,7 +176,7 @@ The supported values:
 > [!NOTE]
 > An annotation on a record component "propagates" to the field, the accessor and the constructor parameter only when its `@Target` allows it. With `@Target(RECORD_COMPONENT)` it is visible exactly through `RecordComponent.getAnnotation`. This is how Jackson annotations on records work.
 
-## Stage 4: A Plugin Registry (2 pts)
+## Stage 4: A Plugin Registry
 
 ```java
 public interface Plugin {
@@ -206,9 +206,9 @@ For each name:
 * `pipeline` for an unknown name → `IllegalArgumentException`. Build the composition with `Function.andThen`, not with a loop on every call.
 
 > [!TIP]
-> No points: load a plugin from a separate JAR with a `URLClassLoader` or `ServiceLoader` (the file `META-INF/services/pl.mini.reflect.plugins.Plugin`), as described on the "Modules and Class Loaders" page.
+> Extra: load a plugin from a separate JAR with a `URLClassLoader` or `ServiceLoader` (the file `META-INF/services/pl.mini.reflect.plugins.Plugin`), as described on the "Modules and Class Loaders" page.
 
-## Stage 5: Dynamic Proxies (2 pts)
+## Stage 5: Dynamic Proxies
 
 ```java
 @Retention(RetentionPolicy.RUNTIME) @Target(ElementType.METHOD)

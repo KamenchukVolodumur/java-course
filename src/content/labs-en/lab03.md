@@ -6,7 +6,7 @@ description: An abstract Matrix class and two implementations: a dense one (an a
 ## Before You Start
 
 > [!NOTE]
-> **Lectures:** 03.5 "The Object Class", 04.1 "Classes", 04.2 "Inheritance", 04.4 "Access Modifiers" · **Time:** 3 h · **Points:** 10
+> **Lectures:** 03.5 "The Object Class", 04.1 "Classes", 04.2 "Inheritance", 04.4 "Access Modifiers" · **Time:** 3 h
 
 You will write a small library of matrix operations. The main idea is **shared logic in an abstract class**, with the data storage method in the subclasses.
 
@@ -105,7 +105,7 @@ OK: multiply: 2x3 * 2x2
 true
 ```
 
-## Stage 1: The Class Hierarchy (3 pts)
+## Stage 1: The Class Hierarchy
 
 ### Matrix (abstract)
 
@@ -130,7 +130,7 @@ Stores **only the non-zero** elements in a `Map<Cell, Double>`, where `Cell` is 
 > [!TIP]
 > Why is `Cell` a record and not a string `"r,c"`? A string would have to be built and parsed every time, while a record gives correct `equals`/`hashCode` for free and keeps the types.
 
-## Stage 2: Transformations, the Norm, Equality (2 pts)
+## Stage 2: Transformations, the Norm, Equality
 
 Add abstract methods to `Matrix` and implement them in the subclasses:
 
@@ -149,7 +149,7 @@ Add abstract methods to `Matrix` and implement them in the subclasses:
 > [!WARNING]
 > Check the contract: `d.equals(s)` and `s.equals(d)` must give the same result (symmetry), and equal objects the same `hashCode`.
 
-## Stage 3: Operations without Operator Overloading (3 pts)
+## Stage 3: Operations without Operator Overloading
 
 Java has **no** operator overloading, so `a + b` cannot be written for matrices; methods are used instead.
 
@@ -171,9 +171,9 @@ public Matrix scale(double factor);
 This is the **Template Method** pattern: the multiplication algorithm is shared, while creating the result ("which matrix to make") is delegated to the subclass.
 
 > [!TIP]
-> Extra (no points): override `multiply` in `SparseMatrix` so that it works only with the non-zero elements of the left operand. Compare the time for a 2000×2000 matrix with 1% non-zero elements.
+> Extra: override `multiply` in `SparseMatrix` so that it works only with the non-zero elements of the left operand. Compare the time for a 2000×2000 matrix with 1% non-zero elements.
 
-## Stage 4: The Pseudo-Inverse (2 pts)
+## Stage 4: The Pseudo-Inverse
 
 In the `MatrixAlgorithms` class (final, a private constructor), implement:
 

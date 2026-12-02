@@ -6,9 +6,6 @@ export const lab21 = {
     {
       title: "Перед початком",
       content: `
-> [!NOTE]
-> **Лекції:** 09.1 «Потоки», 09.2 «Виконавці й Future», 09.3 «Асинхронне програмування», 09.4 «Контекст виконання», 09.5 «Віртуальні потоки», 09.6 «Паралельні обчислення», 09.7 «Асинхронні послідовності» · **Час:** 3 год · **Бали:** 10
-
 Агрегатор опитує кількох «постачальників» квитків, кожен з яких відповідає повільно й іноді з помилкою, і збирає найкращі пропозиції. Одну й ту саму задачу ви розв'яжете чотирма поколіннями інструментів: від голих \`Thread\` до \`CompletableFuture\`, віртуальних потоків і Flow API.
 
 \`\`\`text
@@ -78,7 +75,7 @@ try (var exec = Executors.newVirtualThreadPerTaskExecutor()) {
 `
     },
     {
-      title: "Етап 1: Потоки (2 б.)",
+      title: "Етап 1: Потоки",
       content: `
 ### 1.1. ThreadedSearch
 
@@ -118,7 +115,7 @@ runs: 100, wrong count: 37, exceptions: 4 (ArrayIndexOutOfBoundsException)
 `
     },
     {
-      title: "Етап 2: Виконавці й Future (2 б.)",
+      title: "Етап 2: Виконавці й Future",
       content: `
 ### 2.1. ExecutorSearch
 
@@ -157,7 +154,7 @@ runs: 100, wrong count: 37, exceptions: 4 (ArrayIndexOutOfBoundsException)
 `
     },
     {
-      title: "Етап 3: CompletableFuture і контекст виконання (3 б.)",
+      title: "Етап 3: CompletableFuture і контекст виконання",
       content: `
 ### 3.1. AsyncSearch
 
@@ -201,7 +198,7 @@ runs: 100, wrong count: 37, exceptions: 4 (ArrayIndexOutOfBoundsException)
 `
     },
     {
-      title: "Етап 4: Віртуальні потоки, паралелізм, асинхронні послідовності (3 б.)",
+      title: "Етап 4: Віртуальні потоки, паралелізм, асинхронні послідовності",
       content: `
 ### 4.1. LoadTest — віртуальні потоки
 
@@ -257,41 +254,6 @@ newVirtualThreadPerTaskExecutor 0.4 s    25
 
 Закомітьте, позначте тегом \`lab21\` і запуште.
 `
-    }
-  ],
-  quiz: [
-    {
-      question: "Чому блокувальні виклики постачальників не варто виконувати в ForkJoinPool.commonPool() через supplyAsync без виконавця?",
-      options: [
-        "commonPool не підтримує CompletableFuture",
-        "commonPool має небагато потоків (≈ кількість ядер) і спільний для всього застосунку; блокувальні задачі його вичерпають і загальмують інші обчислення",
-        "У commonPool не можна кидати винятки",
-        "commonPool створює daemon-потоки, які не можна переривати"
-      ],
-      answer: 1,
-      explanation: "Для введення-виведення передають власний виконавець (або віртуальні потоки)."
-    },
-    {
-      question: "Функція rate(...) повертає CompletableFuture<BigDecimal>. Що отримаємо з cf.thenApply(o -> rate(o.currency()))?",
-      options: [
-        "CompletableFuture<BigDecimal>",
-        "CompletableFuture<CompletableFuture<BigDecimal>> — вкладене майбутнє; для «сплющення» потрібен thenCompose",
-        "Помилку компіляції",
-        "BigDecimal"
-      ],
-      answer: 1,
-      explanation: "thenCompose — аналог flatMap для CompletableFuture."
-    },
-    {
-      question: "Як обмежити кількість одночасних запитів до постачальника, якщо задачі виконуються у віртуальних потоках?",
-      options: [
-        "Створити пул із 50 віртуальних потоків",
-        "Семафором: Semaphore(50).acquire() перед запитом і release() у finally — віртуальні потоки дешеві, обмежують ресурс, а не потоки",
-        "Thread.setPriority",
-        "Ніяк, віртуальні потоки не можна обмежити"
-      ],
-      answer: 1,
-      explanation: "Віртуальні потоки не пулять; обмеження конкурентності — задача семафора."
     }
   ]
 };

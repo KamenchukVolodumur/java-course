@@ -5,10 +5,7 @@ description: Classes, initialization order, Builder and immutable types; value o
 
 ## Before You Start
 
-> [!NOTE]
-> **Lectures:** 04.1 "Classes", 04.2 "Inheritance", 04.3 "Value Objects", 04.4 "Access Modifiers", 04.5 "Interfaces", 04.6 "Enums", 04.7 "Nested Types", 04.8 "Generics" · **Time:** 3 h · **Points:** 10
-
-You will model the core of a hotel booking system. There are no complex algorithms here: what is graded is **type design** — which members are `private` and which `protected`, where a record fits and where a class, where an interface and where an abstract class, and whether the generics are declared correctly.
+You will model the core of a hotel booking system. There are no complex algorithms here: what matters is **type design** — which members are `private` and which `protected`, where a record fits and where a class, where an interface and where an abstract class, and whether the generics are declared correctly.
 
 ```text
 src/main/java/pl/mini/hotel/
@@ -55,7 +52,7 @@ record Interval<T extends Comparable<? super T>>(T from, T to) { ... }
 static <T> void copy(List<? super T> dst, List<? extends T> src) { ... }   // PECS
 ```
 
-## Stage 1: Classes and Value Objects (2 pts)
+## Stage 1: Classes and Value Objects
 
 ### Money — a Record
 
@@ -98,7 +95,7 @@ Create a separate `InitOrder` class (not `Guest`) with a static block, a field i
 | `guestIsImmutable()` | changing the list passed to `notes(...)` does not affect the guest; `g.notes().add(...)` → `UnsupportedOperationException` |
 | `initOrder()` | after two `new InitOrder()` calls `LOG` equals `[static block, field init, instance block, constructor, field init, instance block, constructor]` |
 
-## Stage 2: Inheritance and a Sealed Hierarchy (3 pts)
+## Stage 2: Inheritance and a Sealed Hierarchy
 
 ```text
 Room (sealed, abstract)
@@ -152,7 +149,7 @@ Room (sealed, abstract)
 | `constructorTrap()` | from step 2.5 |
 | `summaryIsExhaustive()` | `summary` for each of the four room types |
 
-## Stage 3: Interfaces and Enums (2 pts)
+## Stage 3: Interfaces and Enums
 
 ### 3.1. Season
 
@@ -222,7 +219,7 @@ A marker interface `Refundable`. `Booking.cancel()` returns the full amount only
 | `describeConflict()` | `booking.describe()` contains both parts |
 | `refund()` | the full and the partial cancellation amount |
 
-## Stage 4: Nested Types and Generics (3 pts)
+## Stage 4: Nested Types and Generics
 
 ### 4.1. Hotel — Four Kinds of Nested Classes
 
@@ -272,7 +269,7 @@ Use it for guests (`Long`) and rooms (`String`).
 | `rawTypeHeapPollution()` | `List raw = new ArrayList<String>(); raw.add(42);` — the add succeeds, while `String s = strings.get(0)` throws `ClassCastException` |
 | `erasure()` | `new ArrayList<String>().getClass() == new ArrayList<Integer>().getClass()` |
 
-### 4.5. Modules (Bonus, No Points)
+### 4.5. Modules (Bonus)
 
 Add a `module-info.java` that exports only `pl.mini.hotel.booking` and `pl.mini.hotel.model`. Make sure another module cannot see the `public` classes of `pl.mini.hotel.rooms`.
 

@@ -6,9 +6,6 @@ export const lab18 = {
     {
       title: "Перед початком",
       content: `
-> [!NOTE]
-> **Лекції:** 06.1 «Ітератори», 06.2 «Колекції», 06.3 «Stream API» · **Час:** 3 год · **Бали:** 10
-
 Ви напишете модель транспортної мережі міста: зупинки, лінії трамваїв і автобусів, розклад відправлень. На ній ви потренуєтеся в усьому, що дає Java Collections Framework: від власного ітератора до пошуку найкоротшого маршруту і звітів на Stream API.
 
 \`\`\`text
@@ -66,7 +63,7 @@ Map<String, Long> byDistrict = stops.stream()
 `
     },
     {
-      title: "Етап 1: Ітератори (2 б.)",
+      title: "Етап 1: Ітератори",
       content: `
 ### 1.1. Route — власна ітерабельна колекція
 
@@ -109,7 +106,7 @@ A B C  →  A B C B A
 `
     },
     {
-      title: "Етап 2: Колекції (4 б.)",
+      title: "Етап 2: Колекції",
       content: `
 ### 2.1. Network
 
@@ -175,7 +172,7 @@ get(i) in a loop        1 ms      9000 ms            -
 `
     },
     {
-      title: "Етап 3: Stream API (4 б.)",
+      title: "Етап 3: Stream API",
       content: `
 У класі \`Reports\` — лише потоки, без циклів.
 
@@ -218,41 +215,6 @@ get(i) in a loop        1 ms      9000 ms            -
 
 Закомітьте, позначте тегом \`lab18\` і запуште.
 `
-    }
-  ],
-  quiz: [
-    {
-      question: "Під час обходу ArrayList у for-each викликається list.remove(x). Що станеться?",
-      options: [
-        "Елемент видалиться, обхід продовжиться коректно",
-        "Ітератор помітить зміну modCount і кине ConcurrentModificationException при наступному next()",
-        "Помилка компіляції",
-        "Видалиться весь список"
-      ],
-      answer: 1,
-      explanation: "Ітератори стандартних колекцій fail-fast; для видалення під час обходу використовують Iterator.remove() або removeIf."
-    },
-    {
-      question: "Ключ HashMap змінили після вставки так, що змінився його hashCode. Що поверне map.get(key)?",
-      options: [
-        "Значення — HashMap перераховує хеші автоматично",
-        "Найімовірніше null: запис лежить у кошику для старого хешу, а пошук іде в новому",
-        "ConcurrentModificationException",
-        "IllegalStateException"
-      ],
-      answer: 1,
-      explanation: "Ключі мап мають бути незмінними (принаймні в полях, що беруть участь у equals/hashCode)."
-    },
-    {
-      question: "Чому в Timetable для відправлень використано TreeMap<LocalTime, ...>?",
-      options: [
-        "TreeMap швидший за HashMap для всіх операцій",
-        "Ключі впорядковані, тож ceilingKey, floorEntry, tailMap знаходять найближчі відправлення за O(log n)",
-        "HashMap не підтримує LocalTime",
-        "TreeMap потокобезпечний"
-      ],
-      answer: 1,
-      explanation: "NavigableMap дає пошук «найближчого не меншого/не більшого» ключа, недоступний у HashMap."
     }
   ]
 };

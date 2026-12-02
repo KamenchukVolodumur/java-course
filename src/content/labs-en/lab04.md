@@ -6,7 +6,7 @@ description: A custom generic ring buffer with a fail-fast iterator, generic met
 ## Before You Start
 
 > [!NOTE]
-> **Lectures:** 04.8 "Generics", 06.1 "Iterators", 06.2 "Collections" · **Time:** 3 h · **Points:** 10
+> **Lectures:** 04.8 "Generics", 06.1 "Iterators", 06.2 "Collections" · **Time:** 3 h
 
 ```text
 src/main/java/pl/mini/collections/
@@ -123,7 +123,7 @@ OK: read-only
 [1, 2] []
 ```
 
-## Stage 1: RingBuffer<T> (2 pts)
+## Stage 1: RingBuffer<T>
 
 A fixed-capacity ring buffer: when it is full, a new element **overwrites the oldest one**. Uses: the last N events, a sliding window of measurements.
 
@@ -145,7 +145,7 @@ public class RingBuffer<T> implements Iterable<T> {
 > [!TIP]
 > Draw an array of 3 cells on paper and go through `add("a")` … `add("d")`, writing down `head` and `size` after each step.
 
-## Stage 2: A Fail-Fast Iterator and toString (2 pts)
+## Stage 2: A Fail-Fast Iterator and toString
 
 1. Add a `modCount` field and increment it in every `add`.
 2. The iterator remembers `modCount` when it is created. If the value differs in `next()` → `ConcurrentModificationException`.
@@ -156,7 +156,7 @@ public class RingBuffer<T> implements Iterable<T> {
 > [!NOTE]
 > Why a `ConcurrentModificationException`, if there is only one thread? The name is historical: the exception means "the collection was modified during traversal", not "a race between threads". In our example `add("e")` moves `head`, and the iterator would otherwise silently return the wrong elements.
 
-## Stage 3: Generic Methods and PECS (2 pts)
+## Stage 3: Generic Methods and PECS
 
 The `CollectionUtils` class (final, a private constructor):
 
@@ -177,7 +177,7 @@ Try to explain to yourself (or to the instructor) why:
 * `copyInto(List<Integer>, List<Object>)` compiles, but with the signature `copyInto(Iterable<T>, Collection<T>)` it does not;
 * `max` has `Comparable<? super T>`: with `Comparable<T>` it would be impossible to find the maximum in a `List<java.sql.Timestamp>`, because `Timestamp` implements `Comparable<Date>`.
 
-## Stage 4: MultiMap<K, V> (2 pts)
+## Stage 4: MultiMap<K, V>
 
 A map in which one key corresponds to a **list** of values (like `Multimap` in Guava).
 
@@ -199,7 +199,7 @@ public class MultiMap<K, V> {
 > [!WARNING]
 > If `remove` does not clean up empty lists, `keys()` will return "dead" keys, and the map will gradually grow. The invariant: **there are no empty lists in the map**.
 
-## Stage 5: An LRU Cache and a Frequency Index (2 pts)
+## Stage 5: An LRU Cache and a Frequency Index
 
 ### LruCache<K, V>
 

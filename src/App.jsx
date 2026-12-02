@@ -34,8 +34,6 @@ const t = {
     copy: 'Копіювати',
     copied: 'Скопійовано',
     starter: 'Завантажити стартовий проєкт',
-    starterHint: 'Готові файли до лабораторної: наданий код, заготовки й тести до етапів. Інструкція — у README.md всередині.',
-    footer: 'За матеріалами курсів MiNI PW (C#, C++) · адаптовано для Java',
   },
   en: {
     brand: 'Programming in Java',
@@ -66,8 +64,6 @@ const t = {
     copy: 'Copy',
     copied: 'Copied',
     starter: 'Download the starter project',
-    starterHint: 'Ready-made files for the lab: the given code, stubs and tests for the stages. Instructions are in README.md inside.',
-    footer: 'Based on MiNI PW courses (C#, C++) · adapted for Java',
   },
 }
 
@@ -376,13 +372,12 @@ function App() {
           {chapterOf && <p className="crumb muted">{Number(chapterOf.number)}. {chapterOf.title}</p>}
           {current.complex && <p className="crumb muted">{L.complexLab}</p>}
           <h1>{current.title}</h1>
-          {current.description && <p className="lead">{current.description}</p>}
+          {current.description && !isLab(current) && <p className="lead">{current.description}</p>}
           {isLab(current) && starterUrl(current.id, lang) && (
             <div className="starter">
               <a className="starter-button" href={starterUrl(current.id, lang)} download>
                 <Icon name="download" /> {L.starter}
               </a>
-              <span className="muted">{L.starterHint}</span>
             </div>
           )}
 
@@ -418,7 +413,6 @@ function App() {
               </a>
             ) : <span />}
           </div>
-          <p className="muted small">{L.footer}</p>
         </footer>
       </div>
 

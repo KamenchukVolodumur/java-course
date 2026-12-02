@@ -6,14 +6,12 @@ export const lab17 = {
     {
       title: "Перед початком",
       content: `
-> [!NOTE]
-> **Лекції:** 05.1 «Функціональні інтерфейси й лямбди», 05.2 «Події», 05.3 «Керування ресурсами», 05.4 «Javadoc», 05.5 «Форматування», 05.6 «null і Optional», 05.7 «Records», 05.8 «Винятки», 05.9 «Зіставлення зі зразком» · **Час:** 3 год · **Бали:** 10
-
 Ви напишете калькулятор, який розбирає рядок на зразок \`2 * (x + 3) - sqrt(16)\`, будує дерево виразу, спрощує й обчислює його, повідомляє слухачів про результати, веде журнал і форматує числа для різних локалей.
 
 \`\`\`text
 src/main/java/pl/mini/calc/
 ├── CalcDemo.java
+├── CalcChecks.java   ← надано: перевірки до етапів (розкоментовуйте по черзі)
 ├── expr/      Expr (sealed), Num, Var, Neg, Abs, Bin, Call, Op, Printer, Simplifier
 ├── eval/      Env, Evaluator, Functions, EvalException
 ├── parse/     Lexer, Parser, ParseException
@@ -28,6 +26,7 @@ src/main/java/pl/mini/calc/
 * JDK **21+**. Без сторонніх бібліотек.
 * \`null\` не повертає жоден публічний метод: відсутність значення — \`Optional\` або порожня колекція, помилка — виняток.
 * Кожен публічний тип і метод має Javadoc (етап 4).
+* Після кожного етапу розкоментуйте його блок \`STAGE N\` у \`CalcChecks\` і запустіть \`main\`.
 `
     },
     {
@@ -61,7 +60,7 @@ try (var log = new HistoryLog(path); var calc = new Calculator()) {   // зак�
 `
     },
     {
-      title: "Етап 1: Records і зіставлення зі зразком (3 б.)",
+      title: "Етап 1: Records і зіставлення зі зразком",
       content: `
 ### 1.1. Дерево виразу
 
@@ -126,7 +125,7 @@ switch (new Pair(l, r)) {
 `
     },
     {
-      title: "Етап 2: Розбір, винятки й Optional (2 б.)",
+      title: "Етап 2: Розбір, винятки й Optional",
       content: `
 ### 2.1. Parser — рекурсивний спуск
 
@@ -167,19 +166,11 @@ primary := число | ідентифікатор | ідентифікатор 
 
 ### Перевірка
 
-| Вхід | Результат |
-| --- | --- |
-| \`2 * (x + 3) - sqrt(16)\` при \`x = 4\` | \`10.0\` |
-| \`2 ^ 3 ^ 2\` | \`512.0\` (правоасоціативно) |
-| \`-x ^ 2\` при \`x = 3\` | \`-9.0\` |
-| \`2 * (3 + 4\` | \`ParseException\`: \`expected ')' at position 10\` |
-| \`y + 1\` при порожньому \`Env\` | \`EvalException\`: \`unknown variable: y\` |
-| \`1 / (x - x)\` при \`x = 1\` | \`EvalException\`: \`division by zero\` |
-| \`variables(x * y + x)\` | \`[x, y]\` |
+Розкоментуйте блок \`STAGE 2\` у \`CalcChecks\` і запустіть \`main\`: кожен рядок друкує \`OK\`, \`FAIL\` (з очікуваним і фактичним значенням) або \`TODO\`.
 `
     },
     {
-      title: "Етап 3: Функціональні інтерфейси й події (2 б.)",
+      title: "Етап 3: Функціональні інтерфейси й події",
       content: `
 ### 3.1. Functions — реєстр функцій
 
@@ -240,7 +231,7 @@ interface EvaluationListener {
 `
     },
     {
-      title: "Етап 4: Ресурси, форматування, Javadoc (3 б.)",
+      title: "Етап 4: Ресурси, форматування, Javadoc",
       content: `
 ### 4.1. HistoryLog — AutoCloseable
 
@@ -299,41 +290,6 @@ interface EvaluationListener {
 
 Закомітьте (без згенерованого \`docs/\`), позначте тегом \`lab17\` і запуште.
 `
-    }
-  ],
-  quiz: [
-    {
-      question: "Чому switch за sealed interface Expr може обходитися без default?",
-      options: [
-        "default у switch-виразах заборонено",
-        "Компілятор знає повний перелік дозволених підтипів і перевіряє, що всі вони покриті; додавання нового підтипу зламає компіляцію в усіх неповних switch",
-        "Records не можуть мати default",
-        "Через pattern matching усі гілки виконуються"
-      ],
-      answer: 1,
-      explanation: "Вичерпність — головна вигода sealed-ієрархій: компілятор сам знаходить місця, які треба оновити."
-    },
-    {
-      question: "Тіло try кидає IOException, і close() ресурсу теж кидає виняток. Що отримає catch у try-with-resources?",
-      options: [
-        "Виняток з close(), а основний загубиться",
-        "Основний виняток з тіла try, а виняток з close() буде доданий до нього як suppressed",
-        "Обидва як два окремі catch",
-        "Нічого: винятки з close() ігноруються"
-      ],
-      answer: 1,
-      explanation: "try-with-resources викликає addSuppressed, тож основна причина не губиться — на відміну від ручного close() у finally."
-    },
-    {
-      question: "Яке використання Optional вважається антипатерном?",
-      options: [
-        "Повернення Optional<Double> з методу lookup",
-        "env.lookup(n).orElseThrow(...)",
-        "Поле класу або параметр методу типу Optional і виклик get() без перевірки",
-        "map і filter над Optional"
-      ],
-      answer: 2,
-      explanation: "Optional задуманий як тип повернення для «може не бути значення»; у полях і параметрах він лише ускладнює код."
     }
   ]
 };

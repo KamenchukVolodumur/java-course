@@ -6,14 +6,12 @@ export const lab15 = {
     {
       title: "Перед початком",
       content: `
-> [!NOTE]
-> **Лекції:** 03.1 «Система типів», 03.2 «Примітивні типи», 03.3 «Рядки», 03.4 «Масиви», 03.5 «Клас Object», 03.6 «Інструкції», 03.7 «Змінні», 03.8 «Параметри методів», 03.9 «Пакети та import» · **Час:** 3 год · **Бали:** 10
-
 Ви напишете невелику бібліотеку утиліт **TextKit**: кожен метод — маленька задача на конкретну тему розділу «Основи мови». Крім методів бібліотеки, ви пишете власний тест \`PitfallsTest\`: у ньому кожна «пастка» мови зафіксована як \`assertEquals\`/\`assertThrows\` з правильним очікуваним значенням.
 
 \`\`\`text
 src/main/java/pl/mini/textkit/
 ├── TextKitDemo.java          ← main: викликає все й друкує результати
+├── TextKitChecks.java        ← надано: перевірки до етапів (розкоментовуйте по черзі)
 ├── numbers/   Numbers.java, package-info.java
 ├── text/      Strings.java, package-info.java
 ├── arrays/    ArrayTools.java, Point.java, Polygon.java, package-info.java
@@ -27,7 +25,7 @@ src/test/java/pl/mini/textkit/
 
 * Класи-утиліти — \`final\` з приватним конструктором і лише \`static\`-методами.
 * Без Stream API (крім \`String.codePoints()\`/\`chars()\` на етапі 1) і без сторонніх бібліотек.
-* Кожен метод перевірте в \`TextKitDemo\` на прикладах із таблиць «Перевірка».
+* Кожен метод перевіряйте в \`TextKitChecks\`: після етапу розкоментуйте його блок \`STAGE N\` і запустіть \`main\`.
 * \`PitfallsTest\`: спочатку впишіть очікуване значення, **потім** запустіть тест. Якщо впав — розберіться і виправте очікування.
 `
     },
@@ -65,7 +63,7 @@ String r = switch (o) {                          // зіставлення зі 
 `
     },
     {
-      title: "Етап 1: Числа, перетворення і Unicode (2 б.)",
+      title: "Етап 1: Числа, перетворення і Unicode",
       content: `
 ### Numbers
 
@@ -99,19 +97,7 @@ String r = switch (o) {                          // зіставлення зі 
 
 ### Перевірка
 
-| Виклик | Результат |
-| --- | --- |
-| \`saturatedAdd(Integer.MAX_VALUE, 1)\` | \`2147483647\` |
-| \`saturatedAdd(-2_000_000_000, -2_000_000_000)\` | \`-2147483648\` |
-| \`unsignedByte((byte) -1)\` | \`255\` |
-| \`average(1, 2)\` / \`average()\` | \`1.5\` / \`NaN\` |
-| \`factorialExact(20)\` / \`factorialExact(21)\` | \`2432902008176640000\` / \`ArithmeticException\` |
-| \`factorial(25)\` | \`15511210043330985984000000\` |
-| \`splitBill(new BigDecimal("100.00"), 3)\` | \`[33.34, 33.33, 33.33]\` |
-| \`parseOrDefault(" 42 ", 0)\` / \`("4x", -1)\` / \`(null, 7)\` | \`42\` / \`-1\` / \`7\` |
-| \`parseBinary("1011")\` / \`toBinary(11)\` | \`11\` / \`"1011"\` |
-| \`sameValue(128, 128)\` | \`true\` (а \`==\` дало б \`false\`) |
-| \`countLetters("Їжак 🦔!")\` | \`4\` |
+Розкоментуйте блок \`STAGE 1\` у \`TextKitChecks\` і запустіть \`main\`: кожен рядок друкує \`OK\`, \`FAIL\` (з очікуваним і фактичним значенням) або \`TODO\`.
 
 ### PitfallsTest: числа
 
@@ -132,7 +118,7 @@ new BigDecimal("2.50").equals(new BigDecimal("2.5"))
 `
     },
     {
-      title: "Етап 2: Рядки (3 б.)",
+      title: "Етап 2: Рядки",
       content: `
 ### Strings
 
@@ -152,15 +138,7 @@ new BigDecimal("2.50").equals(new BigDecimal("2.5"))
 
 ### Перевірка
 
-| Виклик | Результат |
-| --- | --- |
-| \`isPalindrome("А роза упала на лапу Азора")\` | \`true\` |
-| \`capitalizeWords("  hello   wORLD of java ")\` | \`"Hello World Of Java"\` |
-| \`decompress("x12")\` | дванадцять \`x\` |
-| \`caesar("Hello, World!", 3)\` | \`"Khoor, Zruog!"\` |
-| \`caesar("Hello, World!", 29)\` | \`"Khoor, Zruog!"\` |
-| \`caesar(caesar(s, 3), -3)\` | \`s\` |
-| \`countOccurrences("aaaa", "aa")\` | \`3\` |
+Розкоментуйте блок \`STAGE 2\` у \`TextKitChecks\` і запустіть \`main\`: кожен рядок друкує \`OK\`, \`FAIL\` (з очікуваним і фактичним значенням) або \`TODO\`.
 
 \`table(new String[]{"Name", "Qty"}, new String[][]{{"Milk", "2"}, {"Bread", "10"}})\`:
 
@@ -215,7 +193,7 @@ concat +=: 1234 ms, StringBuilder: 2 ms
 `
     },
     {
-      title: "Етап 3: Масиви і клас Object (2 б.)",
+      title: "Етап 3: Масиви і клас Object",
       content: `
 ### ArrayTools
 
@@ -231,13 +209,7 @@ concat +=: 1234 ms, StringBuilder: 2 ms
 
 ### Перевірка
 
-| Виклик | Результат |
-| --- | --- |
-| \`Arrays.deepToString(pascal(5))\` | \`[[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]\` |
-| \`rotateRight({{1,2,3},{4,5,6}})\` | \`[[4, 1], [5, 2], [6, 3]]\` |
-| \`topK({5,1,9,3,7}, 3)\` | \`[9, 7, 5]\` |
-| \`insertionPoint({1, 3, 5, 7}, 4)\` / \`(…, 5)\` / \`(…, 9)\` | \`2\` / \`2\` / \`4\` |
-| \`fillAll(new String[2], 42)\` | \`ArrayStoreException\` |
+Розкоментуйте блок \`STAGE 3\` у \`TextKitChecks\` і запустіть \`main\`: кожен рядок друкує \`OK\`, \`FAIL\` (з очікуваним і фактичним значенням) або \`TODO\`.
 
 ### Point
 
@@ -269,7 +241,7 @@ concat +=: 1234 ms, StringBuilder: 2 ms
 `
     },
     {
-      title: "Етап 4: Інструкції, змінні, параметри й пакети (3 б.)",
+      title: "Етап 4: Інструкції, змінні, параметри й пакети",
       content: `
 ### Describer: describe — switch зі зразками
 
@@ -356,41 +328,6 @@ f(5)   f(5L)   f('a')   f((short) 1)   f(Integer.valueOf(5))   f("s")   f()
 
 Закомітьте, позначте тегом \`lab15\` і запуште.
 `
-    }
-  ],
-  quiz: [
-    {
-      question: "Чому new BigDecimal(0.1) дає 0.1000000000000000055511151231257827021181583404541015625?",
-      options: [
-        "Це помилка BigDecimal",
-        "Конструктор отримує вже неточне двійкове значення double і зберігає його точно; для точних сум треба new BigDecimal(\"0.1\") або BigDecimal.valueOf(0.1)",
-        "BigDecimal завжди зберігає 55 знаків",
-        "Через Locale"
-      ],
-      answer: 1,
-      explanation: "0.1 не має точного двійкового представлення; BigDecimal(double) чесно відтворює те, що зберігає double."
-    },
-    {
-      question: "String part = \"ja\"; String c = part + \"va\"; Чому \"java\" == c дає false, а \"java\" == (\"ja\" + \"va\") — true?",
-      options: [
-        "Через різне кодування",
-        "\"ja\" + \"va\" — константний вираз, обчислений компілятором і інтернований у пулі; part + \"va\" обчислюється під час виконання і створює новий об'єкт",
-        "Оператор + завжди створює новий об'єкт",
-        "Це залежить від JVM і непередбачувано"
-      ],
-      answer: 1,
-      explanation: "Константні вирази з літералів і final-змінних обчислюються під час компіляції; рядки порівнюють через equals, а не ==."
-    },
-    {
-      question: "Є методи f(Integer), f(Object) і f(int...). Що відбудеться при виклику f(null)?",
-      options: [
-        "Буде обрано f(Object)",
-        "Буде обрано f(Integer)",
-        "Помилка компіляції: f(Integer) і f(int[]) однаково специфічні, виклик неоднозначний",
-        "NullPointerException під час виконання"
-      ],
-      answer: 2,
-      explanation: "null підходить і до Integer, і до int[]; жоден із них не є підтипом іншого, тож компілятор не може обрати найспецифічніший метод."
     }
   ]
 };

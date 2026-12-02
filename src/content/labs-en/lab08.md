@@ -6,7 +6,7 @@ description: Data races and atomic variables, an exchange order book with price-
 ## Before You Start
 
 > [!NOTE]
-> **Lectures:** 09.1 "Threads", 09.2 "Executors and Future", 12.1 "Introduction", 12.2 "Exclusive Locking", 12.4 "Signaling", 12.5 "Thread-Safe Collections" · **Time:** 3 h · **Points:** 10
+> **Lectures:** 09.1 "Threads", 09.2 "Executors and Future", 12.1 "Introduction", 12.2 "Exclusive Locking", 12.4 "Signaling", 12.5 "Thread-Safe Collections" · **Time:** 3 h
 
 An **order book** is two queues of orders: buy orders (**bids**) and sell orders (**asks**). A new order first tries to "match" against the opposite side; if it is not filled completely, the remainder rests in the book.
 
@@ -109,7 +109,7 @@ conservation: true
 > [!NOTE]
 > Order ids come from one global counter, so in the stage 2 output they start at 1 only if no `Order` was created before. Stage 1 creates no orders.
 
-## Stage 1: A Data Race and Atomic Variables (1 pt)
+## Stage 1: A Data Race and Atomic Variables
 
 ```java
 public final class Counters {
@@ -127,7 +127,7 @@ Run `unsafeCount` several times and write the results in a comment in the code. 
 > [!TIP]
 > If `unsafeCount` happens to give exactly 800,000, increase `perThread` or the number of threads. A race does not guarantee an error — it only makes one possible. That is why concurrency bugs are so treacherous.
 
-## Stage 2: The Book and Order Matching (3 pts)
+## Stage 2: The Book and Order Matching
 
 ```java
 public enum Side { BUY, SELL }
@@ -162,7 +162,7 @@ public class OrderBook {
 > [!IMPORTANT]
 > Walk through the example from `Main` on paper: dan buys 7 at up to 102 → 5 from ann at 101, then 2 from bob at 102; bob has 3 left. Then eve sells 4 at 99 or more → 3 to cid at 100, and the remaining 1 rests in the book as ask 99.
 
-## Stage 3: Thread Safety and Invariants (2 pts)
+## Stage 3: Thread Safety and Invariants
 
 1. Protect `OrderBook` with one `ReentrantReadWriteLock`: `submit` under the write lock, `snapshot` and the methods below under the read lock.
 2. Add bookkeeping (the counters change **inside** the critical section of `submit`):
@@ -183,7 +183,7 @@ public boolean checkInvariants();
 > [!WARNING]
 > `checkInvariants` must see a **consistent** state: all three counters and the maps must be read under **one** read lock, not by calling three separate synchronized methods. Otherwise a `submit` from another thread can slip in between the calls.
 
-## Stage 4: A Trader Simulation (2 pts)
+## Stage 4: A Trader Simulation
 
 ```java
 public final class Simulation {
@@ -201,7 +201,7 @@ public final class Simulation {
 > [!TIP]
 > Check yourself: temporarily remove the locks from `OrderBook` and run the simulation a few times. How quickly does `checkInvariants` return `false` (or a `NullPointerException`/`ConcurrentModificationException` fly out of `TreeMap`)?
 
-## Stage 5: Asynchronous Risk Checks (2 pts)
+## Stage 5: Asynchronous Risk Checks
 
 ```java
 public class RiskService {

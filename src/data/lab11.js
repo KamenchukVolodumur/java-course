@@ -7,7 +7,7 @@ export const lab11 = {
       title: "Перед початком",
       content: `
 > [!NOTE]
-> **Лекції:** 05.1 «Функціональні інтерфейси й лямбди», 05.2 «Події», 14.2 «SOLID і патерни проєктування», 14.3 «Патерни на практиці» · **Час:** 3 год · **Бали:** 10
+> **Лекції:** 05.1 «Функціональні інтерфейси й лямбди», 05.2 «Події», 14.2 «SOLID і патерни проєктування», 14.3 «Патерни на практиці» · **Час:** 3 год
 
 Наприкінці система вмітиме:
 
@@ -104,7 +104,7 @@ none -> 0.00
 `
     },
     {
-      title: "Етап 1: Builder — незмінне замовлення (2 б.)",
+      title: "Етап 1: Builder — незмінне замовлення",
       content: `
 \`\`\`java
 public enum CustomerType { REGULAR, STUDENT, VIP }
@@ -151,7 +151,7 @@ public final class Order {
 `
     },
     {
-      title: "Етап 2: Strategy + Factory — знижки (2 б.)",
+      title: "Етап 2: Strategy + Factory — знижки",
       content: `
 \`\`\`java
 public interface DiscountPolicy {
@@ -186,7 +186,7 @@ public final class DiscountFactory {
 `
     },
     {
-      title: "Етап 3: Observer — події замовлень (2 б.)",
+      title: "Етап 3: Observer — події замовлень",
       content: `
 \`\`\`java
 public record OrderPlaced(String orderId, Order order, BigDecimal total) { }
@@ -220,7 +220,7 @@ public class Analytics {
 `
     },
     {
-      title: "Етап 4: Decorator — послуги і доставка (2 б.)",
+      title: "Етап 4: Decorator — послуги і доставка",
       content: `
 \`\`\`java
 public interface Priced {
@@ -243,7 +243,7 @@ public record Shipping(Priced inner, boolean express) implements Priced { }
 `
     },
     {
-      title: "Етап 5: Facade — OrderService (2 б.)",
+      title: "Етап 5: Facade — OrderService",
       content: `
 \`\`\`java
 public record OrderRequest(Customer customer, List<OrderItem> items, String address, String promoCode,
@@ -277,52 +277,6 @@ public class OrderService {
 
 Закомітьте, позначте тегом \`lab11\` і запуште.
 `
-    }
-  ],
-  quiz: [
-    {
-      question: "Чому ціну в Builder.item передають рядком (\"45.50\"), а не double?",
-      options: [
-        "Так коротше",
-        "new BigDecimal(45.50) з double переносить двійкову похибку; з рядка BigDecimal точний",
-        "BigDecimal не має конструктора з double",
-        "Так вимагає патерн Builder"
-      ],
-      answer: 1,
-      explanation: "new BigDecimal(0.1) дорівнює 0.1000000000000000055511151231257827... Для грошей використовують рядок або BigDecimal.valueOf."
-    },
-    {
-      question: "Яка перевага Map<String, DiscountPolicy> для промокодів над switch?",
-      options: [
-        "Мапа швидша",
-        "Новий промокод — це новий запис, а наявний код не змінюється (OCP); мапу можна завантажити з конфігурації",
-        "switch не працює з рядками",
-        "Переваги немає"
-      ],
-      answer: 1,
-      explanation: "Дані замість коду: реєстр стратегій можна розширювати без перекомпіляції логіки вибору."
-    },
-    {
-      question: "Чому результат залежить від порядку new Insurance(new GiftWrap(base)) і new GiftWrap(new Insurance(base))?",
-      options: [
-        "Не залежить",
-        "Кожен декоратор рахує від ціни внутрішнього шару: у першому варіанті страхування нараховується і на пакування",
-        "Через округлення BigDecimal",
-        "Через порядок полів у record"
-      ],
-      answer: 1,
-      explanation: "Декоратори утворюють конвеєр, і порядок шарів — частина бізнес-правил."
-    },
-    {
-      question: "Склад кинув виняток в onPlaced. Що має зробити шина подій у цій лабораторній?",
-      options: [
-        "Зупинити розсилку й скасувати замовлення",
-        "Зафіксувати помилку в errors() і продовжити розсилку іншим слухачам",
-        "Ігнорувати виняток без сліду",
-        "Перезапустити застосунок"
-      ],
-      answer: 1,
-      explanation: "Один зламаний слухач не повинен блокувати інших. Але помилка має лишатися видимою, щоб її можна було обробити."
     }
   ]
 };

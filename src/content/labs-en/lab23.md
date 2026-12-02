@@ -5,9 +5,6 @@ description: MemorySegment and arenas (confined, shared, auto, global), bounds a
 
 ## Before You Start
 
-> [!NOTE]
-> **Lectures:** 11.1 "Native Memory", 11.2 "Native Functions" · **Time:** 3 h · **Points:** 10
-
 You will write a small image processing library in which the pixels live in **native memory** and the heavy operations are performed by C code called through the Foreign Function & Memory API — without JNI and without a single line of C++ glue.
 
 ```text
@@ -52,7 +49,7 @@ MethodHandle strlen = linker.downcallHandle(
 long n = (long) strlen.invokeExact(arena.allocateFrom("Привіт"));
 ```
 
-## Stage 1: Segments and Arenas (2 pts)
+## Stage 1: Segments and Arenas
 
 The `Segments` class is a series of experiments. Each prints its result; expected exceptions are caught and printed with their class name.
 
@@ -87,7 +84,7 @@ Allocate 10 million `int`s in an `Arena.ofConfined()`, fill them with `i * 3`, c
 | `getAtIndex(JAVA_INT, ...)` at offset 1 | an alignment exception |
 | `get(JAVA_INT_UNALIGNED, 1)` | works |
 
-## Stage 2: Structs (3 pts)
+## Stage 2: Structs
 
 Describe C structs in Java with `MemoryLayout`:
 
@@ -138,7 +135,7 @@ In pure Java over native memory:
 
 Open the result in an image viewer (or GIMP).
 
-## Stage 3: C Standard Library Functions (2 pts)
+## Stage 3: C Standard Library Functions
 
 A `LibC` class with `static final MethodHandle`s:
 
@@ -166,7 +163,7 @@ abs (normal):    210 ms
 abs (critical):   60 ms
 ```
 
-## Stage 4: A Custom C Library (3 pts)
+## Stage 4: A Custom C Library
 
 ### 4.1. imgproc.c
 
@@ -208,7 +205,7 @@ const char *imgproc_version(void);
 
 A program with `main`: a radius-5 `blur` of a 4000×3000 image — the Java implementation (over the same `MemorySegment`) versus C. It prints both times and the time of 1 million empty `imgproc_version` calls (the cost of the Java → C transition itself).
 
-### 4.4. jextract and JNI (Bonus, No Points)
+### 4.4. jextract and JNI (Bonus)
 
 * Generate bindings with `jextract --output src/gen -t pl.mini.img.gen native/imgproc.h` and rewrite one `ImgProc` method with the generated code.
 * Implement `imgproc_version` via JNI (a `native` method, `javac -h`, a C file with `JNIEXPORT`).

@@ -6,15 +6,14 @@ description: Setting up JDK 21 and IntelliJ IDEA, working with Git (commits, bra
 ## Before You Start
 
 > [!NOTE]
-> **Lectures:** 01.1 "Introduction", 02.1 "Git", 03.3 "Strings", 03.4 "Arrays" · **Time:** 3 h · **Points:** 10
+> **Lectures:** 01.1 "Introduction", 02.1 "Git", 03.3 "Strings", 03.4 "Arrays" · **Time:** 3 h
 
-This is an introductory lab: its goal is to set up the environment you will work with for the whole semester and to learn how to submit work through Git. In the following classes, especially graded ones, we assume that you are fluent with your environment.
+This is an introductory lab: its goal is to set up the environment you will work with for the whole semester and to learn how to submit work through Git. In the following classes we assume that you are fluent with your environment.
 
 ### Rules
 
 * Java **21** (or a newer LTS); the IDE is IntelliJ IDEA (Community is enough) or any other, but no online compilers.
 * After **each stage** — a separate commit with a meaningful message.
-* Only code **pushed** to your repository by the end of the class is graded.
 
 > [!CAUTION]
 > In this lab it is forbidden to use collections (`List`, `Map` etc.) and the Stream API. Only arrays, `String`, `StringBuilder` and loops: practice the basic syntax.
@@ -68,7 +67,7 @@ java WordStats.java --top 3 < text.txt      # stdin from a file
 echo "a b a" | java WordStats.java          # stdin from another command
 ```
 
-## Stage 1: Setting Up the Environment (1 pt)
+## Stage 1: Setting Up the Environment
 
 1. Install **JDK 21** (e.g. Eclipse Temurin) and check in a terminal:
 ```bash
@@ -95,7 +94,7 @@ ssh -T git@github.com            # a check
 > [!TIP]
 > If SSH is blocked on the university network, use HTTPS with a Personal Access Token instead of a password.
 
-## Stage 2: WordStats — Basic Counting (3 pts)
+## Stage 2: WordStats — Basic Counting
 
 In the `lab01/` directory of your repository, create the file `WordStats.java` (without a package). The program reads text from **standard input** until the end of the stream and prints statistics.
 
@@ -141,7 +140,7 @@ Longest word: programming
 
 Commit: `git add WordStats.java sample.txt && git commit -m "WordStats: count lines, words, characters"`.
 
-## Stage 3: A Branch with a New Feature --top N (2 pts)
+## Stage 3: A Branch with a New Feature --top N
 
 Create a `feature/top-words` branch and implement the `--top N` option in it: after the main statistics the program prints **the N most frequent words**.
 
@@ -173,7 +172,7 @@ Format the top lines like this: `String.format("  %-8s %d", word, count)`.
 
 An unknown argument or an invalid number after `--top` — a message to `System.err` and exit code 1 (`System.exit(1)`).
 
-## Stage 4: A Merge Conflict (2 pts)
+## Stage 4: A Merge Conflict
 
 Deliberately create and resolve a conflict.
 
@@ -199,7 +198,7 @@ Check the history: `git log --oneline --graph --all` should show the branching a
 > [!TIP]
 > IntelliJ has a convenient three-way merge tool: *Git → Resolve Conflicts*.
 
-## Stage 5: .gitignore, Push and a Tag (2 pts)
+## Stage 5: .gitignore, Push and a Tag
 
 1. Compile the program with `javac WordStats.java`: a `WordStats.class` appears. Make sure `git status` shows it.
 2. Create a `.gitignore` at the root of the repository:
@@ -223,7 +222,7 @@ git push origin main --tags
 > [!CAUTION]
 > Never run `git commit --amend` or `git push --force` for commits already pushed to a shared branch: you would rewrite the history others are working on.
 
-## Extras (No Points)
+## Extras
 
 * Support reading from files: `java WordStats.java a.txt b.txt` — statistics for each file separately and a total.
 * Add a `--chars` option: a histogram of the 10 most frequent letters with `#` "bars".

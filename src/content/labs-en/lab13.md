@@ -5,9 +5,6 @@ description: Compiling and running without an IDE (javac, java, single-file laun
 
 ## Before You Start
 
-> [!NOTE]
-> **Lectures:** 01.1 "Introduction" · **Time:** 3 h · **Points:** 10
-
 This lab is the hands-on continuation of the introductory lecture. You will see what happens between pressing ▶ in the IDE and text appearing in the console: what `javac` produces, what the JVM executes and how the JIT speeds up "hot" code. The second half is a complete console program using standard input and output.
 
 ```text
@@ -73,7 +70,7 @@ items.add(new Item("Milk", 2));
 items.removeIf(i -> i.name().equalsIgnoreCase("milk"));
 ```
 
-## Stage 1: Compilation and Bytecode (2 pts)
+## Stage 1: Compilation and Bytecode
 
 ### 1.1. The First Run
 
@@ -135,7 +132,7 @@ Put all the steps into a `build.sh` script:
 
 The script must stop at the first error (`set -e`).
 
-## Stage 2: The JIT in Action (2 pts)
+## Stage 2: The JIT in Action
 
 ### 2.1. Bench
 
@@ -185,7 +182,7 @@ jit.log: 6 lines with Bench::work
 
 The `-Xint` mode does not speed up — make sure its `speedup` is close to `x1.0`.
 
-## Stage 3: The Shopping List — Commands (3 pts)
+## Stage 3: The Shopping List — Commands
 
 Create a `ShoppingList` class with a nested record `Item(String name, int quantity)` in a single file, so that `java ShoppingList.java` works. The `main` method reads commands from **stdin** line by line until `quit` arrives or the input ends.
 
@@ -245,7 +242,7 @@ java src/pl/mini/shop/ShoppingList.java < input.txt
 | `items=2 units=6` | |
 | `bye` | |
 
-## Stage 4: Search, Sorting, Undo and Exit Codes (3 pts)
+## Stage 4: Search, Sorting, Undo and Exit Codes
 
 ### 4.1. New Commands
 

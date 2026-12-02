@@ -6,7 +6,7 @@ description: Part A: tree traversal with callbacks, "extending" Map, a custom re
 ## Before You Start
 
 > [!NOTE]
-> **Lectures:** 05.1 "Functional Interfaces and Lambdas", 06.2 "Collections", 06.3 "Stream API" · **Time:** 3 h · **Points:** 10 (A: 5, B: 5)
+> **Lectures:** 05.1 "Functional Interfaces and Lambdas", 06.2 "Collections", 06.3 "Stream API" · **Time:** 3 h
 
 ```text
 src/main/java/pl/mini/functional/
@@ -105,7 +105,7 @@ true true
 OK: derivative ≈ 0
 ```
 
-## Stage A1: Tree Traversal with Callbacks (1 pt)
+## Stage A1: Tree Traversal with Callbacks
 
 ```java
 public class BinaryTree<T extends Comparable<? super T>> {
@@ -124,7 +124,7 @@ public class BinaryTree<T extends Comparable<? super T>> {
 > [!TIP]
 > One traversal method with three callbacks replaces three separate methods (preOrder, inOrder, postOrder) and any number of traversals with different actions. The callbacks play the role of strategies here.
 
-## Stage A2: an "Extension" for Map (1 pt)
+## Stage A2: an "Extension" for Map
 
 The `MapUtils` class (final, a private constructor):
 
@@ -138,7 +138,7 @@ public static Map<String, Integer> countWords(String text);
 * Implement it **without** `Map.merge`/`compute` (only `containsKey`, `get`, `put`), to understand what those methods do.
 * `countWords`: words are sequences of letters (`split("[^\\p{L}]+")`, empty ones are skipped), case-insensitive, the result is a `TreeMap`. Use `addOrUpdate`.
 
-## Stage A3: A Custom Reduction (1 pt)
+## Stage A3: A Custom Reduction
 
 The `FunctionalUtils` class:
 
@@ -154,7 +154,7 @@ public static <T extends Comparable<? super T>> Optional<T> min(Iterable<? exten
 
 The counterpart in Java's library is `Stream.reduce`. Here — **without** a `Stream`.
 
-## Stage A4: Factory Functions and the Monte Carlo Method (1 pt)
+## Stage A4: Factory Functions and the Monte Carlo Method
 
 The `Factories` class:
 
@@ -174,7 +174,7 @@ public static double monteCarloPi(Supplier<Point> points);                      
 > [!NOTE]
 > The method receives not points but **a source of points** (a `Supplier`). That is why a deterministic sequence can be substituted in tests, and a random number generator in production.
 
-## Stage A5: Newton's Method (1 pt)
+## Stage A5: Newton's Method
 
 The `Numerics` class:
 
@@ -271,7 +271,7 @@ Genre of the year: pop
 Longest streak: 4 days (2025-03-01 – 2025-03-04)
 ```
 
-## Stage B1: Loading and the First Queries (1 pt)
+## Stage B1: Loading and the First Queries
 
 ```java
 public static Map<String, Track> parseTracks(String csv);   // id -> Track, in file order (LinkedHashMap)
@@ -287,7 +287,7 @@ public long listeningDays();         // distinct dates
 * `parseTracks` — `Collectors.toMap(Track::id, identity(), (a, b) -> a, LinkedHashMap::new)`.
 * A date: `LocalDate.parse(...)` (the ISO format needs no formatter).
 
-## Stage B2: Rankings (1 pt)
+## Stage B2: Rankings
 
 ```java
 public List<String> topTracks(int n);
@@ -300,7 +300,7 @@ public Map<String, Double> topArtistsByMinutes();
 > [!TIP]
 > A "join" of two data sets in the Stream API is an ordinary `map(p -> tracks.get(p.trackId()))` over an index map. There is no dedicated join operation, and building your own join is usually not needed.
 
-## Stage B3: Genres and Completed Plays (1 pt)
+## Stage B3: Genres and Completed Plays
 
 ```java
 public long unknownPlays();                 // plays of tracks missing from the catalog
@@ -311,7 +311,7 @@ public Map<Boolean, Long> completion();     // true — secondsPlayed >= duratio
 * `genreShare`: a share of the number of **known** plays, percentages with one decimal place (`Locale.ROOT`). Sorting — by descending count, then by genre name.
 * `completion`: `Collectors.partitioningBy(..., Collectors.counting())`, known tracks only.
 
-## Stage B4: Monthly Statistics (1 pt)
+## Stage B4: Monthly Statistics
 
 ```java
 public List<String> monthly();
@@ -327,7 +327,7 @@ Format: `"2025-01 | plays: 5 | favorite: Neon Fox"`.
 > [!TIP]
 > You will need nested grouping: `groupingBy(month, TreeMap::new, groupingBy(artist, summingInt(...)))`, and for each month a search for the maximum in the inner map. The number of plays can be obtained with `collectingAndThen` or with a second simple query.
 
-## Stage B5: The Final Report (1 pt)
+## Stage B5: The Final Report
 
 ```java
 public String report(int year);
@@ -350,7 +350,7 @@ Finding the streak with a "pure" pipeline is hard, because state carries over fr
 
 Commit, tag it `lab05` and push.
 
-## Extras (No Points)
+## Extras
 
 * Rewrite `topArtistsByMinutes` with `parallelStream()` and explain why the result is the same, while `forEach` from a parallel stream would print lines in an arbitrary order.
 * Add a "week of the year": the week (`IsoFields.WEEK_OF_WEEK_BASED_YEAR`) with the most minutes.

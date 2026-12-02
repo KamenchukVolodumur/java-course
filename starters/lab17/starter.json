@@ -3,16 +3,17 @@
     "title": { "ua": "Лабораторна 17: Можливості мови — калькулятор виразів", "en": "Lab 17: Language Features — an Expression Calculator" },
     "files": [
       { "names": ["CalcDemo.java"], "status": { "ua": "**ваше**: демонстрація за етапами", "en": "**yours**: a stage-by-stage demonstration" } },
+      { "names": ["CalcChecks.java"], "status": { "ua": "надано: перевірки до етапів — розкоментовуйте блоки `STAGE` по черзі", "en": "given: checks for the stages — uncomment the `STAGE` blocks one by one" } },
       { "names": ["ParseException", "EvaluationEvent", "EvaluationListener"], "status": "given" },
       { "names": ["expr/*", "eval/*", "Parser", "Lexer", "Calculator", "HistoryLog", "ResultFormatter"], "status": "yours" },
       { "names": ["src/test/java/..."], "status": "tests" }
     ],
     "jdk": 21,
-    "mains": ["pl.mini.calc.CalcDemo"],
+    "mains": ["pl.mini.calc.CalcChecks", "pl.mini.calc.CalcDemo"],
     "stages": ["stage1", "stage2", "stage3", "stage4"],
     "notes": {
-      "ua": "> Тести не перевіряють Javadoc, `Cleaner`, suppressed-винятки й форматування дат — їх перевіряє викладач. Документацію збирайте командою `./mvnw javadoc:javadoc`.",
-      "en": "> The tests do not check the Javadoc, the `Cleaner`, suppressed exceptions and date formatting — the instructor checks them. Build the documentation with `./mvnw javadoc:javadoc`."
+      "ua": "> Приклади із завдання — у `CalcChecks`: після етапу розкоментуйте його блок `STAGE` і запустіть `main`. Javadoc, `Cleaner`, suppressed-винятки й форматування дат ні тести, ні `CalcChecks` не перевіряють — подивіться на них самі. Документацію збирайте командою `./mvnw javadoc:javadoc`.",
+      "en": "> The examples from the task are in `CalcChecks`: after a stage, uncomment its `STAGE` block and run `main`. Neither the tests nor `CalcChecks` check the Javadoc, the `Cleaner`, suppressed exceptions and date formatting — look at them yourself. Build the documentation with `./mvnw javadoc:javadoc`."
     }
   }
 }
