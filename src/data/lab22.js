@@ -74,6 +74,8 @@ try (var socket = new MulticastSocket(4446)) {
 3. stderr дитини перенаправляє у файл (\`redirectError\`);
 4. після останнього запиту закриває stdin дитини і чекає \`waitFor()\`.
 
+📖 **Матеріал:** [Процеси і канали → Батько й дитина в одній програмі](#10-processes-pipes/sec-2) · [Процеси і канали → Стандартні потоки як канали](#10-processes-pipes/sec-1-h0)
+
 ### 1.2. Взаємне блокування і його виправлення
 
 1. Додайте режим \`kvd --worker --noisy\`: дитина перед кожною відповіддю пише в stderr 1 МБ.
@@ -82,6 +84,8 @@ try (var socket = new MulticastSocket(4446)) {
    * окремий потік, що вичитує stderr;
    * \`redirectError(Redirect.DISCARD)\` або у файл.
 
+📖 **Матеріал:** [Процеси і канали → Кінець даних і взаємні блокування](#10-processes-pipes/sec-1-h1)
+
 ### 1.3. Pipelines і ProcessHandle
 
 * \`ProcessBuilder.startPipeline(...)\` з трьох процесів: (Linux/macOS) \`cat access.log | grep GET | wc -l\`; (Windows) три копії вашої програми в режимах \`--emit\`, \`--filter\`, \`--count\`. Надрукуйте код завершення останнього.
@@ -89,6 +93,8 @@ try (var socket = new MulticastSocket(4446)) {
 * \`onExit().thenAccept(...)\` повідомляє про завершення дитини.
 
 Бонус: іменований канал (\`mkfifo\` на Linux або \`\\\\.\\pipe\\kv\` на Windows через \`RandomAccessFile\`).
+
+📖 **Матеріал:** [Процеси і канали → Ланцюжки процесів](#10-processes-pipes/sec-2-h0) · [Процеси і канали → ProcessHandle](#10-processes-pipes/sec-2-h1)
 `
     },
     {
@@ -103,6 +109,8 @@ try (var socket = new MulticastSocket(4446)) {
 | особливі адреси | \`getLoopbackAddress()\`, \`getLocalHost()\`, \`0.0.0.0\` |
 | інтерфейси | \`NetworkInterface.networkInterfaces()\`: ім'я, \`isUp\`, \`isLoopback\`, \`supportsMulticast\`, MTU, адреси |
 
+📖 **Матеріал:** [Мережа → Адреси й порти](#10-network/sec-1) · [Мережа → DNS](#10-network/sec-2) · [Мережа → Мережеві інтерфейси](#10-network/sec-4)
+
 ### URI
 
 Розберіть \`kv://admin@localhost:7000/db/0?timeout=5s#main\` і надрукуйте кожну частину:
@@ -116,6 +124,8 @@ scheme=kv userInfo=admin host=localhost port=7000 path=/db/0 query=timeout=5s fr
 * \`resolve\` і \`relativize\` на двох URI;
 * значення параметрів кодуйте через \`URLEncoder.encode(v, UTF_8)\`;
 * URL отримуйте лише через \`URI.toURL()\`, без застарілого \`new URL(String)\`.
+
+📖 **Матеріал:** [Мережа → URI](#10-network/sec-3)
 `
     },
     {
@@ -137,12 +147,16 @@ scheme=kv userInfo=admin host=localhost port=7000 path=/db/0 query=timeout=5s fr
 
 \`FrameCodec\` читає кадр з \`DataInputStream\` (\`readInt\` + \`readFully\`) і з \`ByteBuffer\` (для NIO). Кадр понад 1 МБ → \`ProtocolException\` і закриття з'єднання.
 
+📖 **Матеріал:** [TCP → Межі повідомлень](#10-tcp/sec-1)
+
 ### 3.2. BlockingServer
 
 * \`ServerSocket\` з \`backlog = 50\`, \`setReuseAddress(true)\`; віртуальний потік на клієнта.
 * \`Store\` — \`ConcurrentHashMap<String, byte[]>\`.
 * Опції клієнтського сокета: \`setTcpNoDelay(true)\`, \`setSoTimeout(30_000)\` (неактивних відключаємо), \`setKeepAlive(true)\`.
 * Ctrl+C: shutdown hook закриває \`ServerSocket\`, що розблоковує \`accept()\`.
+
+📖 **Матеріал:** [TCP → Сервер](#10-tcp/sec-2) · [TCP → Опції сокета](#10-tcp/sec-4)
 
 ### 3.3. NioServer
 
@@ -152,6 +166,8 @@ scheme=kv userInfo=admin host=localhost port=7000 path=/db/0 query=timeout=5s fr
 
 * буфер читання, що накопичує неповні кадри;
 * черга буферів на запис.
+
+📖 **Матеріал:** [TCP → Неблокувальний ввід-вивід](#10-tcp/sec-5)
 
 ### 3.4. KvClient
 
@@ -163,6 +179,8 @@ scheme=kv userInfo=admin host=localhost port=7000 path=/db/0 query=timeout=5s fr
 | \`List<String> keys(String prefix)\` | |
 
 Синхронні, через один сокет. Обрив з'єднання → одна автоматична спроба перепідключення.
+
+📖 **Матеріал:** [TCP → Клієнт](#10-tcp/sec-3)
 
 ### Тести і вимірювання
 
@@ -187,6 +205,8 @@ scheme=kv userInfo=admin host=localhost port=7000 path=/db/0 query=timeout=5s fr
 
 Тест \`truncatedDatagram()\`: датаграма 1000 байтів у \`DatagramPacket\` з буфером 100 — \`getLength()\` дорівнює \`100\`, решта втрачена.
 
+📖 **Матеріал:** [UDP → DatagramSocket](#10-udp/sec-3) · [UDP → Broadcast і multicast](#10-udp/sec-6) · [UDP → Пастки](#10-udp/sec-8)
+
 ### 4.2. MappedLog — журнал, відображений у пам'ять
 
 * Кожна операція \`PUT\`/\`DEL\` дописується в \`data/kv.log\` у форматі \`[int len][byte op][key][value]\`.
@@ -196,6 +216,8 @@ scheme=kv userInfo=admin host=localhost port=7000 path=/db/0 query=timeout=5s fr
 * Варіант на \`MemorySegment\`: \`channel.map(READ_WRITE, 0, size, arena)\` в \`Arena.ofShared()\`, запис через \`segment.set(ValueLayout.JAVA_INT_UNALIGNED, offset, v)\`.
 
 Тест \`replay()\`: записати 1000 операцій, закрити, відкрити заново — стан однаковий.
+
+📖 **Матеріал:** [Файли, відображені в пам'ять → MappedByteBuffer](#10-memory-mapped-files/sec-1) · [Файли, відображені в пам'ять → MemorySegment](#10-memory-mapped-files/sec-2)
 
 ### 4.3. SharedCounter — спільна пам'ять
 
@@ -213,15 +235,21 @@ naive:  131072 (expected 200000)
 atomic: 200000 (expected 200000)
 \`\`\`
 
+📖 **Матеріал:** [Файли, відображені в пам'ять → Спільна пам'ять](#10-memory-mapped-files/sec-3) · [Синхронізація → VarHandle](#12-introduction/sec-5-h3)
+
 ### 4.4. JSON через Jackson
 
 * \`sealed interface Value permits Text, Num, ListValue\` з \`@JsonTypeInfo(use = NAME, property = "type")\` і \`@JsonSubTypes\`: \`{"type":"text","value":"Ann"}\` ↔ \`new Text("Ann")\`.
 * \`Snapshots.save/load\` — знімок сховища в \`snapshot.json\`: \`INDENT_OUTPUT\`, дати як ISO-рядки (\`JavaTimeModule\`, вимкнений \`WRITE_DATES_AS_TIMESTAMPS\`). Великий знімок пишіть **потоково** через \`JsonGenerator\`.
 * \`Config\` з \`kvd.json\`: невідоме поле → помилка (\`FAIL_ON_UNKNOWN_PROPERTIES = true\`), відсутнє обов'язкове → \`@JsonProperty(required = true)\`.
 
+📖 **Матеріал:** [Серіалізація → Jackson](#10-serialization/sec-1) · [Серіалізація → Поліморфізм](#10-serialization/sec-1-h4)
+
 ### 4.5. JSON через Gson
 
 Те саме для \`Value\` — через \`RuntimeTypeAdapterFactory\` або власний \`TypeAdapter\`. Тест: обидві бібліотеки дають однаковий JSON для одного й того самого значення.
+
+📖 **Матеріал:** [Серіалізація → Gson](#10-serialization/sec-2)
 
 ### 4.6. Вбудована серіалізація Java
 
@@ -230,6 +258,8 @@ atomic: 200000 (expected 200000)
 * Тест \`filterRejectsForeignClass()\`: потік із серіалізованим \`java.util.Date\` → \`InvalidClassException\`.
 
 Закомітьте, позначте тегом \`lab22\` і запуште.
+
+📖 **Матеріал:** [Серіалізація → Вбудована серіалізація Java](#10-serialization/sec-3)
 `
     }
   ]

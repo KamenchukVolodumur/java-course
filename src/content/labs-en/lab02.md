@@ -126,6 +126,8 @@ lab02/
 4. Check: `mvn verify` at the root must end with `BUILD SUCCESS`, and both modules must appear in the log (*Reactor Summary*).
 5. Open the project in IntelliJ as a **Maven project** (*Open → pom.xml → Open as Project*).
 
+📖 **Reading:** [Maven and Gradle → Maven: the pom.xml File](#02-build-tools/sec-1) · [Maven and Gradle → Multi-Module Projects](#02-build-tools/sec-3)
+
 ## Stage 2: The Statistics Library
 
 In the `pl.mini.stats` package, implement a **final** class `Statistics` with a private constructor and static methods. Every public method must have Javadoc (`@param`, `@return`, `@throws`).
@@ -155,6 +157,8 @@ public final class Statistics {
 
 > [!TIP]
 > For the variance, the one-pass formula "the mean of the squares minus the square of the mean" is numerically unstable. Compute in two passes: first the mean, then the sum of squared deviations.
+
+📖 **Reading:** [Classes → Static Members](#04-classes/sec-5) · [Exceptions → Throwing Exceptions](#05-exceptions/sec-3) · [Arrays → The Arrays Class](#03-arrays/sec-1)
 
 ## Stage 3: Unit Tests
 
@@ -203,6 +207,8 @@ class StatisticsTest {
 > [!TIP]
 > First write a test for an edge case and make sure it **fails**, and only then fix the code. This way you check that the test really checks something.
 
+📖 **Reading:** [Testing with JUnit 5 → JUnit 5: the Basics](#14-testing/sec-1) · [Testing with JUnit 5 → Parameterized Tests, Timeouts, Temporary Files](#14-testing/sec-2) · [Maven and Gradle → Dependencies and Their Scopes](#02-build-tools/sec-1-h2)
+
 ## Stage 4: The stats-cli Application
 
 `pl.mini.stats.cli.Main` reads numbers from a file (one or several per line, separated by spaces or commas; empty lines and lines starting with `#` are skipped) and prints statistics.
@@ -237,6 +243,8 @@ p25      = 3.500
 
 The line format: `String.format("%-8s = %.3f", name, value)`, and an integer for `n`.
 
+📖 **Reading:** [Testing with JUnit 5 → Command-Line Arguments](#14-testing/sec-5-h1) · [I/O Streams → The Files Facade](#07-io-streams/sec-2-h0)
+
 ### Error Handling (Exit Codes)
 
 | Situation | Message to `System.err` | Code |
@@ -248,6 +256,8 @@ The line format: `String.format("%-8s = %.3f", name, value)`, and an integer for
 
 > [!WARNING]
 > Parsing numbers: `Double.parseDouble` expects a dot regardless of the locale. Do not use `Scanner.nextDouble()` without `useLocale(Locale.ROOT)`: in a Polish or Ukrainian locale it expects a comma.
+
+📖 **Reading:** [Exceptions → Catching Exceptions](#05-exceptions/sec-2) · [Exceptions → Checked and Unchecked](#05-exceptions/sec-1)
 
 ## Stage 5: An Executable JAR
 
@@ -288,8 +298,12 @@ echo $?          # 0 (PowerShell: $LASTEXITCODE)
 
 Commit, tag it `lab02` and push.
 
+📖 **Reading:** [Maven and Gradle → Plugins and Goals](#02-build-tools/sec-2-h0) · [Testing with JUnit 5 → An Ordinary JAR with a Main-Class](#14-testing/sec-5-h0)
+
 ## Extras
 
 * Add **JaCoCo** and bring the coverage of `stats-core` to 100% of lines. Look at which branches remain uncovered.
 * Add `--histogram K`: a histogram of K intervals in the form of lines of `#`.
 * Rewrite the build in **Gradle** (Kotlin DSL) in a separate branch and compare the time of a repeated build.
+
+📖 **Reading:** [Testing with JUnit 5 → Code Coverage (JaCoCo)](#14-testing/sec-4-h3) · [Maven and Gradle → Gradle](#02-build-tools/sec-5)

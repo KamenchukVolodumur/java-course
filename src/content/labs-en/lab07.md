@@ -132,6 +132,8 @@ public final class TestRunner {
 > [!TIP]
 > Think about why JUnit creates a new instance for each test. If there were one instance, `addsElement` would leave four elements in `data`, and the result of `freshDataEachTime` would depend on the order of the tests.
 
+📖 **Reading:** [Annotations → Declaring an Annotation](#08-annotations/sec-1) · [Annotations → @Retention — How Long It Is Kept](#08-annotations/sec-3-h0) · [Reflection → Methods](#08-reflection/sec-3-h0)
+
 ## Stage 2: Failures and Expected Exceptions
 
 Extend `TestRunner`:
@@ -147,6 +149,8 @@ Extend `TestRunner`:
 * Do not forget to unwrap the `InvocationTargetException` → `getCause()`.
 * An exception in `@BeforeEach` → the test fails, with the line `✗ name: error in @BeforeEach: ...`.
 * Check "a subclass" with `expected.isInstance(cause)`.
+
+📖 **Reading:** [Reflection → Methods](#08-reflection/sec-3-h0) · [Exceptions → Rethrowing and Cause Chains](#05-exceptions/sec-4)
 
 ## Stage 3: A Reflection-Based JSON Serializer
 
@@ -175,6 +179,8 @@ The supported values:
 
 > [!NOTE]
 > An annotation on a record component "propagates" to the field, the accessor and the constructor parameter only when its `@Target` allows it. With `@Target(RECORD_COMPONENT)` it is visible exactly through `RecordComponent.getAnnotation`. This is how Jackson annotations on records work.
+
+📖 **Reading:** [Reflection → Class Members](#08-reflection/sec-2-h1) · [Reflection → Custom Annotations at Run Time](#08-reflection/sec-7) · [Annotations → @Target — What It Can Be Attached To](#08-annotations/sec-3-h1)
 
 ## Stage 4: A Plugin Registry
 
@@ -208,6 +214,8 @@ For each name:
 > [!TIP]
 > Extra: load a plugin from a separate JAR with a `URLClassLoader` or `ServiceLoader` (the file `META-INF/services/pl.mini.reflect.plugins.Plugin`), as described on the "Modules and Class Loaders" page.
 
+📖 **Reading:** [Reflection → Constructors](#08-reflection/sec-3-h1) · [Modules and Class Loaders → Dynamic Class Loading](#08-modules-classloaders/sec-4) · [Modules and Class Loaders → A Plugin System on ServiceLoader](#08-modules-classloaders/sec-5)
+
 ## Stage 5: Dynamic Proxies
 
 ```java
@@ -227,6 +235,8 @@ After each call of an interface method it adds a line to `log`:
 * success: `name(arg1, arg2) -> result` (the arguments through `String.valueOf`, without arguments — `name()`);
 * an exception: `name(args) !! SimpleName`, after which **the same** exception is rethrown (not an `InvocationTargetException` or an `UndeclaredThrowableException`).
 
+📖 **Reading:** [Reflection → Dynamic Proxies](#08-reflection/sec-8)
+
 ### cached
 
 For methods with `@Cacheable` it remembers the result by the argument list (`Arrays.asList(args)` as a `HashMap` key) and does not call the target object again. Other methods are passed through unchanged. Exceptions are not cached.
@@ -237,3 +247,5 @@ For methods with `@Cacheable` it remembers the result by the argument list (`Arr
 > This is exactly how `@Transactional` and `@Cacheable` work in Spring. Hence the well-known trap: if an object's method calls another of its own methods through `this.other()`, the call goes **past the proxy**, and the annotation does not take effect.
 
 Commit, tag it `lab07` and push.
+
+📖 **Reading:** [Reflection → Dynamic Proxies](#08-reflection/sec-8) · [Collections → Typical Map Idioms](#06-collections/sec-3-h0)

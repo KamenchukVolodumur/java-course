@@ -61,6 +61,8 @@ try (FileSystem zip = FileSystems.newFileSystem(zipPath, Map.of("create", "true"
 | `long Checksums.crc32(Path file)` | `CheckedInputStream` with `CRC32`, an 8 KB buffer |
 | `Gzip.compress(Path src, Path dst)` / `Gzip.decompress(Path src, Path dst)` | |
 
+📖 **Reading:** [I/O Streams → Stream Decorators](#07-io-streams/sec-3) · [I/O Streams → Buffering](#07-io-streams/sec-3-h0) · [I/O Streams → Copying a Stream](#07-io-streams/sec-1-h2)
+
 ### 1.2. The bkp bench Command
 
 `bkp bench <dir>` writes 20 MB one byte at a time (`write(int)`) in two ways and prints the times:
@@ -73,9 +75,13 @@ buffered:   95 ms
 * unbuffered — `Files.newOutputStream`;
 * buffered — `new BufferedOutputStream(Files.newOutputStream(...))`.
 
+📖 **Reading:** [I/O Streams → Buffering](#07-io-streams/sec-3-h0)
+
 ### 1.3. Random Access
 
 `byte[] readRange(Path file, long offset, int length)` — with `RandomAccessFile` (`seek` + `readFully`).
+
+📖 **Reading:** [I/O Streams → Random Access](#07-io-streams/sec-1-h3)
 
 ### 1.4. Text and Encodings
 
@@ -83,6 +89,8 @@ buffered:   95 ms
 | --- | --- |
 | `Charsets.convert(Path src, Charset from, Path dst, Charset to)` | `Files.newBufferedReader`/`newBufferedWriter` |
 | `Optional<Charset> detectBom(Path file)` | recognizes the UTF-8 (`EF BB BF`), UTF-16 LE/BE BOMs |
+
+📖 **Reading:** [I/O Streams → Adapters: Text](#07-io-streams/sec-4) · [I/O Streams → Encodings](#07-io-streams/sec-4-h0)
 
 ### Tests
 
@@ -107,6 +115,8 @@ Add your own `StreamsTest`:
 * access errors (`visitFileFailed`) go into a warnings list, and the walk continues;
 * the size and modification time come from `BasicFileAttributes`, not from separate `Files.size`/`getLastModifiedTime` calls.
 
+📖 **Reading:** [File System → Recursive Traversal and Search](#07-filesystem/sec-3-h1) · [File System → File Information and Attributes](#07-filesystem/sec-2-h0)
+
 ### 2.2. Searching and Cleaning Up
 
 | Method | Via |
@@ -114,16 +124,22 @@ Add your own `StreamsTest`:
 | `Cleanup.findOld(Path root, String glob, Duration olderThan)` | `Files.find` + `BiPredicate<Path, BasicFileAttributes>` + `PathMatcher` (`"glob:**/*.tmp"`) |
 | `Cleanup.listTop(Path dir)` | a `DirectoryStream` with the `"*.{zip,idx}"` filter |
 
+📖 **Reading:** [File System → Recursive Traversal and Search](#07-filesystem/sec-3-h1) · [File System → File Operations: Files](#07-filesystem/sec-2)
+
 ### 2.3. Attributes and Paths
 
 * `bkp list` prints for every backup its size, creation time, owner (`Files.getOwner`) and, if the file system supports it (`supportedFileAttributeViews()`), POSIX permissions or DOS attributes.
 * `bkp backup` accepts relative paths and `~`: `~` → `System.getProperty("user.home")`, the rest — `toAbsolutePath()`/`toRealPath()`.
 * Rewrite the method with an "old" `java.io.File` parameter to use `Path` (`toPath()`).
 
+📖 **Reading:** [File System → File Information and Attributes](#07-filesystem/sec-2-h0) · [File System → Combining Paths](#07-filesystem/sec-1-h0)
+
 ### 2.4. DiskSpace
 
 * `DiskSpace.check(Path target, long needed)` checks `FileStore.getUsableSpace()`; not enough → `IOException("not enough space on <store>: need X MB, have Y MB")`.
 * `bkp list` also prints all volumes of `FileSystems.getDefault().getFileStores()` with their type and free space.
+
+📖 **Reading:** [File System → Disk Volumes](#07-filesystem/sec-4)
 
 ### Tests: Paths
 
@@ -137,6 +153,8 @@ Path.of("/x/y").relativize(Path.of("/x/z/w"))
 ```
 
 For `toRealPath()`, create a file in a `@TempDir` and check that `toRealPath()` of a non-existent path → `NoSuchFileException`.
+
+📖 **Reading:** [File System → Paths: Path](#07-filesystem/sec-1) · [File System → Combining Paths](#07-filesystem/sec-1-h0)
 
 ## Stage 3: The Binary Index
 
@@ -160,6 +178,8 @@ entry × count:
 2. First writes `count = 0` and appends the entries one by one.
 3. At the end it **updates the header in place** with a `RandomAccessFile`: `seek(6)` + `writeInt(count)`.
 
+📖 **Reading:** [I/O Streams → Adapters: Binary Data](#07-io-streams/sec-5)
+
 ### 3.2. IndexReader
 
 | Situation | Result |
@@ -168,6 +188,8 @@ entry × count:
 | a truncated file | an `EOFException` whose message says how many entries were read |
 
 `Map<String, FileEntry> IndexFile.load(Path)` is needed in stage 4 to find changes.
+
+📖 **Reading:** [I/O Streams → Adapters: Binary Data](#07-io-streams/sec-5) · [I/O Streams → Random Access](#07-io-streams/sec-1-h3)
 
 ### Tests
 
@@ -188,12 +210,16 @@ entry × count:
 
 The first backup is full. Check: after changing 1 and then 5 files, `bkp list` shows that the 2nd and 3rd backups contain exactly 1 and 5 files.
 
+📖 **Reading:** [Archives → Creating an Archive from a Directory](#07-archives/sec-1-h0)
+
 ### 4.2. ZipRestore
 
 * Restores the state as of backup N: unpacks backups 1..N in order, deleting the files from `deleted.txt`.
 * **Zip Slip protection:** before writing, check `target.resolve(name).normalize().startsWith(target)`.
 * Test: a "malicious" archive with an entry `../../evil.txt` → the restore throws and no file is created outside `target`.
 * `bkp list` reads the entry count and `manifest.properties` through `ZipFile` — without unpacking the whole archive.
+
+📖 **Reading:** [Archives → Extracting and Protecting against Zip Slip](#07-archives/sec-1-h1) · [Archives → Random Access: ZipFile](#07-archives/sec-1-h2)
 
 ### 4.3. Watcher
 
@@ -204,6 +230,8 @@ The first backup is full. Check: after changing 1 and then 5 files, `bkp list` s
 * runs `backup` at most once per 5 seconds after the last event (debounce);
 * handles `OVERFLOW`.
 
+📖 **Reading:** [File System Events](#07-filesystem/sec-5)
+
 ### 4.4. JAR and GZIP
 
 * Package the tool into `bkp.jar`: `jar --create --file bkp.jar --main-class pl.mini.bkp.Bkp -C target/classes .`, run `java -jar bkp.jar list ...`.
@@ -211,3 +239,5 @@ The first backup is full. Check: after changing 1 and then 5 files, `bkp list` s
 * The `--gzip-index` option stores the index as `.idx.gz` — only by adding the `GZIPOutputStream`/`GZIPInputStream` decorator, with no format changes.
 
 Commit, tag it `lab19` and push.
+
+📖 **Reading:** [Archives → JAR](#07-archives/sec-1-h4) · [Archives → GZIP and TAR](#07-archives/sec-2)

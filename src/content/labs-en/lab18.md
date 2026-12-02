@@ -66,6 +66,8 @@ Map<String, Long> byDistrict = stops.stream()
 * `Route.insertAfter(String stopId, Stop newStop)` changes the route and increments the `modCount` counter.
 * The iterator is **fail-fast**: changing the route during iteration → `ConcurrentModificationException` on the next `next()`.
 
+📖 **Reading:** [Iterators → A Custom Iterable Collection](#06-iterators/sec-6) · [Iterators → Iterable](#06-iterators/sec-1)
+
 ### 1.2. roundTrip — a State Machine
 
 `Iterator<Stop> roundTrip()` with the states `FORWARD`, `BACKWARD`, `DONE` walks the route there and back without repeating the terminal stop:
@@ -73,6 +75,8 @@ Map<String, Long> byDistrict = stops.stream()
 ```text
 A B C  →  A B C B A
 ```
+
+📖 **Reading:** [Iterators → An Iterator as a State Machine](#06-iterators/sec-3)
 
 ### 1.3. Iterators — Generators and Lazy Composition
 
@@ -84,9 +88,13 @@ A B C  →  A B C B A
 | `<T> Iterator<T> take(Iterator<T> src, int n)` | |
 | `<T> Stream<T> stream(Iterable<T> it)` | `StreamSupport.stream(it.spliterator(), false)` |
 
+📖 **Reading:** [Iterators → Generators without yield](#06-iterators/sec-4) · [Iterators → Lazy Composition of Iterators](#06-iterators/sec-5)
+
 ### 1.4. ListIterator
 
 With a `ListIterator`, insert a service stop `"<id>-X"` after every stop of the `Old Town` district, then walk the list **in reverse order** (`hasPrevious`/`previous`).
+
+📖 **Reading:** [Iterators → ListIterator](#06-iterators/sec-8)
 
 ### CollectionsTest: Iterators
 
@@ -99,6 +107,8 @@ Create your own `CollectionsTest`:
 | `lazyPipeline()` | `take(map(schedule(...), f), 3)`, where `f` increments a counter: after iterating, the counter is exactly `3` |
 | `removeWhileIterating()` | removing the `Center` stops with `for-each` + `list.remove` → `ConcurrentModificationException`; with `Iterator.remove()` and with `removeIf` — it works |
 
+📖 **Reading:** [Iterators → Fail-Fast Iterators](#06-iterators/sec-7)
+
 ## Stage 2: Collections
 
 ### 2.1. Network
@@ -110,6 +120,8 @@ Create your own `CollectionsTest`:
 | `Map<String, List<Connection>> graph` | an adjacency list: `Connection(String to, String line, int minutes)` |
 | `EnumMap<LineType, List<Line>>` | lines by type |
 
+📖 **Reading:** [Collections → Typical Map Idioms](#06-collections/sec-3-h0) · [Collections → Requirements for Keys](#06-collections/sec-3-h1) · [Collections → Sets: Set](#06-collections/sec-4)
+
 ### 2.2. Timetable — Navigating a TreeMap
 
 A `TreeMap<LocalTime, List<Departure>>` for every stop.
@@ -119,12 +131,16 @@ A `TreeMap<LocalTime, List<Departure>>` for every stop.
 | `List<Departure> next(String stopId, LocalTime from, int n)` | the n nearest **starting from** `from` (`tailMap(from, true)`); if fewer remain until the end of the day — continue from its start (`headMap`) |
 | `Optional<Departure> lastBefore(String stopId, LocalTime t)` | via `floorEntry`/`lowerEntry` |
 
+📖 **Reading:** [Collections → TreeMap and LinkedHashMap](#06-collections/sec-3-h3)
+
 ### 2.3. PathFinder
 
 | Method | Algorithm |
 | --- | --- |
 | `List<String> fewestStops(String from, String to)` | BFS: an `ArrayDeque` as the queue + `HashMap<String, String> previous` to rebuild the path |
 | `List<String> fastest(String from, String to)` | Dijkstra: `PriorityQueue<Node>`, `record Node(String stop, int dist) implements Comparable<Node>`; stale entries are skipped |
+
+📖 **Reading:** [Collections → Other Collections: Queues, Stacks, Heaps](#06-collections/sec-5)
 
 ### 2.4. RecentSearches — Sequenced Collections of Java 21
 
@@ -134,11 +150,15 @@ The last 5 route searches in a `LinkedHashMap<String, Route>` (`SequencedMap`):
 * the oldest one is removed (`pollFirstEntry`);
 * `List<String> newestFirst()` — via `sequencedKeySet().reversed()`.
 
+📖 **Reading:** [Collections → Sequenced Collections (Java 21)](#06-collections/sec-3-h4)
+
 ### 2.5. Immutability and Utilities
 
 * `Network.lines()` → `Collections.unmodifiableList(lines)`.
 * `Network.snapshot()` → `List.copyOf(lines)`.
 * Use `Collections.frequency`, `nCopies`, `shuffle(list, new Random(42))`, `max(coll, comparator)`, `binarySearch`, `disjoint`.
+
+📖 **Reading:** [Collections → Read-Only Views and Immutable Collections](#06-collections/sec-6) · [Collections → Collection Factory Methods](#06-collections/sec-7) · [Collections → The Collections Utility Class](#06-collections/sec-8)
 
 ### 2.6. ComplexityBench
 
@@ -153,6 +173,8 @@ get(i) in a loop        1 ms      9000 ms            -
 
 For `get(i)` on a `LinkedList`, `N = 20_000` is enough.
 
+📖 **Reading:** [Collections → Operation Complexity](#06-collections/sec-5-h0) · [Collections → How HashMap Works](#06-collections/sec-3-h2)
+
 ### CollectionsTest: Collections
 
 | Test | What to check |
@@ -162,6 +184,8 @@ For `get(i)` on a `LinkedList`, `N = 20_000` is enough.
 | `viewVsCopy()` | after adding a line, `lines()` sees the change, `snapshot()` does not; both → `UnsupportedOperationException` on `add` |
 | `listOfNull()` | `List.of("a", null)` → `NullPointerException` |
 | `recentSearches()` | 6 searches → 5 remain; a repeated search becomes the newest |
+
+📖 **Reading:** [Collections → Requirements for Keys](#06-collections/sec-3-h1) · [Collections → Read-Only Views and Immutable Collections](#06-collections/sec-6)
 
 ## Stage 3: Stream API
 
@@ -177,6 +201,8 @@ The `Reports` class — streams only, no loops.
 | `transferStops()` | stops served by ≥ 2 lines | `groupingBy` + `filter` over entries |
 | `lineLengths()` | `Map<String, Integer>` in descending length order | `toMap(..., ..., merge, LinkedHashMap::new)` |
 
+📖 **Reading:** [Stream API → Grouping](#06-streams/sec-3-h4) · [Stream API → Sorting](#06-streams/sec-3-h3)
+
 ### 3.2. Projections and Sets
 
 | Method | Returns | Key operations |
@@ -185,6 +211,8 @@ The `Reports` class — streams only, no loops.
 | `districtsOfType(LineType t)` | the `Set<String>` of districts a transport type serves | `filter`, `flatMap`, `map`, `toSet` |
 | `commonStops(String a, String b)` | the stops two lines share | an "intersection" |
 | `onlyBus()` | stops with no tram | a set "difference" |
+
+📖 **Reading:** [Stream API → Projection](#06-streams/sec-3-h1) · [Stream API → Joining](#06-streams/sec-3-h2) · [Stream API → Set Operations](#06-streams/sec-3-h5)
 
 ### 3.3. Aggregation and Generation
 
@@ -196,6 +224,8 @@ The `Reports` class — streams only, no loops.
 | `totalMinutes(String line)` | the total travel time along a line | `reduce` / `mapToInt().sum()` |
 | `timeline(LocalTime from, LocalTime to, Duration step)` | `List<LocalTime>` | `Stream.iterate(seed, hasNext, next)` |
 
+📖 **Reading:** [Stream API → Aggregation](#06-streams/sec-3-h8) · [Stream API → Generation](#06-streams/sec-3-h9)
+
 ### CollectionsTest: Streams
 
 | Test | What to check |
@@ -205,3 +235,5 @@ The `Reports` class — streams only, no loops.
 | `streamIsSingleUse()` | a second terminal operation → `IllegalStateException` |
 
 Commit, tag it `lab18` and push.
+
+📖 **Reading:** [Stream API → Lazy Execution](#06-streams/sec-2) · [Stream API → Good Practices](#06-streams/sec-4)

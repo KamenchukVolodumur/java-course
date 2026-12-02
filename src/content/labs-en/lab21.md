@@ -83,9 +83,13 @@ try (var exec = Executors.newVirtualThreadPerTaskExecutor()) {
 
 An `UncaughtExceptionHandler` prints `provider X failed: ...` — one provider failing does not affect the others.
 
+📖 **Reading:** [Threads → Creating Threads](#09-threads/sec-1) · [Threads → Waiting and Sleeping](#09-threads/sec-2) · [Threads → Exceptions in Threads](#09-threads/sec-5)
+
 ### 1.2. Spinner — a Daemon Thread
 
 While the search runs, a daemon thread prints `.` every second and does not keep the JVM from exiting.
+
+📖 **Reading:** [Threads → Ordinary and Daemon Threads](#09-threads/sec-3) · [Threads → Interruption](#09-threads/sec-6)
 
 ### 1.3. Demonstrations in FlightsDemo
 
@@ -108,6 +112,8 @@ runs: 100, wrong count: 37, exceptions: 4 (ArrayIndexOutOfBoundsException)
 
 Then the same experiment with a synchronized list — `wrong count: 0`.
 
+📖 **Reading:** [Threads → Thread States](#09-threads/sec-2-h0) · [Threads → Thread Safety and Synchronization](#09-threads/sec-4)
+
 ## Stage 2: Executors and Futures
 
 ### 2.1. ExecutorSearch
@@ -118,6 +124,8 @@ Then the same experiment with a synchronized list — `wrong count: 0`.
 | `searchFastest(Query q)` | `invokeAny`: the result of the first provider that answered **successfully**; the remaining tasks are cancelled |
 | `shutdownGracefully(ExecutorService, Duration)` | `shutdown` → `awaitTermination` → `shutdownNow` → another `awaitTermination`; the interrupt flag is restored |
 
+📖 **Reading:** [Executors and Future → Tasks and Executors](#09-executors-futures/sec-0) · [Executors and Future → Getting the Result](#09-executors-futures/sec-2) · [Executors and Future → Several Tasks: invokeAll and invokeAny](#09-executors-futures/sec-4)
+
 ### 2.2. Cancellation
 
 A `cancelInterrupts()` test:
@@ -127,6 +135,8 @@ A `cancelInterrupts()` test:
 3. check that the task's thread was interrupted (the provider sets an `AtomicBoolean interrupted` flag).
 
 A `cancelWithoutInterrupt()` test: the same with `cancel(false)` — the task runs to the end, but `future.isCancelled()` is `true`.
+
+📖 **Reading:** [Executors and Future → Cancellation](#09-executors-futures/sec-5) · [Threads → Interruption](#09-threads/sec-6)
 
 ### 2.3. PriceWatch — Scheduled Tasks
 
@@ -141,9 +151,13 @@ Print in the `run 3 at +2.0 s` format, so the difference between the variants is
 
 A `periodicTaskStopsAfterException()` test: a task that throws on its third run is not run again, and `future.get()` throws `ExecutionException`.
 
+📖 **Reading:** [Executors and Future → Scheduled Tasks](#09-executors-futures/sec-8)
+
 ### 2.4. A Long Task
 
 A 10 s background reindexing does not occupy a pool thread — run it in a separate thread named `reindex`.
+
+📖 **Reading:** [Executors and Future → Long-Running Tasks](#09-executors-futures/sec-7) · [Executors and Future → Shutting a Pool Down](#09-executors-futures/sec-6)
 
 ## Stage 3: CompletableFuture and the Execution Context
 
@@ -156,6 +170,8 @@ A 10 s background reindexing does not occupy a pool thread — run it in a separ
 * a failure — `exceptionally` with a log line;
 * all together — `allOf(...).thenApply(...)` → one combined list sorted by price.
 
+📖 **Reading:** [Asynchronous Programming → CompletableFuture](#09-async-programming/sec-1) · [Asynchronous Programming → Parallel Execution](#09-async-programming/sec-3) · [Asynchronous Programming → Waiting for Several Tasks](#09-async-programming/sec-4)
+
 ### 3.2. Composition
 
 | Task | Operator |
@@ -166,15 +182,21 @@ A 10 s background reindexing does not occupy a pool thread — run it in a separ
 | "the first answer" | `anyOf` |
 | a timeout for the whole search | `orTimeout(2, SECONDS)` |
 
+📖 **Reading:** [Asynchronous Programming → Composing Stages](#09-async-programming/sec-2) · [Asynchronous Programming → Exceptions](#09-async-programming/sec-5)
+
 ### 3.3. Cancellation
 
 `cancel(true)` on the combined `CompletableFuture` does **not** interrupt running tasks. Add a `cancelAll()` method that keeps the `io` pool's `Future`s and cancels exactly those.
+
+📖 **Reading:** [Asynchronous Programming → Cancellation](#09-async-programming/sec-7) · [Asynchronous Programming → Timeouts](#09-async-programming/sec-6)
 
 ### 3.4. The Execution Context
 
 * `UiThread` — a single-thread executor with a `ui` thread. Printing results happens **only** there: `thenAcceptAsync(..., ui)`.
 * `EventLoop` — your own event loop: a `BlockingQueue<Runnable>`, `post(Runnable)`, a `take()` → `run()` loop, stopped with a "poison pill".
 * Rewrite `UiThread` on top of `EventLoop` as an `Executor` (`loop::post`).
+
+📖 **Reading:** [Execution Context → Continuations on a Given Executor](#09-execution-context/sec-4) · [Execution Context → A Single-Threaded Executor](#09-execution-context/sec-2) · [Asynchronous Programming → How Continuations Run](#09-async-programming/sec-1-h0)
 
 ### Tests
 
@@ -201,9 +223,13 @@ newVirtualThreadPerTaskExecutor 0.4 s    25
 
 Take the peak thread count from `ThreadMXBean.getPeakThreadCount()` (`resetPeakThreadCount()` between runs).
 
+📖 **Reading:** [Virtual Threads → Creating](#09-virtual-threads/sec-1) · [Virtual Threads → Scale](#09-virtual-threads/sec-2)
+
 ### 4.2. Limiting Concurrency
 
 A provider handles at most 50 concurrent requests — limit it with a `Semaphore(50)`, **not** with a pool of virtual threads. The provider tracks the maximum number of concurrent requests; LoadTest prints `max concurrent: 50`.
+
+📖 **Reading:** [Virtual Threads → Limit Concurrency with a Semaphore](#09-virtual-threads/sec-4-h1)
 
 ### 4.3. Pinning
 
@@ -211,11 +237,15 @@ A provider handles at most 50 concurrent requests — limit it with a `Semaphore
 2. Capture the pinning with the `jdk.VirtualThreadPinned` JFR event (or `-Djdk.tracePinnedThreads=full` on JDK 21–23).
 3. Replace `synchronized` with a `ReentrantLock` — the pinning events are gone (on JDK 24+ there are none in either variant).
 
+📖 **Reading:** [Virtual Threads → Pinning](#09-virtual-threads/sec-4-h2)
+
 ### 4.4. ScopedValue
 
 Pass the `requestId` for logs through a `ScopedValue` (JDK 25; a preview with `--enable-preview` on 21–24) instead of a `ThreadLocal`.
 
 Bonus (preview): rewrite `AsyncSearch` with `StructuredTaskScope` — "all or nothing" and "first success".
+
+📖 **Reading:** [Virtual Threads → ThreadLocal and ScopedValue](#09-virtual-threads/sec-4-h3)
 
 ### 4.5. Parallel Computation
 
@@ -229,9 +259,13 @@ Add rows to `OfferStats` where the parallel stream is **slower**: 1000 elements,
 
 A `nonAssociativeReduce()` test: `reduce(BigDecimal.ZERO, (a, b) -> a.add(b).divide(TWO))` gives different results sequentially and in parallel, while the associative `reduce(ZERO, BigDecimal::add)` gives the same.
 
+📖 **Reading:** [Parallel Computing → A Parallel for Loop](#09-parallel/sec-2) · [Parallel Computing → Fork/Join](#09-parallel/sec-5) · [Parallel Computing → When Parallelism Pays Off](#09-parallel/sec-6)
+
 ### 4.6. Producer-Consumer
 
 Providers put offers into an `ArrayBlockingQueue<Offer>(100)`, two consumers process them. Shutdown — a "poison pill" per consumer. Check: the number processed = the number sent.
+
+📖 **Reading:** [Asynchronous Sequences → Producer and Consumer](#09-async-sequences/sec-1-h0)
 
 ### 4.7. The Flow API
 
@@ -242,3 +276,5 @@ Providers put offers into an `ArrayBlockingQueue<Offer>(100)`, two consumers pro
 Bonus: your own `Flow.Publisher<LocalTime>` that generates departure times and correctly honours `request(n)`.
 
 Commit, tag it `lab21` and push.
+
+📖 **Reading:** [Asynchronous Sequences → The Flow API](#09-async-sequences/sec-2) · [Asynchronous Sequences → SubmissionPublisher](#09-async-sequences/sec-2-h0)

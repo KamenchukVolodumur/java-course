@@ -129,6 +129,8 @@ public final class Order {
 }
 ```
 
+📖 **Reading:** [Patterns in Practice → Builder: When a Constructor Becomes a Nightmare](#14-patterns-practice/sec-1) · [SOLID and Design Patterns → Builder](#14-solid-patterns/sec-7-h1) · [Classes → Immutable Classes](#04-classes/sec-8)
+
 ### Validation
 
 | Where | Condition | Exception |
@@ -141,6 +143,8 @@ public final class Order {
 
 > [!TIP]
 > Check individual values (the price) right away in the builder method: the error shows up on the line where it was made. Check integrity (are there any items) in `build()`, because the order of calls is arbitrary.
+
+📖 **Reading:** [Exceptions → Throwing Exceptions](#05-exceptions/sec-3)
 
 ## Stage 2: Strategy + Factory — Discounts
 
@@ -158,6 +162,8 @@ public final class DiscountFactory {
 }
 ```
 
+📖 **Reading:** [Patterns in Practice → Strategy: an Interchangeable Algorithm](#14-patterns-practice/sec-4) · [Patterns in Practice → Factory: Hiding the Creation Logic](#14-patterns-practice/sec-2) · [SOLID and Design Patterns → Behavioral Patterns: Strategy](#14-solid-patterns/sec-10)
+
 ### Policies
 
 | Name | When it applies | Discount |
@@ -174,6 +180,8 @@ public final class DiscountFactory {
 
 > [!NOTE]
 > Discounts **do not add up**: one, the most favorable, is chosen. This is a business rule, and it lives in one method, `best`. If tomorrow the rule changes to "add up, but at most 30%", only this method will have to change.
+
+📖 **Reading:** [SOLID and Design Patterns → Strategy with Lambdas](#14-solid-patterns/sec-10-h0) · [SOLID and Design Patterns → O — Open/Closed Principle (OCP)](#14-solid-patterns/sec-2)
 
 ## Stage 3: Observer — Order Events
 
@@ -207,6 +215,8 @@ public class Analytics {
 > [!WARNING]
 > Error isolation is a trade-off. The order is accepted, the mail is sent, but the warehouse did not deduct the goods: the system is in an inconsistent state. In production such an event would go to a retry queue or for manual review (a dead-letter queue). Here we only record the error in `errors()`.
 
+📖 **Reading:** [Patterns in Practice → Observer: an Event-Driven Architecture](#14-patterns-practice/sec-3) · [SOLID and Design Patterns → Behavioral Patterns: Observer](#14-solid-patterns/sec-11) · [Events](#05-events/sec-0)
+
 ## Stage 4: Decorator — Services and Shipping
 
 ```java
@@ -227,6 +237,8 @@ public record Shipping(Priced inner, boolean express) implements Priced { }
 
 > [!IMPORTANT]
 > The wrapping order changes the result: insurance is computed from the price **including** the gift wrap, and free shipping depends on the sum **after** insurance. That is why the order in `Main` is exactly Base → GiftWrap → Insurance → Shipping.
+
+📖 **Reading:** [Patterns in Practice → Decorator: New Behavior without Changing the Class](#14-patterns-practice/sec-5) · [SOLID and Design Patterns → Decorator](#14-solid-patterns/sec-8-h1)
 
 ## Stage 5: Facade — OrderService
 
@@ -261,3 +273,5 @@ public class OrderService {
 > A facade contains no business logic: it only **coordinates**. If `if`s about discounts or prices appear in `place`, that logic ended up in the wrong class.
 
 Commit, tag it `lab11` and push.
+
+📖 **Reading:** [SOLID and Design Patterns → Dependency Injection](#14-solid-patterns/sec-5-h2) · [Patterns in Practice → Combining Patterns in a Real System](#14-patterns-practice/sec-7)

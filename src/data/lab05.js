@@ -130,6 +130,8 @@ public class BinaryTree<T extends Comparable<? super T>> {
 
 > [!TIP]
 > Один метод обходу з трьома колбеками замінює три окремі методи (preOrder, inOrder, postOrder) і будь-яку кількість обходів з різними діями. Колбеки тут виконують роль стратегій.
+
+📖 **Матеріал:** [Функціональні інтерфейси й лямбди → Функціональні інтерфейси](#05-functional-interfaces/sec-0) · [Функціональні інтерфейси й лямбди → Лямбда-вирази](#05-functional-interfaces/sec-3) · [Generics → Рекурсивні обмеження](#04-generics/sec-5)
 `
     },
     {
@@ -146,6 +148,8 @@ public static Map<String, Integer> countWords(String text);
 * \`addOrUpdate\`: якщо ключа немає — кладе \`addValue\`, інакше — \`update.apply(key, old)\`. Повертає нове значення. Так само працює \`ConcurrentHashMap.compute\`.
 * Реалізуйте **без** \`Map.merge\`/\`compute\` (лише \`containsKey\`, \`get\`, \`put\`), щоб зрозуміти, що ці методи роблять.
 * \`countWords\`: слова — послідовності літер (\`split("[^\\\\p{L}]+")\`, порожні пропускаємо), регістр не враховується, результат — \`TreeMap\`. Використайте \`addOrUpdate\`.
+
+📖 **Матеріал:** [Функціональні інтерфейси й лямбди → Стандартні інтерфейси java.util.function](#05-functional-interfaces/sec-1) · [Колекції → Типові ідіоми з Map](#06-collections/sec-3-h0)
 `
     },
     {
@@ -164,6 +168,8 @@ public static <T extends Comparable<? super T>> Optional<T> min(Iterable<? exten
 * \`max\` і \`min\` реалізуйте **через** \`reduce\`, без власного циклу.
 
 Аналог у Stream API — \`Stream.reduce\`. Тут **без** \`Stream\`.
+
+📖 **Матеріал:** [Функціональні інтерфейси й лямбди → Стандартні інтерфейси java.util.function](#05-functional-interfaces/sec-1) · [null і Optional → Optional](#05-null-optional/sec-2)
 `
     },
     {
@@ -186,6 +192,8 @@ public static double monteCarloPi(Supplier<Point> points);                      
 
 > [!NOTE]
 > Метод отримує не точки, а **джерело точок** (\`Supplier\`). Тому в тестах можна підставити детерміновану послідовність, а в production — генератор випадкових чисел.
+
+📖 **Матеріал:** [Функціональні інтерфейси й лямбди → Захоплення змінних](#05-functional-interfaces/sec-4) · [Функціональні інтерфейси й лямбди → Стандартні інтерфейси java.util.function](#05-functional-interfaces/sec-1)
 `
     },
     {
@@ -210,6 +218,8 @@ public static double solveCosEqualsX();         // cos x = x, старт з x0 =
 * Немає збіжності за \`maxIter\` кроків → \`ArithmeticException("немає збіжності")\`.
 * \`sqrt\`/\`cubeRoot\` для від'ємних \`a\`: \`sqrt\` → \`IllegalArgumentException\`; \`cubeRoot\` має працювати.
 * Три обгортки — однорядкові: лише лямбда і виклик \`newton\`.
+
+📖 **Матеріал:** [Функціональні інтерфейси й лямбди → Композиція функцій](#05-functional-interfaces/sec-2) · [Функціональні інтерфейси й лямбди → Посилання на методи](#05-functional-interfaces/sec-3-h1)
 `
     },
     {
@@ -308,6 +318,8 @@ public long listeningDays();         // різні дати
 * Парсинг: \`csv.lines().skip(1).filter(not(String::isBlank)).map(line -> line.split(";"))...\`.
 * \`parseTracks\` — \`Collectors.toMap(Track::id, identity(), (a, b) -> a, LinkedHashMap::new)\`.
 * Дата: \`LocalDate.parse(...)\` (формат ISO не потребує форматера).
+
+📖 **Матеріал:** [Stream API → Фільтрування](#06-streams/sec-3-h0) · [Stream API → Проєкція](#06-streams/sec-3-h1) · [Stream API → Агрегація](#06-streams/sec-3-h8)
 `
     },
     {
@@ -323,6 +335,8 @@ public Map<String, Double> topArtistsByMinutes();
 
 > [!TIP]
 > «З'єднання» (join) двох наборів даних у Stream API — це звичайний \`map(p -> tracks.get(p.trackId()))\` по мапі-індексу. Окремого оператора join у Stream API немає, а будувати власний join зазвичай і не потрібно.
+
+📖 **Матеріал:** [Stream API → Групування](#06-streams/sec-3-h4) · [Stream API → Сортування](#06-streams/sec-3-h3)
 `
     },
     {
@@ -336,6 +350,8 @@ public Map<Boolean, Long> completion();     // true — secondsPlayed >= duratio
 
 * \`genreShare\`: частка від кількості **відомих** відтворень, відсотки з одним знаком після коми (\`Locale.ROOT\`). Сортування — за спаданням кількості, далі за назвою жанру.
 * \`completion\`: \`Collectors.partitioningBy(..., Collectors.counting())\`, лише відомі треки.
+
+📖 **Матеріал:** [Stream API → Групування](#06-streams/sec-3-h4) · [Stream API → Агрегація](#06-streams/sec-3-h8)
 `
     },
     {
@@ -354,6 +370,8 @@ public List<String> monthly();
 
 > [!TIP]
 > Знадобиться вкладене групування: \`groupingBy(month, TreeMap::new, groupingBy(artist, summingInt(...)))\`, а для кожного місяця — пошук максимуму в внутрішній мапі. Кількість відтворень можна отримати \`collectingAndThen\` або другим простим запитом.
+
+📖 **Матеріал:** [Stream API → Групування](#06-streams/sec-3-h4) · [Колекції → TreeMap і LinkedHashMap](#06-collections/sec-3-h3)
 `
     },
     {
@@ -379,6 +397,8 @@ public String report(int year);
 > Другий трюк дуже корисний: послідовні дні мінус послідовні індекси дають однакову різницю. Цим прийомом розв'язують задачу «серій» і в SQL.
 
 Закомітьте, позначте тегом \`lab05\` і запуште.
+
+📖 **Матеріал:** [Рядки → Форматування рядків](#03-strings/sec-7) · [Форматування → Синтаксис Formatter і printf](#05-formatting/sec-1)
 `
     },
     {
@@ -387,6 +407,8 @@ public String report(int year);
 * Перепишіть \`topArtistsByMinutes\` з \`parallelStream()\` і поясніть, чому результат той самий, а \`forEach\` з паралельного потоку виводив би рядки в довільному порядку.
 * Додайте «тиждень року»: тиждень (\`IsoFields.WEEK_OF_WEEK_BASED_YEAR\`) з найбільшою кількістю хвилин.
 * Згенеруйте 1 000 000 випадкових відтворень і порівняйте час \`stream()\` та \`parallelStream()\` для B2.
+
+📖 **Матеріал:** [Паралельні обчислення → Коли паралельність окуповується](#09-parallel/sec-6) · [Stream API → Добрі практики](#06-streams/sec-4)
 `
     }
   ]

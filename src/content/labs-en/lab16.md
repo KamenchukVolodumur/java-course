@@ -64,11 +64,15 @@ static <T> void copy(List<? super T> dst, List<? extends T> src) { ... }   // PE
 | `times(double factor)` | `HALF_EVEN` rounding |
 | `toString()` | `12.50 PLN` |
 
+📖 **Reading:** [Value Objects → Records](#04-value-semantics/sec-1) · [Records → The Compact Constructor](#05-records/sec-1-h0) · [Primitive Types → BigDecimal and BigInteger](#03-primitive-types/sec-2)
+
 ### DateRange — a Record
 
 * `DateRange(LocalDate from, LocalDate to)`, requires `from < to`;
 * `long nights()`;
 * `boolean overlaps(DateRange other)`.
+
+📖 **Reading:** [Value Objects → Records](#04-value-semantics/sec-1) · [Records → The Compact Constructor](#05-records/sec-1-h0)
 
 ### Guest — a Class with a Builder
 
@@ -82,9 +86,13 @@ static <T> void copy(List<? super T> dst, List<? extends T> src) { ... }   // PE
 * The class is immutable: `final` fields, `List.copyOf(notes)`, getters and no setters.
 * Every guest gets a unique `id` from a **static** counter.
 
+📖 **Reading:** [Classes → Creating Objects with Many Parameters](#04-classes/sec-7) · [Nested Types → Static Nested Classes](#04-nested-types/sec-1)
+
 ### Initialization Order
 
 Create a separate `InitOrder` class (not `Guest`) with a static block, a field initializer, an instance block and a constructor. Each appends its label to `static List<String> LOG`: `static block`, `field init`, `instance block`, `constructor`.
+
+📖 **Reading:** [Classes → Initializer Blocks and Initialization Order](#04-classes/sec-4) · [Inheritance → Initialization Order](#04-inheritance/sec-6-h0)
 
 ### DesignTest: Values
 
@@ -94,6 +102,8 @@ Create a separate `InitOrder` class (not `Guest`) with a static block, a field i
 | `moneyAsMapKey()` | a `HashMap<Money, String>`: `put` with one instance, `get` with another, equal one |
 | `guestIsImmutable()` | changing the list passed to `notes(...)` does not affect the guest; `g.notes().add(...)` → `UnsupportedOperationException` |
 | `initOrder()` | after two `new InitOrder()` calls `LOG` equals `[static block, field init, instance block, constructor, field init, instance block, constructor]` |
+
+📖 **Reading:** [Value Objects → Identity and Value](#04-value-semantics/sec-0) · [Classes → Immutable Classes](#04-classes/sec-8)
 
 ## Stage 2: Inheritance and a Sealed Hierarchy
 
@@ -111,21 +121,29 @@ Room (sealed, abstract)
 * `protected abstract Money baseNightlyPrice()`.
 * A **template method** `public final Money priceFor(DateRange range, Season season)` = base price × nights × the season multiplier.
 
+📖 **Reading:** [Inheritance → Abstract Classes](#04-inheritance/sec-3) · [Inheritance → final and sealed](#04-inheritance/sec-5)
+
 ### 2.2. protected Across Packages
 
 * `protected String describeExtras()` in `Room` returns `""`; subclasses override it.
 * `FamilyRoom` lives in the `rooms.family` package — allowed because `DoubleRoom` is `non-sealed`.
 * In `FamilyRoom.describeExtras()` call `super.describeExtras()` and append `"cots: 2"`.
 
+📖 **Reading:** [Access Modifiers → The Peculiarities of protected](#04-access-modifiers/sec-1)
+
 ### 2.3. A Covariant Return Type
 
 `Room copyWithNumber(String number)` in `Room`; `Suite` overrides it with the return type `Suite`. Check: `Suite s2 = suite.copyWithNumber("502");` compiles without a cast.
+
+📖 **Reading:** [Inheritance → Overriding Rules](#04-inheritance/sec-2-h0)
 
 ### 2.4. Hiding
 
 * `public static String kind()` — in `Room` (`"room"`) and in `Suite` (`"suite"`).
 * A `protected String label` field — in both classes.
 * `toString()` — overridden in `Suite`.
+
+📖 **Reading:** [Inheritance → Hiding Members](#04-inheritance/sec-4)
 
 ### 2.5. The Constructor Trap
 
@@ -134,12 +152,16 @@ Room (sealed, abstract)
 3. Fix it: the `Room` constructor calls no overridable methods, and `extrasAtCreation` becomes a method.
 4. Update the test to the correct behavior.
 
+📖 **Reading:** [Inheritance → Constructors and Initialization Order](#04-inheritance/sec-6)
+
 ### 2.6. summary(Room)
 
 `String summary(Room r)` in `HotelDemo` — in two ways:
 
 * `instanceof` with a pattern: `if (r instanceof Suite s && s.hasButler())`;
 * an exhaustive `switch` **without** `default` (thanks to `sealed`).
+
+📖 **Reading:** [Pattern Matching → Exhaustiveness and Sealed Hierarchies](#05-pattern-matching/sec-5) · [Inheritance → The instanceof Operator](#04-inheritance/sec-1-h0)
 
 ### DesignTest: Inheritance
 
@@ -148,6 +170,8 @@ Room (sealed, abstract)
 | `hiding()` | for `Room r = new Suite(...)`: `Room.kind()` and `r.label` are the `Room` versions; `r.toString()` is the `Suite` version |
 | `constructorTrap()` | from step 2.5 |
 | `summaryIsExhaustive()` | `summary` for each of the four room types |
+
+📖 **Reading:** [Inheritance → Polymorphism](#04-inheritance/sec-1) · [Inheritance → Virtual Methods](#04-inheritance/sec-2)
 
 ## Stage 3: Interfaces and Enums
 
@@ -161,6 +185,8 @@ Room (sealed, abstract)
 | November, March | `LOW` |
 | the rest | `MID` |
 
+📖 **Reading:** [Enumerations (enum) → Fields, Constructors and Methods](#04-enums/sec-2) · [Enumerations (enum) → Enums in switch](#04-enums/sec-4)
+
 ### 3.2. Amenity
 
 `enum Amenity { WIFI, PARKING, BREAKFAST, SPA }` with an abstract `Money dailyCost()`. Each constant implements it **in its own body** (WIFI — 0, BREAKFAST — 45 PLN, etc.).
@@ -173,9 +199,13 @@ A room has `EnumSet<Amenity> amenities`. Add to `Room`:
 | `static EnumSet<Amenity> paidAmenities()` | `EnumSet.range(PARKING, SPA)` |
 | an empty set for a room without amenities | `EnumSet.noneOf` |
 
+📖 **Reading:** [Enumerations (enum) → Constant-Specific Behavior](#04-enums/sec-3) · [Enumerations (enum) → Sets of Flags: EnumSet](#04-enums/sec-5)
+
 ### 3.3. Occupancy
 
 `Hotel` counts occupancy in an `EnumMap<Season, Integer>`: `Map<Season, Integer> occupancy()`.
+
+📖 **Reading:** [Enumerations (enum) → EnumMap](#04-enums/sec-6)
 
 ### 3.4. The Billable and Discountable Interfaces
 
@@ -194,6 +224,8 @@ interface Discountable {
 
 `Booking implements Billable, Discountable` — two `describe()` methods clash. Resolve it by combining both via `Billable.super.describe()` and `Discountable.super.describe()`.
 
+📖 **Reading:** [Interfaces → Default Methods](#04-interfaces/sec-2) · [Interfaces → Default Method Conflicts](#04-interfaces/sec-2-h0)
+
 ### 3.5. PricingRule
 
 ```java
@@ -206,9 +238,13 @@ interface PricingRule {
 
 The rules "−10% for VIPs" and "−15% for 7+ nights" are composed into a chain.
 
+📖 **Reading:** [Interfaces → Marker and Functional Interfaces](#04-interfaces/sec-5) · [Functional Interfaces and Lambdas → Function Composition](#05-functional-interfaces/sec-2)
+
 ### 3.6. Refundable
 
 A marker interface `Refundable`. `Booking.cancel()` returns the full amount only for bookings that implement it; 50% for the rest.
+
+📖 **Reading:** [Interfaces → Static and Private Methods](#04-interfaces/sec-3)
 
 ### DesignTest: Enums
 
@@ -218,6 +254,8 @@ A marker interface `Refundable`. `Booking.cancel()` returns the full amount only
 | `enumSets()` | `missingAmenities()` and `paidAmenities()` for a concrete room |
 | `describeConflict()` | `booking.describe()` contains both parts |
 | `refund()` | the full and the partial cancellation amount |
+
+📖 **Reading:** [Enumerations (enum) → Built-in Methods](#04-enums/sec-1)
 
 ## Stage 4: Nested Types and Generics
 
@@ -231,6 +269,8 @@ A marker interface `Refundable`. `Booking.cancel()` returns the full amount only
 | anonymous | a `Comparator<Room>` by room number | then replace it with `Comparator.comparing` |
 
 In `HotelDemo` create a `Reservation` from outside with `hotel.new Reservation(...)`.
+
+📖 **Reading:** [Nested Types → Static Nested Classes](#04-nested-types/sec-1) · [Nested Types → Inner Classes](#04-nested-types/sec-2) · [Nested Types → Local Classes](#04-nested-types/sec-3) · [Nested Types → Anonymous Classes](#04-nested-types/sec-4)
 
 ### 4.2. Repository
 
@@ -247,6 +287,8 @@ class Repository<ID extends Comparable<ID>, T extends Identifiable<ID>> {
 
 Use it for guests (`Long`) and rooms (`String`).
 
+📖 **Reading:** [Generics → Generic Classes](#04-generics/sec-2) · [Generics → Bounded Types](#04-generics/sec-4)
+
 ### 4.3. Interval and Generic Methods
 
 | Declaration | Requirements |
@@ -255,9 +297,13 @@ Use it for guests (`Long`) and rooms (`String`).
 | `static <T extends Comparable<? super T>> T max(Collection<? extends T> items)` | an empty collection → `NoSuchElementException` |
 | `static <T> void transfer(Collection<? super T> dst, Collection<? extends T> src)` | PECS |
 
+📖 **Reading:** [Generics → Generic Methods](#04-generics/sec-3) · [Generics → The PECS Rule](#04-generics/sec-7-h2)
+
 ### 4.4. A Recursive Bound
 
 `abstract class Entity<SELF extends Entity<SELF>>` with a `SELF withNote(String note)` method. The chain `guestEntity.withNote("x").withNote("y")` returns the concrete type without casts.
+
+📖 **Reading:** [Generics → Recursive Bounds](#04-generics/sec-5)
 
 ### DesignTest: Generics
 
@@ -269,8 +315,12 @@ Use it for guests (`Long`) and rooms (`String`).
 | `rawTypeHeapPollution()` | `List raw = new ArrayList<String>(); raw.add(42);` — the add succeeds, while `String s = strings.get(0)` throws `ClassCastException` |
 | `erasure()` | `new ArrayList<String>().getClass() == new ArrayList<Integer>().getClass()` |
 
+📖 **Reading:** [Generics → Invariance](#04-generics/sec-6) · [Generics → Type Erasure](#04-generics/sec-8)
+
 ### 4.5. Modules (Bonus)
 
 Add a `module-info.java` that exports only `pl.mini.hotel.booking` and `pl.mini.hotel.model`. Make sure another module cannot see the `public` classes of `pl.mini.hotel.rooms`.
 
 Commit, tag it `lab16` and push.
+
+📖 **Reading:** [Access Modifiers → Modules — Library-Level Encapsulation](#04-access-modifiers/sec-3) · [Modules and Class Loaders → JPMS Modules](#08-modules-classloaders/sec-6)

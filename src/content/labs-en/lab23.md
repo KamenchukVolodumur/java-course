@@ -57,6 +57,8 @@ The `Segments` class is a series of experiments. Each prints its result; expecte
 
 Allocate 10 million `int`s in an `Arena.ofConfined()`, fill them with `i * 3`, compute the sum via `getAtIndex`. Print the time next to the same for an `int[]`.
 
+📖 **Reading:** [Native Memory → MemorySegment and Arenas](#11-foreign-memory/sec-1)
+
 ### 1.2. FFM Safeguards
 
 | Experiment | Expected exception |
@@ -67,11 +69,15 @@ Allocate 10 million `int`s in an `Arena.ofConfined()`, fill them with `i * 3`, c
 | the same with `Arena.ofShared()` | no exception |
 | `Arena.global().close()` and `Arena.ofAuto().close()` | `UnsupportedOperationException` |
 
+📖 **Reading:** [Native Memory → A Safe Language and Native Memory](#11-foreign-memory/sec-0) · [Native Memory → MemorySegment and Arenas](#11-foreign-memory/sec-1)
+
 ### 1.3. Slices and Heap Segments
 
 * `asSlice(offset, length)` — a "window" without copying: a change through the slice is visible in the original.
 * `MemorySegment.ofArray(new int[]{...})` → copy into a native segment with `MemorySegment.copy` → back with `toArray(JAVA_INT)`.
 * `heapSegment.isNative()` is `false`, `nativeSegment.isNative()` is `true`.
+
+📖 **Reading:** [Native Memory → Heap Array Segments](#11-foreign-memory/sec-5) · [Native Memory → "Pointer Arithmetic"](#11-foreign-memory/sec-2-h0)
 
 ### 1.4. Bits — Bits and Byte Order
 
@@ -83,6 +89,8 @@ Allocate 10 million `int`s in an `Arena.ofConfined()`, fill them with `i * 3`, c
 | `ByteOrder.nativeOrder()` | print it |
 | `getAtIndex(JAVA_INT, ...)` at offset 1 | an alignment exception |
 | `get(JAVA_INT_UNALIGNED, 1)` | works |
+
+📖 **Reading:** [Native Memory → Reinterpreting Bits](#11-foreign-memory/sec-6) · [Native Memory → ValueLayout and Offsets](#11-foreign-memory/sec-2)
 
 ## Stage 2: Structs
 
@@ -115,11 +123,15 @@ typedef struct {
 
 A `missingPadding()` test: the same struct without padding → `IllegalArgumentException` when the layout is created.
 
+📖 **Reading:** [Native Memory → Structs](#11-foreign-memory/sec-3) · [Native Memory → Arrays of Structs](#11-foreign-memory/sec-3-h1)
+
 ### 2.2. Image
 
 * `Image.allocate(Arena arena, int w, int h)` allocates the `Image` struct and, separately, a pixel array `sequenceLayout(w * h, PIXEL)`; the array pointer is written into the `data` field (`ADDRESS`).
 * Access through `VarHandle`s with paths: `IMAGE.varHandle(groupElement("width"))`; pixel `(x, y)` — `PIXELS.varHandle(sequenceElement(), groupElement("r"))` with the index `y * w + x`.
 * Read the `data` pointer back as a zero-length `MemorySegment` and extend it with `reinterpret(w * h * 4)` (or `ADDRESS.withTargetLayout(...)`).
+
+📖 **Reading:** [Native Memory → Arrays of Structs](#11-foreign-memory/sec-3-h1) · [Native Memory → Pointers between Structs](#11-foreign-memory/sec-4)
 
 ### 2.3. Pixel Operations
 
@@ -134,6 +146,8 @@ In pure Java over native memory:
 | `writePpm(Path)` | the PPM format (`P6`, a header + RGB bytes) via `FileChannel.write(segment.asByteBuffer())`, without copying into a `byte[]` |
 
 Open the result in an image viewer (or GIMP).
+
+📖 **Reading:** [Native Memory → ValueLayout and Offsets](#11-foreign-memory/sec-2) · [Native Memory → "Pointer Arithmetic"](#11-foreign-memory/sec-2-h0)
 
 ## Stage 3: C Standard Library Functions
 
@@ -153,6 +167,8 @@ A `LibC` class with `static final MethodHandle`s:
 * The `qsort` comparator catches **all** exceptions inside the upcall and returns `0`; an error counter is available via `LibC.callbackErrors()`.
 * Describe `size_t` via `linker.canonicalLayouts().get("size_t")`, not by hand as `JAVA_LONG`.
 
+📖 **Reading:** [Native Functions → Overview](#11-foreign-functions/sec-0) · [Native Functions → Strings](#11-foreign-functions/sec-3) · [Native Functions → Callbacks](#11-foreign-functions/sec-6) · [Native Functions → Error Handling: errno](#11-foreign-functions/sec-8)
+
 ### CallBench
 
 A program with `main`: 10 million `abs` calls with a normal and a critical descriptor, plus `Math.abs` for comparison:
@@ -162,6 +178,8 @@ Math.abs:          5 ms
 abs (normal):    210 ms
 abs (critical):   60 ms
 ```
+
+📖 **Reading:** [Native Functions → Critical Calls](#11-foreign-functions/sec-9)
 
 ## Stage 4: A Custom C Library
 
@@ -186,6 +204,8 @@ const char *imgproc_version(void);
 | macOS | `gcc -O2 -dynamiclib -o libimgproc.dylib imgproc.c` |
 | Windows | `cl /O2 /LD imgproc.c` (with `__declspec(dllexport)`) |
 
+📖 **Reading:** [Native Functions → A Custom C Library](#11-foreign-functions/sec-1)
+
 ### 4.2. ImgProc — the Wrapper
 
 `ImgProc implements AutoCloseable`:
@@ -201,9 +221,13 @@ const char *imgproc_version(void);
 | `Point brightest(Image)` | two `int32_t*` output parameters |
 | `String version()` | `getString(0)` with `reinterpret` |
 
+📖 **Reading:** [Native Functions → A Wrapper](#11-foreign-functions/sec-1-h1) · [Native Functions → Structs](#11-foreign-functions/sec-5) · [Native Functions → Native Resources](#11-foreign-functions/sec-7)
+
 ### 4.3. BlurBench
 
 A program with `main`: a radius-5 `blur` of a 4000×3000 image — the Java implementation (over the same `MemorySegment`) versus C. It prints both times and the time of 1 million empty `imgproc_version` calls (the cost of the Java → C transition itself).
+
+📖 **Reading:** [Native Functions → Critical Calls](#11-foreign-functions/sec-9)
 
 ### 4.4. jextract and JNI (Bonus)
 
@@ -211,3 +235,5 @@ A program with `main`: a radius-5 `blur` of a 4000×3000 image — the Java impl
 * Implement `imgproc_version` via JNI (a `native` method, `javac -h`, a C file with `JNIEXPORT`).
 
 Commit (without the compiled `.so/.dll/.dylib`), tag it `lab23` and push.
+
+📖 **Reading:** [Native Functions → jextract](#11-foreign-functions/sec-10) · [Native Functions → JNI](#11-foreign-functions/sec-11)

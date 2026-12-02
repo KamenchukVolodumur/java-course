@@ -71,6 +71,8 @@ Map<String, Long> byDistrict = stops.stream()
 * \`Route.insertAfter(String stopId, Stop newStop)\` змінює маршрут і збільшує лічильник \`modCount\`.
 * Ітератор **fail-fast**: зміна маршруту під час обходу → \`ConcurrentModificationException\` при наступному \`next()\`.
 
+📖 **Матеріал:** [Ітератори → Власна ітерабельна колекція](#06-iterators/sec-6) · [Ітератори → Iterable](#06-iterators/sec-1)
+
 ### 1.2. roundTrip — кінцевий автомат
 
 \`Iterator<Stop> roundTrip()\` зі станами \`FORWARD\`, \`BACKWARD\`, \`DONE\` проходить маршрут туди й назад, не повторюючи кінцеву зупинку:
@@ -78,6 +80,8 @@ Map<String, Long> byDistrict = stops.stream()
 \`\`\`text
 A B C  →  A B C B A
 \`\`\`
+
+📖 **Матеріал:** [Ітератори → Ітератор як кінцевий автомат](#06-iterators/sec-3)
 
 ### 1.3. Iterators — генератори і лінива композиція
 
@@ -89,9 +93,13 @@ A B C  →  A B C B A
 | \`<T> Iterator<T> take(Iterator<T> src, int n)\` | |
 | \`<T> Stream<T> stream(Iterable<T> it)\` | \`StreamSupport.stream(it.spliterator(), false)\` |
 
+📖 **Матеріал:** [Ітератори → Генератори без yield](#06-iterators/sec-4) · [Ітератори → Лінива композиція ітераторів](#06-iterators/sec-5)
+
 ### 1.4. ListIterator
 
 Через \`ListIterator\` вставте після кожної зупинки району \`Old Town\` технічну зупинку \`"<id>-X"\`, а потім пройдіть список **у зворотному порядку** (\`hasPrevious\`/\`previous\`).
+
+📖 **Матеріал:** [Ітератори → ListIterator](#06-iterators/sec-8)
 
 ### CollectionsTest: ітератори
 
@@ -103,6 +111,8 @@ A B C  →  A B C B A
 | \`roundTrip()\` | порядок \`A B C B A\` |
 | \`lazyPipeline()\` | \`take(map(schedule(...), f), 3)\`, де \`f\` збільшує лічильник: після обходу лічильник рівно \`3\` |
 | \`removeWhileIterating()\` | видалення зупинок району \`Center\` через \`for-each\` + \`list.remove\` → \`ConcurrentModificationException\`; через \`Iterator.remove()\` і через \`removeIf\` — працює |
+
+📖 **Матеріал:** [Ітератори → Fail-fast ітератори](#06-iterators/sec-7)
 `
     },
     {
@@ -117,6 +127,8 @@ A B C  →  A B C B A
 | \`Map<String, List<Connection>> graph\` | список суміжності: \`Connection(String to, String line, int minutes)\` |
 | \`EnumMap<LineType, List<Line>>\` | лінії за типом |
 
+📖 **Матеріал:** [Колекції → Типові ідіоми з Map](#06-collections/sec-3-h0) · [Колекції → Вимоги до ключів](#06-collections/sec-3-h1) · [Колекції → Множини: Set](#06-collections/sec-4)
+
 ### 2.2. Timetable — навігація в TreeMap
 
 Для кожної зупинки — \`TreeMap<LocalTime, List<Departure>>\`.
@@ -126,12 +138,16 @@ A B C  →  A B C B A
 | \`List<Departure> next(String stopId, LocalTime from, int n)\` | n найближчих **починаючи з** \`from\` (\`tailMap(from, true)\`); якщо до кінця доби менше — продовжити з початку доби (\`headMap\`) |
 | \`Optional<Departure> lastBefore(String stopId, LocalTime t)\` | через \`floorEntry\`/\`lowerEntry\` |
 
+📖 **Матеріал:** [Колекції → TreeMap і LinkedHashMap](#06-collections/sec-3-h3)
+
 ### 2.3. PathFinder
 
 | Метод | Алгоритм |
 | --- | --- |
 | \`List<String> fewestStops(String from, String to)\` | BFS: \`ArrayDeque\` як черга + \`HashMap<String, String> previous\` для відновлення шляху |
 | \`List<String> fastest(String from, String to)\` | Дейкстра: \`PriorityQueue<Node>\`, \`record Node(String stop, int dist) implements Comparable<Node>\`; застарілі записи пропускаються |
+
+📖 **Матеріал:** [Колекції → Інші колекції: черги, стеки, купи](#06-collections/sec-5)
 
 ### 2.4. RecentSearches — впорядковані колекції Java 21
 
@@ -141,11 +157,15 @@ A B C  →  A B C B A
 * найстаріший видаляється (\`pollFirstEntry\`);
 * \`List<String> newestFirst()\` — через \`sequencedKeySet().reversed()\`.
 
+📖 **Матеріал:** [Колекції → Впорядковані колекції (Java 21)](#06-collections/sec-3-h4)
+
 ### 2.5. Незмінність і утиліти
 
 * \`Network.lines()\` → \`Collections.unmodifiableList(lines)\`.
 * \`Network.snapshot()\` → \`List.copyOf(lines)\`.
 * Використайте \`Collections.frequency\`, \`nCopies\`, \`shuffle(list, new Random(42))\`, \`max(coll, comparator)\`, \`binarySearch\`, \`disjoint\`.
+
+📖 **Матеріал:** [Колекції → Представлення лише для читання й незмінні колекції](#06-collections/sec-6) · [Колекції → Фабричні методи колекцій](#06-collections/sec-7) · [Колекції → Утилітний клас Collections](#06-collections/sec-8)
 
 ### 2.6. ComplexityBench
 
@@ -160,6 +180,8 @@ get(i) in a loop        1 ms      9000 ms            -
 
 Для \`get(i)\` у \`LinkedList\` достатньо \`N = 20_000\`.
 
+📖 **Матеріал:** [Колекції → Складність операцій](#06-collections/sec-5-h0) · [Колекції → Як працює HashMap](#06-collections/sec-3-h2)
+
 ### CollectionsTest: колекції
 
 | Тест | Що перевірити |
@@ -169,6 +191,8 @@ get(i) in a loop        1 ms      9000 ms            -
 | \`viewVsCopy()\` | після додавання лінії \`lines()\` бачить зміну, \`snapshot()\` — ні; обидва → \`UnsupportedOperationException\` на \`add\` |
 | \`listOfNull()\` | \`List.of("a", null)\` → \`NullPointerException\` |
 | \`recentSearches()\` | 6 пошуків → лишається 5; повторний пошук стає найновішим |
+
+📖 **Матеріал:** [Колекції → Вимоги до ключів](#06-collections/sec-3-h1) · [Колекції → Представлення лише для читання й незмінні колекції](#06-collections/sec-6)
 `
     },
     {
@@ -186,6 +210,8 @@ get(i) in a loop        1 ms      9000 ms            -
 | \`transferStops()\` | зупинки, через які проходять ≥ 2 ліній | \`groupingBy\` + \`filter\` по entry |
 | \`lineLengths()\` | \`Map<String, Integer>\` у порядку спадання довжини | \`toMap(..., ..., merge, LinkedHashMap::new)\` |
 
+📖 **Матеріал:** [Stream API → Групування](#06-streams/sec-3-h4) · [Stream API → Сортування](#06-streams/sec-3-h3)
+
 ### 3.2. Проєкції і множини
 
 | Метод | Що повертає | Ключові операції |
@@ -194,6 +220,8 @@ get(i) in a loop        1 ms      9000 ms            -
 | \`districtsOfType(LineType t)\` | \`Set<String>\` районів, через які ходить тип транспорту | \`filter\`, \`flatMap\`, \`map\`, \`toSet\` |
 | \`commonStops(String a, String b)\` | спільні зупинки двох ліній | «перетин» |
 | \`onlyBus()\` | зупинки, де немає трамваю | «різниця» множин |
+
+📖 **Матеріал:** [Stream API → Проєкція](#06-streams/sec-3-h1) · [Stream API → З'єднання](#06-streams/sec-3-h2) · [Stream API → Операції над множинами](#06-streams/sec-3-h5)
 
 ### 3.3. Агрегація і генерація
 
@@ -205,6 +233,8 @@ get(i) in a loop        1 ms      9000 ms            -
 | \`totalMinutes(String line)\` | сумарний час проїзду лінією | \`reduce\` / \`mapToInt().sum()\` |
 | \`timeline(LocalTime from, LocalTime to, Duration step)\` | \`List<LocalTime>\` | \`Stream.iterate(seed, hasNext, next)\` |
 
+📖 **Матеріал:** [Stream API → Агрегація](#06-streams/sec-3-h8) · [Stream API → Генерування](#06-streams/sec-3-h9)
+
 ### CollectionsTest: потоки
 
 | Тест | Що перевірити |
@@ -214,6 +244,8 @@ get(i) in a loop        1 ms      9000 ms            -
 | \`streamIsSingleUse()\` | повторна термінальна операція → \`IllegalStateException\` |
 
 Закомітьте, позначте тегом \`lab18\` і запуште.
+
+📖 **Матеріал:** [Stream API → Ліниве виконання](#06-streams/sec-2) · [Stream API → Добрі практики](#06-streams/sec-4)
 `
     }
   ]

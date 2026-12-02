@@ -66,6 +66,8 @@ synchronized (this) {
 
 Перший варіант запускайте без \`-Xint\`: зависання з'являється, коли JIT виносить читання \`stop\` з циклу.
 
+📖 **Матеріал:** [Синхронізація → Модель пам'яті Java](#12-introduction/sec-2) · [Синхронізація → volatile](#12-introduction/sec-3)
+
 ### 1.2. Counters
 
 8 потоків × 10 млн інкрементів спільного лічильника. Програма друкує таблицю (медіана 5 запусків):
@@ -82,6 +84,8 @@ VarHandle.getAndAdd     ...
 
 Додайте рядок \`LongAdder + sum() after each increment\`, де після кожного інкременту читається \`sum()\`, — він має бути помітно повільнішим.
 
+📖 **Матеріал:** [Синхронізація → Атомарні класи](#12-introduction/sec-5-h0) · [Синхронізація → LongAdder](#12-introduction/sec-5-h2)
+
 ### 1.3. TicketIds — CAS
 
 Генератор номерів квитків \`LO-0001\`, \`LO-0002\`, ... з **обнуленням щодоби**:
@@ -92,11 +96,15 @@ VarHandle.getAndAdd     ...
 
 Тест: 8 потоків × 10 000 номерів → усі унікальні; після зміни дня нумерація знову з \`0001\`.
 
+📖 **Матеріал:** [Синхронізація → Compare-and-set](#12-introduction/sec-5-h1)
+
 ### 1.4. LockFreeStack
 
 Стек Трайбера \`LockFreeStack<T>\` на \`AtomicReference<Node<T>>\`: \`push\`, \`pop\` (повертає \`Optional<T>\`), без жодного замка.
 
 Тест: 4 потоки по 1 млн \`push\`, потім 4 потоки \`pop\` — жоден елемент не загублений і не продубльований.
+
+📖 **Матеріал:** [Синхронізація → Compare-and-set](#12-introduction/sec-5-h1) · [Синхронізація → VarHandle](#12-introduction/sec-5-h3)
 `
     },
     {
@@ -113,11 +121,15 @@ VarHandle.getAndAdd     ...
 
 Інваріант (тест для обох виправлень): загальна кількість пасажирів на всіх гейтах після 1 млн переведень не змінилась.
 
+📖 **Матеріал:** [Ексклюзивне блокування → Взаємні блокування](#12-exclusive-locking/sec-3)
+
 ### 2.2. Приватний замок і реентерабельність
 
 * \`Gate\` синхронізується на приватному \`final Object lock\`, а не на \`this\`.
 * \`synchronized\`-метод викликає інший \`synchronized\`-метод того ж об'єкта — без зависання.
 * Для \`ReentrantLock\` надрукуйте \`getHoldCount()\` на кожному рівні вкладеності.
+
+📖 **Матеріал:** [Ексклюзивне блокування → Вибір об'єкта-замка](#12-exclusive-locking/sec-1-h0) · [Ексклюзивне блокування → Реентерабельність](#12-exclusive-locking/sec-1-h1)
 
 ### 2.3. LockBench
 
@@ -131,6 +143,8 @@ VarHandle.getAndAdd     ...
 
 \`SpinLock\` — на \`AtomicBoolean\` з \`Thread.onSpinWait()\`.
 
+📖 **Матеріал:** [Ексклюзивне блокування → ReentrantLock](#12-exclusive-locking/sec-2) · [Ексклюзивне блокування → Активне очікування](#12-exclusive-locking/sec-4)
+
 ### 2.4. DispatcherLock — блокування між процесами
 
 Диспетчерська працює лише в **одному** екземплярі:
@@ -138,6 +152,8 @@ VarHandle.getAndAdd     ...
 * при старті — \`FileChannel.tryLock()\` на \`airport.lock\`;
 * другий запуск друкує \`another dispatcher is running\` і завершується з кодом 1;
 * замок звільняється при завершенні (try-with-resources).
+
+📖 **Матеріал:** [Ексклюзивне блокування → Блокування між процесами](#12-exclusive-locking/sec-5)
 `
     },
     {
@@ -159,6 +175,8 @@ VarHandle.getAndAdd     ...
 | \`releaseOnException()\` | літак, посадка якого кидає виняток, усе одно звільняє смугу: після всіх посадок \`availablePermits() == 3\` |
 | \`releaseFromAnotherThread()\` | \`release()\` з потоку, який не викликав \`acquire\`, дозволений (на відміну від \`unlock\` чужого \`ReentrantLock\` → \`IllegalMonitorStateException\`) |
 
+📖 **Матеріал:** [Неексклюзивне блокування → Semaphore](#12-shared-locking/sec-1)
+
 ### 3.2. DepartureBoard — читачі й записувачі
 
 Табло \`Map<String, Flight>\`: 16 потоків-читачів і 1 записувач (диспетчер змінює статуси).
@@ -172,6 +190,8 @@ VarHandle.getAndAdd     ...
 \`BoardBench\` (\`main\`) друкує пропускну здатність читачів і записувача для кожної реалізації.
 
 Тест \`noUpgrade()\`: у \`ReentrantReadWriteLock\` спроба взяти write-замок, тримаючи read-замок, не вдається (\`tryLock(100, MILLISECONDS) == false\`); а пониження write → read (взяти read, потім відпустити write) працює.
+
+📖 **Матеріал:** [Неексклюзивне блокування → ReentrantReadWriteLock](#12-shared-locking/sec-2) · [Неексклюзивне блокування → StampedLock](#12-shared-locking/sec-3)
 `
     },
     {
@@ -188,6 +208,8 @@ VarHandle.getAndAdd     ...
 | 3 | \`ArrayBlockingQueue\` |
 
 Тест для кожної версії: 10 000 валіз — кожна забрана рівно один раз, у буфері ніколи не більше 10.
+
+📖 **Матеріал:** [Сигналізація → Обмежена черга: виробник і споживач](#12-signaling/sec-2) · [Сигналізація → wait і notify](#12-signaling/sec-1)
 
 ### 4.2. Координація підготовки рейсу
 
@@ -206,6 +228,8 @@ VarHandle.getAndAdd     ...
 | \`brokenBarrier()\` | переривання одного учасника → решта отримує \`BrokenBarrierException\` |
 | \`unparkBeforePark()\` | \`unpark(t)\` до \`park()\` — потік не блокується |
 | \`phaserDeregister()\` | пасажир, що зійшов, не затримує перехід до \`TAXI\` |
+
+📖 **Матеріал:** [Сигналізація → CountDownLatch](#12-signaling/sec-3) · [Сигналізація → CyclicBarrier](#12-signaling/sec-4) · [Сигналізація → Phaser](#12-signaling/sec-5)
 
 ### 4.3. Потокобезпечні колекції
 
@@ -230,6 +254,8 @@ VarHandle.getAndAdd     ...
 \`ListenersBench\` (\`main\`): 1 млн додавань у \`CopyOnWriteArrayList\` і \`Collections.synchronizedList\` — друк часу обох.
 
 Закомітьте, позначте тегом \`lab24\` і запуште.
+
+📖 **Матеріал:** [Потокобезпечні колекції → ConcurrentHashMap](#12-concurrent-collections/sec-2) · [Потокобезпечні колекції → Інші колекції](#12-concurrent-collections/sec-3) · [Потокобезпечні колекції → BlockingQueue](#12-concurrent-collections/sec-4)
 `
     }
   ]

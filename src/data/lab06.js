@@ -145,6 +145,8 @@ public final class LogParser {
 
 > [!TIP]
 > Чому \`Optional\`, а не \`null\`? Сигнатура одразу говорить викликачу: «результату може не бути». Крім того, \`parse\` зручно використовувати в потоках: \`lines.map(LogParser::parse).flatMap(Optional::stream)\`.
+
+📖 **Матеріал:** [Перелічення (enum) → Перелічення](#04-enums/sec-0) · [Records (Java 16)](#05-records/sec-0) · [null і Optional → Створення](#05-null-optional/sec-2-h0)
 `
     },
     {
@@ -172,6 +174,8 @@ public final class LogAnalyzer {
 
 > [!WARNING]
 > \`EnumMap\` не можна створити з порожньої звичайної мапи конструктором \`new EnumMap<>(map)\`: він кидає \`IllegalArgumentException\`. Використовуйте \`new EnumMap<>(Level.class)\` + \`putAll\`.
+
+📖 **Матеріал:** [Потоки введення-виведення → Адаптери: текст](#07-io-streams/sec-4) · [Потоки введення-виведення → Буферизація](#07-io-streams/sec-3-h0) · [Перелічення (enum) → EnumMap](#04-enums/sec-6)
 `
     },
     {
@@ -189,6 +193,8 @@ public final class DirectoryAnalyzer {
 
 > [!TIP]
 > \`merge\` для мап — одним рядком на ключ: \`result.merge(level, count, Long::sum)\`. Отже, \`analyzeAll\` — це просто \`reduce(LogStats.empty(), LogStats::merge)\` по всіх файлах.
+
+📖 **Матеріал:** [Файлова система → Рекурсивний обхід і пошук](#07-filesystem/sec-3-h1) · [Потоки введення-виведення → Стиснення](#07-io-streams/sec-3-h1) · [Винятки → Перехоплення винятків](#05-exceptions/sec-2)
 `
     },
     {
@@ -213,6 +219,8 @@ if (!target.startsWith(targetDir.normalize()))
 
 > [!CAUTION]
 > **Zip Slip** — реальна вразливість, через яку свого часу постраждали тисячі проєктів. Запис \`../../.bashrc\` в архіві, отриманому з інтернету, перезаписав би файл користувача.
+
+📖 **Матеріал:** [Архіви → Створення архіву з каталогу](#07-archives/sec-1-h0) · [Архіви → Розпакування і захист від Zip Slip](#07-archives/sec-1-h1) · [Потоки введення-виведення → Кодування](#07-io-streams/sec-4-h0)
 `
     },
     {
@@ -243,11 +251,15 @@ public class LogWatcher {
 > [!NOTE]
 > Позицію рахуйте в **байтах**, а не в символах: кирилиця в UTF-8 займає 2 байти на літеру. Тому використовуйте \`FileChannel\` чи \`RandomAccessFile\`, а не \`BufferedReader.skip\`.
 
+📖 **Матеріал:** [Події](#05-events/sec-0) · [Потоки введення-виведення → Довільний доступ](#07-io-streams/sec-1-h3)
+
 ### Додатково: справжній WatchService
 
 Додайте метод \`watchForever()\`, який замість циклу з \`Thread.sleep\` чекає на події \`ENTRY_CREATE\`/\`ENTRY_MODIFY\` з \`WatchService\` і після кожної викликає \`poll()\`.
 
 Закомітьте, позначте тегом \`lab06\` і запуште.
+
+📖 **Матеріал:** [Файлова система → Події файлової системи](#07-filesystem/sec-5)
 `
     }
   ]

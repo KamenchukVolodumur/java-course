@@ -133,6 +133,8 @@ public final class Counters {
 
 > [!TIP]
 > Якщо \`unsafeCount\` випадково дає рівно 800 000, збільште \`perThread\` або кількість потоків. Гонка не гарантує помилки — вона лише робить її можливою. Тому баги конкурентності такі підступні.
+
+📖 **Матеріал:** [Синхронізація → Проблема](#12-introduction/sec-1) · [Синхронізація → Атомарні класи](#12-introduction/sec-5-h0) · [Потоки → Створення потоків](#09-threads/sec-1)
 `
     },
     {
@@ -159,6 +161,8 @@ public class OrderBook {
 }
 \`\`\`
 
+📖 **Матеріал:** [Records → Компактний конструктор](#05-records/sec-1-h0) · [Синхронізація → Атомарні класи](#12-introduction/sec-5-h0)
+
 ### Правила зіставлення (price-time priority)
 
 1. Ордер **BUY** з ціною P зіставляється з ордерами SELL, ціна яких **≤ P**, починаючи з найнижчої. Ордер **SELL** — з BUY, ціна яких **≥ P**, починаючи з найвищої.
@@ -170,6 +174,8 @@ public class OrderBook {
 
 > [!IMPORTANT]
 > Пройдіть приклад з \`Main\` на папері: dan купує 7 за ціною до 102 → 5 у ann за 101, потім 2 у bob за 102; у bob лишається 3. Далі eve продає 4 за ціною від 99 → 3 у cid за 100, і залишок 1 стає в стакан як ask 99.
+
+📖 **Матеріал:** [Колекції → TreeMap і LinkedHashMap](#06-collections/sec-3-h3) · [Колекції → Інші колекції: черги, стеки, купи](#06-collections/sec-5)
 `
     },
     {
@@ -193,6 +199,8 @@ public boolean checkInvariants();
 
 > [!WARNING]
 > \`checkInvariants\` має бачити **узгоджений** стан: усі три лічильники й мапи треба читати під **одним** read-lock, а не викликати три окремі синхронізовані методи. Інакше між викликами може проскочити \`submit\` з іншого потоку.
+
+📖 **Матеріал:** [Неексклюзивне блокування → ReentrantReadWriteLock](#12-shared-locking/sec-2) · [Ексклюзивне блокування → Критична секція](#12-exclusive-locking/sec-0)
 `
     },
     {
@@ -213,6 +221,8 @@ public final class Simulation {
 
 > [!TIP]
 > Перевірте себе: тимчасово приберіть замки з \`OrderBook\` і запустіть симуляцію кілька разів. Як швидко \`checkInvariants\` поверне \`false\` (або вилетить \`NullPointerException\`/\`ConcurrentModificationException\` з \`TreeMap\`)?
+
+📖 **Матеріал:** [Сигналізація → CountDownLatch](#12-signaling/sec-3) · [Виконавці й Future → Види виконавців](#09-executors-futures/sec-1) · [Виконавці й Future → Завершення роботи пулу](#09-executors-futures/sec-6)
 `
     },
     {
@@ -234,6 +244,8 @@ public class RiskService {
 > Віртуальні потоки (\`newVirtualThreadPerTaskExecutor\`, Java 21) ідеальні для таких задач: 100 одночасних «мережевих викликів» не займають 100 потоків ОС. На Java 17 використайте \`Executors.newCachedThreadPool()\`.
 
 Закомітьте, позначте тегом \`lab08\` і запуште.
+
+📖 **Матеріал:** [Асинхронне програмування → CompletableFuture](#09-async-programming/sec-1) · [Асинхронне програмування → Композиція етапів](#09-async-programming/sec-2) · [Асинхронне програмування → allOf](#09-async-programming/sec-4-h0)
 `
     }
   ]

@@ -79,6 +79,8 @@ try (var log = new HistoryLog(path); var calc = new Calculator()) {   // closed 
 
 All fields are non-null (`Objects.requireNonNull`). A static factory `Expr.parse(String)` delegates to the stage 2 parser.
 
+📖 **Reading:** [Records → The Compact Constructor](#05-records/sec-1-h0) · [Records → Additional Constructors](#05-records/sec-1-h1) · [Pattern Matching → Exhaustiveness and Sealed Hierarchies](#05-pattern-matching/sec-5)
+
 ### 1.2. Printer
 
 `String print(Expr e)` prints an expression with the **minimum** number of parentheses, respecting precedence and associativity:
@@ -88,6 +90,8 @@ All fields are non-null (`Objects.requireNonNull`). A static factory `Expr.parse
 | `Bin(MUL, Bin(ADD, x, 3), 2)` | `(x + 3) * 2` |
 | `Bin(SUB, a, Bin(SUB, b, c))` | `a - (b - c)` |
 | `Bin(ADD, a, Bin(ADD, b, c))` | `a + b + c` |
+
+📖 **Reading:** [Pattern Matching → Record Patterns](#05-pattern-matching/sec-4) · [Enumerations (enum) → Fields, Constructors and Methods](#04-enums/sec-2)
 
 ### 1.3. Simplifier
 
@@ -111,12 +115,16 @@ switch (new Pair(l, r)) {
 }
 ```
 
+📖 **Reading:** [Pattern Matching → Record Patterns](#05-pattern-matching/sec-4) · [Pattern Matching → when Guards](#05-pattern-matching/sec-3) · [Records → Local Records Instead of Anonymous Types](#05-records/sec-4)
+
 ### 1.4. A New Abs Node
 
 1. Add `record Abs(Expr inner)` to the `permits` clause of `Expr`.
 2. Compile: the compiler itself points at every `switch` that is no longer exhaustive.
 3. Complete `eval`, `Printer` (`|x - 3|`) and `Simplifier` (`|Num v|` → `Num(|v|)`, `||x||` → `|x|`).
 4. Parser: `abs(...)` is still parsed as a `Call`; `Simplifier` turns `Call("abs", e)` into `Abs(e)`.
+
+📖 **Reading:** [Pattern Matching → Exhaustiveness and Sealed Hierarchies](#05-pattern-matching/sec-5) · [Pattern Matching → Dominance of Branches](#05-pattern-matching/sec-6)
 
 ## Stage 2: Parsing, Exceptions and Optional
 
@@ -130,6 +138,8 @@ power   := primary ('^' unary)?
 primary := number | identifier | identifier '(' expr ')' | '(' expr ')'
 ```
 
+📖 **Reading:** [Exceptions → Checked and Unchecked](#05-exceptions/sec-1) · [Exceptions → Throwing Exceptions](#05-exceptions/sec-3)
+
 ### 2.2. Exceptions
 
 | Class | Kind | Requirements |
@@ -138,6 +148,8 @@ primary := number | identifier | identifier '(' expr ')' | '(' expr ')'
 | `EvalException extends RuntimeException` | **unchecked** | constructors `(String)` and `(String, Throwable cause)` |
 
 `Functions.get(name)` throws `EvalException("unknown function: foo")` for an unknown function, wrapping the inner `NoSuchElementException` as the **cause**. In `CalcDemo` print the cause chain via `getCause()`.
+
+📖 **Reading:** [Exceptions → Custom Exception Types](#05-exceptions/sec-5) · [Exceptions → Rethrowing and Cause Chains](#05-exceptions/sec-4) · [Exceptions → Checked and Unchecked](#05-exceptions/sec-1)
 
 ### 2.3. Env and Optional
 
@@ -156,6 +168,8 @@ Forbidden:
 * `optional.isPresent() ? optional.get() : ...`.
 
 Use `orElse`, `orElseGet`, `orElseThrow`, `map`, `filter`, `ifPresentOrElse`, `or` instead.
+
+📖 **Reading:** [null and Optional → Working without Unwrapping](#05-null-optional/sec-2-h2) · [null and Optional → Anti-Patterns](#05-null-optional/sec-2-h3) · [null and Optional → Replacements for null Operators](#05-null-optional/sec-3)
 
 ### Check
 
@@ -179,6 +193,8 @@ Your own interface for a `clamp(x, lo, hi)` function:
 interface DoubleTriOperator { double apply(double a, double b, double c); }
 ```
 
+📖 **Reading:** [Functional Interfaces and Lambdas → Method References](#05-functional-interfaces/sec-3-h1) · [Functional Interfaces and Lambdas → Function Composition](#05-functional-interfaces/sec-2) · [Functional Interfaces and Lambdas → Functional Interfaces](#05-functional-interfaces/sec-0)
+
 ### 3.2. Standard Functional Interfaces
 
 Use each at least once in `CalcDemo`:
@@ -189,6 +205,8 @@ Use each at least once in `CalcDemo`:
 | `Predicate<Expr>` | `isConstant` |
 | `Function<Expr, String>` | `printer` |
 | `BiFunction<Expr, Env, Double>` | `evaluator` |
+
+📖 **Reading:** [Functional Interfaces and Lambdas → The Standard java.util.function Interfaces](#05-functional-interfaces/sec-1)
 
 ### 3.3. Events
 
@@ -208,9 +226,13 @@ interface EvaluationListener {
 * listeners live in a `CopyOnWriteArrayList`;
 * an exception from one listener does **not** stop delivery to the others.
 
+📖 **Reading:** [Events](#05-events/sec-0) · [Events → Thread Safety and Dispatch Behavior](#05-events/sec-2) · [Events → Memory Leaks](#05-events/sec-3)
+
 ### 3.4. The precision Property
 
 The number of decimal places, with `PropertyChangeSupport`: `addPropertyChangeListener`, a `"precision"` event with the old and new value.
+
+📖 **Reading:** [Events → PropertyChangeSupport](#05-events/sec-4)
 
 ### Tests
 
@@ -230,6 +252,8 @@ The number of decimal places, with `PropertyChangeSupport`: `addPropertyChangeLi
 
 **A Cleaner as a safety net.** If a `HistoryLog` becomes unreachable without `close()`, the cleaning action prints `HistoryLog was not closed!` to stderr. The action must not reference the `HistoryLog` itself — move the state into a static nested class.
 
+📖 **Reading:** [Resource Management → Implementing AutoCloseable](#05-resource-management/sec-2) · [Resource Management → Cleaner: a Safety Net for a Forgotten close](#05-resource-management/sec-3)
+
 ### 4.2. Suppressed Exceptions
 
 1. Write a test resource where both the `try` body and `close()` throw.
@@ -237,6 +261,8 @@ The number of decimal places, with `PropertyChangeSupport`: `addPropertyChangeLi
 3. A `runManually(...)` method: the same **without** try-with-resources, using `try/catch/finally` and `addSuppressed`. A `manualEquivalent()` test checks that the result is the same.
 
 In `CalcDemo` print the total running time in a `finally` block.
+
+📖 **Reading:** [Resource Management → How the Compiler Expands try-with-resources](#05-resource-management/sec-1-h0) · [Exceptions → Useful Throwable Methods](#05-exceptions/sec-7)
 
 ### 4.3. ResultFormatter
 
@@ -254,6 +280,8 @@ In `CalcDemo` print the total running time in a `finally` block.
 
 A `ukrainianGroupingSeparator()` test: the uk-UA grouping separator is **not** a regular space (code 32). Check `DecimalFormatSymbols.getInstance(Locale.forLanguageTag("uk-UA")).getGroupingSeparator()`.
 
+📖 **Reading:** [Formatting Numbers: NumberFormat](#05-formatting/sec-2) · [Formatting → Custom Patterns: DecimalFormat](#05-formatting/sec-2-h0) · [Formatting → Modified Locale Symbols](#05-formatting/sec-2-h1)
+
 ### 4.4. Formattable
 
 `Num implements Formattable`:
@@ -264,10 +292,14 @@ A `ukrainianGroupingSeparator()` test: the uk-UA grouping separator is **not** a
 | `String.format("%#s", num)` (the ALTERNATE flag) | `Num[3.5]` |
 | `String.format("[%-8s]", num)` | `[3.5     ]` |
 
+📖 **Reading:** [Formatting → Custom Types: the Formattable Interface](#05-formatting/sec-3)
+
 ### 4.5. Date and Time
 
 * `ofLocalizedDateTime(FormatStyle.MEDIUM)` for uk-UA and en-US;
 * a custom pattern `"EEEE, d MMMM yyyy"` with a locale.
+
+📖 **Reading:** [Formatting → Standard Formats](#05-formatting/sec-4-h0) · [Formatting → Custom Patterns](#05-formatting/sec-4-h1)
 
 ### 4.6. Javadoc
 
@@ -278,3 +310,5 @@ A `ukrainianGroupingSeparator()` test: the uk-UA grouping separator is **not** a
 * Bonus (JDK 23+): rewrite one class's documentation with `///` Markdown comments.
 
 Commit (without the generated `docs/`), tag it `lab17` and push.
+
+📖 **Reading:** [Javadoc → Block Tags](#05-javadoc/sec-1) · [Javadoc → Inline Tags](#05-javadoc/sec-2) · [Javadoc → Package and Module Documentation](#05-javadoc/sec-7) · [Javadoc → Generating Documentation](#05-javadoc/sec-8)

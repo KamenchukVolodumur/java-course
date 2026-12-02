@@ -69,6 +69,8 @@ The parent process:
 3. redirects the child's stderr into a file (`redirectError`);
 4. after the last request closes the child's stdin and waits with `waitFor()`.
 
+📖 **Reading:** [Processes and Pipes → Parent and Child in One Program](#10-processes-pipes/sec-2) · [Processes and Pipes → Standard Streams as Pipes](#10-processes-pipes/sec-1-h0)
+
 ### 1.2. A Deadlock and Its Fix
 
 1. Add a `kvd --worker --noisy` mode: before each answer the child writes 1 MB to stderr.
@@ -77,6 +79,8 @@ The parent process:
    * a separate thread draining stderr;
    * `redirectError(Redirect.DISCARD)` or into a file.
 
+📖 **Reading:** [Processes and Pipes → End of Data and Deadlocks](#10-processes-pipes/sec-1-h1)
+
 ### 1.3. Pipelines and ProcessHandle
 
 * `ProcessBuilder.startPipeline(...)` of three processes: (Linux/macOS) `cat access.log | grep GET | wc -l`; (Windows) three copies of your program in the `--emit`, `--filter`, `--count` modes. Print the exit code of the last one.
@@ -84,6 +88,8 @@ The parent process:
 * `onExit().thenAccept(...)` reports when a child exits.
 
 Bonus: a named pipe (`mkfifo` on Linux or `\\.\pipe\kv` on Windows via `RandomAccessFile`).
+
+📖 **Reading:** [Processes and Pipes → Process Pipelines](#10-processes-pipes/sec-2-h0) · [Processes and Pipes → ProcessHandle](#10-processes-pipes/sec-2-h1)
 
 ## Stage 2: Networking
 
@@ -95,6 +101,8 @@ Bonus: a named pipe (`mkfifo` on Linux or `\\.\pipe\kv` on Windows via `RandomAc
 | DNS timing | the time of the first and of a repeated resolution of the same name (`System.nanoTime()`) |
 | special addresses | `getLoopbackAddress()`, `getLocalHost()`, `0.0.0.0` |
 | interfaces | `NetworkInterface.networkInterfaces()`: name, `isUp`, `isLoopback`, `supportsMulticast`, MTU, addresses |
+
+📖 **Reading:** [Network → Addresses and Ports](#10-network/sec-1) · [Network → DNS](#10-network/sec-2) · [Network Interfaces](#10-network/sec-4)
 
 ### URI
 
@@ -109,6 +117,8 @@ Also:
 * `resolve` and `relativize` on two URIs;
 * encode parameter values with `URLEncoder.encode(v, UTF_8)`;
 * get URLs only via `URI.toURL()`, without the deprecated `new URL(String)`.
+
+📖 **Reading:** [Network → URI](#10-network/sec-3)
 
 ## Stage 3: TCP
 
@@ -128,12 +138,16 @@ A frame: an `int` length + a `byte` type + the payload.
 
 `FrameCodec` reads a frame from a `DataInputStream` (`readInt` + `readFully`) and from a `ByteBuffer` (for NIO). A frame over 1 MB → `ProtocolException` and the connection is closed.
 
+📖 **Reading:** [TCP → Message Boundaries](#10-tcp/sec-1)
+
 ### 3.2. BlockingServer
 
 * A `ServerSocket` with `backlog = 50`, `setReuseAddress(true)`; a virtual thread per client.
 * `Store` — a `ConcurrentHashMap<String, byte[]>`.
 * Client socket options: `setTcpNoDelay(true)`, `setSoTimeout(30_000)` (idle clients are disconnected), `setKeepAlive(true)`.
 * Ctrl+C: a shutdown hook closes the `ServerSocket`, which unblocks `accept()`.
+
+📖 **Reading:** [TCP → The Server](#10-tcp/sec-2) · [TCP → Socket Options](#10-tcp/sec-4)
 
 ### 3.3. NioServer
 
@@ -143,6 +157,8 @@ Every key carries the connection state:
 
 * a read buffer that accumulates incomplete frames;
 * a queue of buffers to write.
+
+📖 **Reading:** [TCP → Non-Blocking I/O](#10-tcp/sec-5)
 
 ### 3.4. KvClient
 
@@ -154,6 +170,8 @@ Every key carries the connection state:
 | `List<String> keys(String prefix)` | |
 
 Synchronous, over one socket. A dropped connection → one automatic reconnect attempt.
+
+📖 **Reading:** [TCP → The Client](#10-tcp/sec-3)
 
 ### Tests and Measurements
 
@@ -176,6 +194,8 @@ Synchronous, over one socket. A dropped connection → one automatic reconnect a
 
 A `truncatedDatagram()` test: a 1000-byte datagram into a `DatagramPacket` with a 100-byte buffer — `getLength()` is `100`, the rest is lost.
 
+📖 **Reading:** [UDP → DatagramSocket](#10-udp/sec-3) · [UDP → Broadcast and Multicast](#10-udp/sec-6) · [UDP → Pitfalls](#10-udp/sec-8)
+
 ### 4.2. MappedLog — a Memory-Mapped Log
 
 * Every `PUT`/`DEL` operation is appended to `data/kv.log` in the `[int len][byte op][key][value]` format.
@@ -185,6 +205,8 @@ A `truncatedDatagram()` test: a 1000-byte datagram into a `DatagramPacket` with 
 * A `MemorySegment` variant: `channel.map(READ_WRITE, 0, size, arena)` in an `Arena.ofShared()`, writing via `segment.set(ValueLayout.JAVA_INT_UNALIGNED, offset, v)`.
 
 A `replay()` test: write 1000 operations, close, reopen — the state is the same.
+
+📖 **Reading:** [Memory-Mapped Files → MappedByteBuffer](#10-memory-mapped-files/sec-1) · [Memory-Mapped Files → MemorySegment](#10-memory-mapped-files/sec-2)
 
 ### 4.3. SharedCounter — Shared Memory
 
@@ -202,15 +224,21 @@ naive:  131072 (expected 200000)
 atomic: 200000 (expected 200000)
 ```
 
+📖 **Reading:** [Memory-Mapped Files → Shared Memory](#10-memory-mapped-files/sec-3) · [Synchronization → VarHandle](#12-introduction/sec-5-h3)
+
 ### 4.4. JSON with Jackson
 
 * `sealed interface Value permits Text, Num, ListValue` with `@JsonTypeInfo(use = NAME, property = "type")` and `@JsonSubTypes`: `{"type":"text","value":"Ann"}` ↔ `new Text("Ann")`.
 * `Snapshots.save/load` — a store snapshot in `snapshot.json`: `INDENT_OUTPUT`, dates as ISO strings (`JavaTimeModule`, `WRITE_DATES_AS_TIMESTAMPS` disabled). Write a large snapshot **as a stream** with a `JsonGenerator`.
 * `Config` from `kvd.json`: an unknown field → an error (`FAIL_ON_UNKNOWN_PROPERTIES = true`), a missing required one → `@JsonProperty(required = true)`.
 
+📖 **Reading:** [Serialization → Jackson](#10-serialization/sec-1) · [Serialization → Polymorphism](#10-serialization/sec-1-h4)
+
 ### 4.5. JSON with Gson
 
 The same for `Value` — with a `RuntimeTypeAdapterFactory` or your own `TypeAdapter`. A test: both libraries produce the same JSON for the same value.
+
+📖 **Reading:** [Serialization → Gson](#10-serialization/sec-2)
 
 ### 4.6. Built-in Java Serialization
 
@@ -219,3 +247,5 @@ The same for `Value` — with a `RuntimeTypeAdapterFactory` or your own `TypeAda
 * A `filterRejectsForeignClass()` test: a stream with a serialized `java.util.Date` → `InvalidClassException`.
 
 Commit, tag it `lab22` and push.
+
+📖 **Reading:** [Serialization → Built-in Java Serialization](#10-serialization/sec-3)

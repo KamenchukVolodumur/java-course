@@ -4,7 +4,7 @@ import { tokenize } from './highlight'
 // Supported markdown subset:
 // ```lang code```, ### / #### headings, * / - bullets (with indented sub-items), 1. numbered lists,
 // | tables |, > [!NOTE|TIP|IMPORTANT|WARNING|CAUTION] hints, > quotes, ---,
-// inline **bold**, *italic*, `code`, [links](https://...)
+// inline **bold**, *italic*, `code`, [links](https://...), [site links](#PageId/sec-N-hM)
 
 export function parseInline(text) {
   let html = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -16,6 +16,8 @@ export function parseInline(text) {
   html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
   html = html.replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s.,:;)!?]|$)/g, '$1<em>$2</em>')
   html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+  // [text](#PageId/sec-N) — a link to a page (and section) of this site, opened in the same tab
+  html = html.replace(/\[([^\]]+)\]\((#[\w\-/]+)\)/g, '<a href="$2" class="site-link">$1</a>')
   html = html.replace(/@@CODE(\d+)@@/g, (_, i) => `<code>${code[Number(i)]}</code>`)
   return <span dangerouslySetInnerHTML={{ __html: html }} />
 }

@@ -88,9 +88,13 @@ try (var exec = Executors.newVirtualThreadPerTaskExecutor()) {
 
 \`UncaughtExceptionHandler\` друкує \`provider X failed: ...\` — збій одного постачальника не впливає на інших.
 
+📖 **Матеріал:** [Потоки → Створення потоків](#09-threads/sec-1) · [Потоки → Очікування і призупинення](#09-threads/sec-2) · [Потоки → Винятки в потоках](#09-threads/sec-5)
+
 ### 1.2. Spinner — daemon-потік
 
 Поки йде пошук, daemon-потік щосекунди друкує \`.\` і не заважає JVM завершитися.
+
+📖 **Матеріал:** [Потоки → Звичайні та daemon-потоки](#09-threads/sec-3) · [Потоки → Переривання](#09-threads/sec-6)
 
 ### 1.3. Демонстрації у FlightsDemo
 
@@ -112,6 +116,8 @@ runs: 100, wrong count: 37, exceptions: 4 (ArrayIndexOutOfBoundsException)
 \`\`\`
 
 Потім той самий експеримент із синхронізованим списком — \`wrong count: 0\`.
+
+📖 **Матеріал:** [Потоки → Стани потоку](#09-threads/sec-2-h0) · [Потоки → Потокобезпечність і синхронізація](#09-threads/sec-4)
 `
     },
     {
@@ -125,6 +131,8 @@ runs: 100, wrong count: 37, exceptions: 4 (ArrayIndexOutOfBoundsException)
 | \`searchFastest(Query q)\` | \`invokeAny\`: результат першого постачальника, який відповів **успішно**; решта задач скасовується |
 | \`shutdownGracefully(ExecutorService, Duration)\` | \`shutdown\` → \`awaitTermination\` → \`shutdownNow\` → ще одне \`awaitTermination\`; прапорець переривання відновлюється |
 
+📖 **Матеріал:** [Виконавці й Future → Задачі й виконавці](#09-executors-futures/sec-0) · [Виконавці й Future → Отримання результату](#09-executors-futures/sec-2) · [Виконавці й Future → Кілька задач: invokeAll і invokeAny](#09-executors-futures/sec-4)
+
 ### 2.2. Скасування
 
 Тест \`cancelInterrupts()\`:
@@ -134,6 +142,8 @@ runs: 100, wrong count: 37, exceptions: 4 (ArrayIndexOutOfBoundsException)
 3. перевірте, що потік задачі отримав переривання (постачальник виставляє прапорець \`AtomicBoolean interrupted\`).
 
 Тест \`cancelWithoutInterrupt()\`: те саме з \`cancel(false)\` — задача доходить до кінця, але \`future.isCancelled()\` — \`true\`.
+
+📖 **Матеріал:** [Виконавці й Future → Скасування](#09-executors-futures/sec-5) · [Потоки → Переривання](#09-threads/sec-6)
 
 ### 2.3. PriceWatch — задачі за розкладом
 
@@ -148,9 +158,13 @@ runs: 100, wrong count: 37, exceptions: 4 (ArrayIndexOutOfBoundsException)
 
 Тест \`periodicTaskStopsAfterException()\`: задача, що кидає виняток на третьому запуску, більше не запускається, а \`future.get()\` кидає \`ExecutionException\`.
 
+📖 **Матеріал:** [Виконавці й Future → Задачі за розкладом](#09-executors-futures/sec-8)
+
 ### 2.4. Довга задача
 
 Фонова переіндексація на 10 с не займає потік пулу — запустіть її в окремому іменованому потоці \`reindex\`.
+
+📖 **Матеріал:** [Виконавці й Future → Довгі задачі](#09-executors-futures/sec-7) · [Виконавці й Future → Завершення роботи пулу](#09-executors-futures/sec-6)
 `
     },
     {
@@ -165,6 +179,8 @@ runs: 100, wrong count: 37, exceptions: 4 (ArrayIndexOutOfBoundsException)
 * збій — \`exceptionally\` з логом;
 * усі разом — \`allOf(...).thenApply(...)\` → об'єднаний список, відсортований за ціною.
 
+📖 **Матеріал:** [Асинхронне програмування → CompletableFuture](#09-async-programming/sec-1) · [Асинхронне програмування → Паралельне виконання](#09-async-programming/sec-3) · [Асинхронне програмування → Очікування кількох задач](#09-async-programming/sec-4)
+
 ### 3.2. Композиція
 
 | Задача | Оператор |
@@ -175,15 +191,21 @@ runs: 100, wrong count: 37, exceptions: 4 (ArrayIndexOutOfBoundsException)
 | «перша відповідь» | \`anyOf\` |
 | тайм-аут усього пошуку | \`orTimeout(2, SECONDS)\` |
 
+📖 **Матеріал:** [Асинхронне програмування → Композиція етапів](#09-async-programming/sec-2) · [Асинхронне програмування → Винятки](#09-async-programming/sec-5)
+
 ### 3.3. Скасування
 
 \`cancel(true)\` на загальному \`CompletableFuture\` **не** перериває запущені задачі. Додайте метод \`cancelAll()\`, який зберігає \`Future\` пулу \`io\` і скасовує саме їх.
+
+📖 **Матеріал:** [Асинхронне програмування → Скасування](#09-async-programming/sec-7) · [Асинхронне програмування → Тайм-аути](#09-async-programming/sec-6)
 
 ### 3.4. Контекст виконання
 
 * \`UiThread\` — однопотоковий виконавець з потоком \`ui\`. Друк результатів — **лише** в ньому: \`thenAcceptAsync(..., ui)\`.
 * \`EventLoop\` — власний цикл подій: \`BlockingQueue<Runnable>\`, \`post(Runnable)\`, цикл \`take()\` → \`run()\`, зупинка «отруйною пігулкою».
 * Перепишіть \`UiThread\` на \`EventLoop\` як \`Executor\` (\`loop::post\`).
+
+📖 **Матеріал:** [Контекст виконання → Продовження на заданому виконавці](#09-execution-context/sec-4) · [Контекст виконання → Однопотоковий виконавець](#09-execution-context/sec-2) · [Асинхронне програмування → Як виконуються продовження](#09-async-programming/sec-1-h0)
 
 ### Тести
 
@@ -212,9 +234,13 @@ newVirtualThreadPerTaskExecutor 0.4 s    25
 
 Пікову кількість потоків беріть з \`ThreadMXBean.getPeakThreadCount()\` (\`resetPeakThreadCount()\` між запусками).
 
+📖 **Матеріал:** [Віртуальні потоки → Створення](#09-virtual-threads/sec-1) · [Віртуальні потоки → Масштаб](#09-virtual-threads/sec-2)
+
 ### 4.2. Обмеження конкурентності
 
 Постачальник витримує не більше 50 одночасних запитів — обмежте \`Semaphore(50)\`, а **не** пулом віртуальних потоків. Постачальник рахує максимальну кількість одночасних запитів; LoadTest друкує \`max concurrent: 50\`.
+
+📖 **Матеріал:** [Віртуальні потоки → Обмежуйте конкурентність семафором](#09-virtual-threads/sec-4-h1)
 
 ### 4.3. Закріплення (pinning)
 
@@ -222,11 +248,15 @@ newVirtualThreadPerTaskExecutor 0.4 s    25
 2. Зафіксуйте закріплення через JFR-подію \`jdk.VirtualThreadPinned\` (або \`-Djdk.tracePinnedThreads=full\` на JDK 21–23).
 3. Замініть \`synchronized\` на \`ReentrantLock\` — подій закріплення більше немає (на JDK 24+ їх немає в обох варіантах).
 
+📖 **Матеріал:** [Віртуальні потоки → Закріплення (pinning)](#09-virtual-threads/sec-4-h2)
+
 ### 4.4. ScopedValue
 
 \`requestId\` для логів передавайте через \`ScopedValue\` (JDK 25; на 21–24 — preview з \`--enable-preview\`) замість \`ThreadLocal\`.
 
 Бонус (preview): перепишіть \`AsyncSearch\` на \`StructuredTaskScope\` — «усі або нічого» і «перший успішний».
+
+📖 **Матеріал:** [Віртуальні потоки → ThreadLocal і ScopedValue](#09-virtual-threads/sec-4-h3)
 
 ### 4.5. Паралельні обчислення
 
@@ -240,9 +270,13 @@ newVirtualThreadPerTaskExecutor 0.4 s    25
 
 Тест \`nonAssociativeReduce()\`: \`reduce(BigDecimal.ZERO, (a, b) -> a.add(b).divide(TWO))\` дає різні результати послідовно і паралельно, а асоціативна \`reduce(ZERO, BigDecimal::add)\` — однакові.
 
+📖 **Матеріал:** [Паралельні обчислення → Паралельний цикл for](#09-parallel/sec-2) · [Паралельні обчислення → Fork/Join](#09-parallel/sec-5) · [Паралельні обчислення → Коли паралельність окуповується](#09-parallel/sec-6)
+
 ### 4.6. Виробник-споживач
 
 Постачальники кладуть пропозиції в \`ArrayBlockingQueue<Offer>(100)\`, два споживачі обробляють. Завершення — «отруйна пігулка» на кожного споживача. Перевірка: кількість оброблених = кількості надісланих.
+
+📖 **Матеріал:** [Асинхронні послідовності → Виробник і споживач](#09-async-sequences/sec-1-h0)
 
 ### 4.7. Flow API
 
@@ -253,6 +287,8 @@ newVirtualThreadPerTaskExecutor 0.4 s    25
 Бонус: власний \`Flow.Publisher<LocalTime>\`, що генерує час відправлень і коректно дотримується \`request(n)\`.
 
 Закомітьте, позначте тегом \`lab21\` і запуште.
+
+📖 **Матеріал:** [Асинхронні послідовності → Flow API](#09-async-sequences/sec-2) · [Асинхронні послідовності → SubmissionPublisher](#09-async-sequences/sec-2-h0)
 `
     }
   ]

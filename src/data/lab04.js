@@ -151,6 +151,8 @@ public class RingBuffer<T> implements Iterable<T> {
 
 > [!TIP]
 > Намалюйте на папері масив з 3 комірок і пройдіть \`add("a")\` … \`add("d")\`, записуючи \`head\` і \`size\` після кожного кроку.
+
+📖 **Матеріал:** [Generics → Узагальнені класи](#04-generics/sec-2) · [Generics → Стирання типів](#04-generics/sec-8) · [Ітератори → Iterable](#06-iterators/sec-1)
 `
     },
     {
@@ -164,6 +166,8 @@ public class RingBuffer<T> implements Iterable<T> {
 
 > [!NOTE]
 > Чому \`ConcurrentModificationException\`, хоча потік один? Назва історична: виняток означає «колекцію змінили під час обходу», а не «гонка потоків». У нашому прикладі \`add("e")\` зсуває \`head\`, і ітератор інакше тихо повернув би неправильні елементи.
+
+📖 **Матеріал:** [Ітератори → Ітератор](#06-iterators/sec-0) · [Ітератори → Fail-fast ітератори](#06-iterators/sec-7) · [Рядки → Змінювані рядки: StringBuilder](#03-strings/sec-3)
 `
     },
     {
@@ -187,6 +191,8 @@ public static double sum(Iterable<? extends Number> numbers);
 
 * \`copyInto(List<Integer>, List<Object>)\` компілюється, а з сигнатурою \`copyInto(Iterable<T>, Collection<T>)\` — ні;
 * у \`max\` стоїть \`Comparable<? super T>\`: з \`Comparable<T>\` не вийде знайти максимум у \`List<java.sql.Timestamp>\`, бо \`Timestamp\` реалізує \`Comparable<Date>\`.
+
+📖 **Матеріал:** [Generics → Узагальнені методи](#04-generics/sec-3) · [Generics → Правило PECS](#04-generics/sec-7-h2) · [Generics → Рекурсивні обмеження](#04-generics/sec-5)
 `
     },
     {
@@ -211,6 +217,8 @@ public class MultiMap<K, V> {
 
 > [!WARNING]
 > Якщо \`remove\` не прибиратиме порожні списки, \`keys()\` повертатиме «мертві» ключі, а мапа поступово розростатиметься. Інваріант: **у мапі немає порожніх списків**.
+
+📖 **Матеріал:** [Колекції → Типові ідіоми з Map](#06-collections/sec-3-h0) · [Колекції → TreeMap і LinkedHashMap](#06-collections/sec-3-h3) · [Колекції → Представлення лише для читання й незмінні колекції](#06-collections/sec-6)
 `
     },
     {
@@ -225,6 +233,8 @@ public class LruCache<K, V> extends LinkedHashMap<K, V> {
 \`\`\`
 
 Використайте конструктор \`LinkedHashMap(int, float, boolean accessOrder)\` і перевизначте \`removeEldestEntry\`.
+
+📖 **Матеріал:** [Колекції → TreeMap і LinkedHashMap](#06-collections/sec-3-h3) · [Наслідування → Віртуальні методи](#04-inheritance/sec-2)
 
 ### WordIndex
 
@@ -242,6 +252,8 @@ public class WordIndex {
 * \`top\`: сортування за спаданням частоти, при рівності — за алфавітом. Сортуйте \`new ArrayList<>(counts.entrySet())\` компаратором, складеним з \`Map.Entry.comparingByValue(...)\` і \`thenComparing(Map.Entry.comparingByKey())\`.
 
 Закомітьте, позначте тегом \`lab04\` і запуште.
+
+📖 **Матеріал:** [Колекції → Типові ідіоми з Map](#06-collections/sec-3-h0) · [Колекції → TreeMap і LinkedHashMap](#06-collections/sec-3-h3)
 `
     }
   ]

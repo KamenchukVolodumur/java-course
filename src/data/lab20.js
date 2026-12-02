@@ -72,6 +72,8 @@ vh.set(instance, 8080);
 * \`@Target\` — \`FIELD\`, \`RECORD_COMPONENT\`, \`PARAMETER\` і **\`TYPE_USE\`** (щоб писати \`List<@NotBlank String> tags\`).
 * \`message\` за замовчуванням — ключ у фігурних дужках (\`"{range.out}"\`); на етапі 4 він розв'язується через \`ResourceBundle\`.
 
+📖 **Матеріал:** [Анотації → Оголошення анотації](#08-annotations/sec-1) · [Анотації → Параметри анотацій](#08-annotations/sec-2) · [Анотації → Мета-анотації](#08-annotations/sec-3)
+
 ### 1.2. Вбудовані анотації
 
 | Де | Що зробити |
@@ -80,9 +82,13 @@ vh.set(instance, 8080);
 | \`static <T> List<Violation> validateAll(T... objects)\` | \`@SafeVarargs\` |
 | \`ConstraintCheck\` | \`@FunctionalInterface\` |
 
+📖 **Матеріал:** [Анотації → Вбудовані анотації](#08-annotations/sec-5)
+
 ### 1.3. Місце виклику
 
 \`Violation\` містить поле \`origin\` — клас, метод і рядок коду, **звідки викликали** \`validate\`. Отримайте його через \`StackWalker.getInstance(RETAIN_CLASS_REFERENCE)\` і \`walk(s -> s.skip(...).findFirst())\`, пропустивши кадри самого валідатора.
+
+📖 **Матеріал:** [Анотації → Інформація про місце виклику](#08-annotations/sec-6)
 
 ### Тести
 
@@ -114,6 +120,8 @@ vh.set(instance, 8080);
 
 Щоб ім'я параметра було \`email\`, а не \`arg0\`, увімкніть у \`pom.xml\` прапорець компілятора \`-parameters\` (\`<parameters>true</parameters>\` у \`maven-compiler-plugin\`).
 
+📖 **Матеріал:** [Рефлексія → Власні анотації під час виконання](#08-reflection/sec-7) · [Рефлексія → Члени класу](#08-reflection/sec-2-h1) · [Рефлексія → Поля і приватні члени](#08-reflection/sec-3-h2)
+
 ### 2.2. ObjectDescriber
 
 \`String describe(Class<?> type)\` друкує в стилі Java-оголошення, з модифікаторами (\`Modifier.toString\`):
@@ -133,6 +141,8 @@ public class pl.mini.app.service.UserRepository extends pl.mini.app.service.Repo
 * Узагальнені типи — через \`getGenericSuperclass()\`, \`getGenericType()\`, \`getGenericReturnType()\` (\`ParameterizedType.getActualTypeArguments()\`).
 * Методи відсортовані за назвою.
 * Синтетичні й bridge-методи пропущені (\`isSynthetic\`, \`isBridge\`).
+
+📖 **Матеріал:** [Рефлексія → Інформація про клас](#08-reflection/sec-2-h0) · [Рефлексія → Generics і рефлексія](#08-reflection/sec-6)
 
 ### Тести
 
@@ -161,6 +171,8 @@ UserService service = c.get(UserService.class);
 * Аргументи розв'язуються рекурсивно; інтерфейс шукається через \`bind\`.
 * **Цикли**: \`A → B → A\` → \`IllegalStateException("dependency cycle: A -> B -> A")\` (стек у \`LinkedHashSet\`).
 
+📖 **Матеріал:** [Рефлексія → Конструктори](#08-reflection/sec-3-h1) · [Рефлексія → Члени класу](#08-reflection/sec-2-h1)
+
 ### 3.2. @Value і @PostConstruct
 
 | Анотація | Механізм | Вимоги |
@@ -168,12 +180,16 @@ UserService service = c.get(UserService.class);
 | \`@Value("db.url") private String url;\` | \`VarHandle\` | значення з \`app.properties\`; перетворення \`String\` → \`int\`/\`long\`/\`boolean\`/\`Duration\` за типом поля |
 | \`@PostConstruct\` | \`MethodHandle\` (\`lookup.unreflect(method)\`) | викликається після ін'єкції |
 
+📖 **Матеріал:** [Рефлексія → Поля і приватні члени](#08-reflection/sec-3-h2) · [Рефлексія → Методи](#08-reflection/sec-3-h0)
+
 ### 3.3. @Timed — динамічний проксі
 
 \`@Timed\` на інтерфейсі сервісу: \`c.get(UserService.class)\` повертає **динамічний проксі** (\`Proxy.newProxyInstance\`):
 
 * вимірює час кожного виклику й друкує \`UserService.register took 3 ms\`;
 * винятки цільового методу розгортаються з \`InvocationTargetException\` — назовні летить оригінальний виняток.
+
+📖 **Матеріал:** [Рефлексія → Динамічні проксі](#08-reflection/sec-8)
 
 ### 3.4. ReflectionBench
 
@@ -186,6 +202,8 @@ Method.invoke:             180 ms
 \`\`\`
 
 Результат кожного виклику підсумовуйте й друкуйте, щоб JIT не викинув цикл.
+
+📖 **Матеріал:** [Рефлексія → Швидкий доступ: MethodHandle і VarHandle](#08-reflection/sec-4)
 `
     },
     {
@@ -197,6 +215,8 @@ Method.invoke:             180 ms
 * Параметри в повідомленнях: \`range.out=має бути від {min} до {max}\` (\`MessageFormat\` або власна підстановка).
 * \`Validator\` приймає \`Locale\`. Для \`Locale.FRENCH\` (файлу немає) повідомлення мають бути англійськими **незалежно від мови системи** — використайте \`ResourceBundle.Control.getNoFallbackControl(FORMAT_DEFAULT)\`.
 * Конфігурацію за замовчуванням читайте через \`getClass().getResourceAsStream("/app.properties")\`.
+
+📖 **Матеріал:** [Модулі й завантажувачі класів → Локалізовані ресурси](#08-modules-classloaders/sec-2) · [Модулі й завантажувачі класів → Ресурси](#08-modules-classloaders/sec-1)
 
 ### 4.2. ServiceLoader
 
@@ -214,6 +234,8 @@ interface ConstraintProvider {
 
 Додавши JAR до classpath/module-path, \`@Iban\` починає працювати **без змін** у коді валідатора.
 
+📖 **Матеріал:** [Модулі й завантажувачі класів → Система плагінів на ServiceLoader](#08-modules-classloaders/sec-5)
+
 ### 4.3. Ідентичність класів
 
 Завантажте клас з \`iban-plugin\` двома різними \`URLClassLoader\` (з \`parent = null\` або платформним) і перевірте в тесті:
@@ -226,11 +248,15 @@ interface ConstraintProvider {
 
 Закривайте завантажувачі через try-with-resources.
 
+📖 **Матеріал:** [Модулі й завантажувачі класів → Ідентичність класу](#08-modules-classloaders/sec-3-h0) · [Модулі й завантажувачі класів → Динамічне завантаження класів](#08-modules-classloaders/sec-4)
+
 ### 4.4. JPMS
 
 1. Оформіть три модулі: \`pl.mini.app\`, \`pl.mini.validation\`, \`pl.mini.di\`.
 2. \`pl.mini.app\` **не** відкриває \`pl.mini.app.model\` — запустіть і отримайте \`InaccessibleObjectException\` при \`setAccessible\`.
 3. Виправте через \`opens pl.mini.app.model to pl.mini.validation, pl.mini.di;\`.
+
+📖 **Матеріал:** [Модулі й завантажувачі класів → Модулі JPMS](#08-modules-classloaders/sec-6) · [Рефлексія на рівні модуля і пакета](#08-reflection/sec-5)
 
 ### Тести
 

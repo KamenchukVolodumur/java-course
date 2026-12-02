@@ -142,6 +142,8 @@ public final class MessageCodec {
 > [!TIP]
 > `Message.Error` clashes by name with `java.lang.Error`. The import `pl.mini.chat.Message.*` does **not** resolve this: both it and the implicit `java.lang.*` are on-demand imports, so the compiler reports "reference to Error is ambiguous". You need a single-type import, `import pl.mini.chat.Message.Error;`, as in `Main`, or the full name `Message.Error`.
 
+📖 **Reading:** [Serialization → Polymorphism](#10-serialization/sec-1-h4) · [Pattern Matching → Exhaustiveness and Sealed Hierarchies](#05-pattern-matching/sec-5) · [TCP → Message Boundaries](#10-tcp/sec-1)
+
 ## Stage 2: The Server and Joining
 
 ```java
@@ -161,6 +163,8 @@ public class ChatServer implements AutoCloseable {
 > [!IMPORTANT]
 > Create the `PrintWriter` with `autoFlush = true` or call `flush()` after every message. Without this the reply stays in the buffer, and the client waits forever (see the "TCP" page).
 
+📖 **Reading:** [TCP → The Server](#10-tcp/sec-2) · [Resource Management → Implementing AutoCloseable](#05-resource-management/sec-2) · [Executors and Future → Shutting a Pool Down](#09-executors-futures/sec-6)
+
 ## Stage 3: Broadcasting
 
 * Active clients live in a `ConcurrentHashMap<String, ClientHandler>` (the key is the name).
@@ -170,6 +174,8 @@ public class ChatServer implements AutoCloseable {
 
 > [!WARNING]
 > Writing to a client's socket from **several** threads at once (broadcasts from different senders) can interleave the bytes of two messages in one line. Make the `ClientHandler.send(Message)` method `synchronized` (or use a separate lock on the writer).
+
+📖 **Reading:** [Thread-Safe Collections → ConcurrentHashMap](#12-concurrent-collections/sec-2) · [Exclusive Locking → synchronized](#12-exclusive-locking/sec-1)
 
 ## Stage 4: The Client and Unique Names
 
@@ -189,6 +195,8 @@ public class ChatClient implements AutoCloseable {
 > [!TIP]
 > Check the atomicity with a test: 20 clients join with the same name simultaneously (on the signal of a `CountDownLatch`). Exactly one must succeed.
 
+📖 **Reading:** [TCP → The Client](#10-tcp/sec-3) · [Thread-Safe Collections → BlockingQueue](#12-concurrent-collections/sec-4) · [null and Optional → Optional](#05-null-optional/sec-2)
+
 ## Stage 5: The /weather Command
 
 ```java
@@ -200,6 +208,8 @@ public interface WeatherProvider {
 
 * If the text of a `Say` starts with `/weather `, the server does **not** broadcast the message. It queries the provider asynchronously and replies **only to the sender**: `Info("<city>: <t>°C")` (one digit after the decimal point, `Locale.ROOT`) or `Error("no data for <city>")` if the result is `NaN`, an error occurred or the 3 s timeout passed (`orTimeout`).
 * The client handler thread is **not blocked** waiting for the weather: the reply is sent in `thenAccept`/`whenComplete`.
+
+📖 **Reading:** [Asynchronous Programming → Composing Stages](#09-async-programming/sec-2) · [Asynchronous Programming → Timeouts](#09-async-programming/sec-6)
 
 ### The Real Provider: OpenMeteoProvider
 
@@ -221,3 +231,5 @@ public class OpenMeteoProvider implements WeatherProvider {
 > Why is the provider in `Main` a fake? A test that depends on the internet and the current weather is not repeatable (FIRST, see the "Testing with JUnit 5" page). The `WeatherProvider` interface is the boundary at which we substitute the outside world.
 
 Commit, tag it `lab09` and push.
+
+📖 **Reading:** [HTTP, REST and JSON → The Client: HttpClient](#14-http-rest/sec-4) · [HTTP, REST and JSON → Deserializing JSON with Jackson](#14-http-rest/sec-5)

@@ -69,6 +69,8 @@ public record AppConfig(String dbUrl, String dbUser, String dbPassword, int http
 > [!TIP]
 > This is the **12-factor app** principle: the same artifact (a JAR, an image) runs in dev, test and prod, and only the environment variables differ.
 
+📖 **Reading:** [Databases and JDBC → Connection Pools](#14-jdbc/sec-4-h2) · [Docker → Configuration through Environment Variables](#14-docker/sec-3-h0) · [Records → Constructors](#05-records/sec-1)
+
 ## Stage 2: A REST API
 
 Use `com.sun.net.httpserver.HttpServer` (see the "HTTP, REST and JSON" page) with `Executors.newVirtualThreadPerTaskExecutor()`.
@@ -100,6 +102,8 @@ curl -i localhost:8080/clients/44051401359
 curl -i -X POST localhost:8080/transfers -d '{"from":"44051401359","to":"02070803628","amount":"1000.00"}'
 ```
 
+📖 **Reading:** [HTTP, REST and JSON → The Simplest HTTP Server without Frameworks](#14-http-rest/sec-6) · [HTTP, REST and JSON → REST APIs](#14-http-rest/sec-2) · [HTTP, REST and JSON → The Error Format](#14-http-rest/sec-2-h1) · [Virtual Threads → Creating](#09-virtual-threads/sec-1)
+
 ## Stage 3: An End-to-End requestId and an Access Log
 
 One request passes through the handler, the service and the repository. To find **all** its lines in the logs, each line must contain the request id.
@@ -120,6 +124,8 @@ One request passes through the handler, the service and the repository. To find 
 > MDC is stored in a `ThreadLocal`. If a handler passes work to another thread (`CompletableFuture.supplyAsync`), the context does **not** move over automatically. Copy it by hand: `var ctx = MDC.getCopyOfContextMap();`, and in the task — `MDC.setContextMap(ctx)`.
 
 In the report (the lab's `README.md`), show a log fragment of two parallel requests in which the lines are interleaved but can be separated by `requestId`.
+
+📖 **Reading:** [Logging and Mockito → MDC — the Request Context](#14-logging-mockito/sec-2-h0) · [Exceptions → The finally Block](#05-exceptions/sec-6)
 
 ## Stage 4: Testcontainers — Tests on a Real PostgreSQL
 
@@ -154,6 +160,8 @@ class PostgresClientRepositoryIT {
 > [!NOTE]
 > How does H2 differ from PostgreSQL? For example, in case-sensitive string comparison, `TIMESTAMP` types, `ON CONFLICT` and error codes (`SQLState`). A test that is "green on H2" does not guarantee that the code works on the production database.
 
+📖 **Reading:** [Testing with JUnit 5 → JUnit 5: the Basics](#14-testing/sec-1) · [Docker → What Docker Is and Why](#14-docker/sec-0) · [Databases and JDBC → The Repository Pattern and an Overview of ORM](#14-jdbc/sec-5)
+
 ## Stage 5: Docker and Docker Compose
 
 ### Dockerfile (Multi-Stage)
@@ -162,10 +170,14 @@ class PostgresClientRepositoryIT {
 * the run stage: `eclipse-temurin:21-jre-alpine`, only the fat JAR, a user that is **not** root, `EXPOSE 8080`, `ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]`;
 * `.dockerignore`: `target/`, `.git/`, `.idea/`, `.env`.
 
+📖 **Reading:** [Docker → A Dockerfile for a Java Application](#14-docker/sec-1) · [Docker → Multi-Stage Builds and Layer Caching](#14-docker/sec-2) · [Docker → The JVM in a Container](#14-docker/sec-2-h0)
+
 ### compose.yaml
 
 * the `db` service: `postgres:16-alpine`, a volume for the data, a `healthcheck` with `pg_isready`;
 * the `app` service: `build: .`, `ports: "8080:8080"`, environment variables from `.env` (`DB_URL=jdbc:postgresql://db:5432/bank`), `depends_on: db: condition: service_healthy`, its own `healthcheck` on `/health` (`wget -qO- localhost:8080/health`).
+
+📖 **Reading:** [Docker Compose: an Application + a Database](#14-docker/sec-3) · [Docker → Configuration through Environment Variables](#14-docker/sec-3-h0)
 
 ### Acceptance (Show It to the Instructor)
 

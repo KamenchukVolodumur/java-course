@@ -63,6 +63,8 @@ jstat -gcutil <pid> 1000
 | \`@GenerateBuilder\` | \`TYPE\` | \`SOURCE\` |
 | \`@Required\` | поля / компоненти record | \`SOURCE\` |
 
+📖 **Матеріал:** [Анотації → @Retention — як довго зберігається](#08-annotations/sec-3-h0) · [Процесори анотацій → Приклад: генератор будівника](#13-annotation-processors/sec-2)
+
 ### 1.2. Процесор (модуль builder-processor)
 
 Для
@@ -95,6 +97,8 @@ public final class FlightBuilder {
 * типи полів — \`TypeMirror.toString()\`, включно з generics (\`java.util.List<java.lang.String>\`);
 * пакет — \`processingEnv.getElementUtils().getPackageOf(e)\`.
 
+📖 **Матеріал:** [Процесори анотацій → Як це працює](#13-annotation-processors/sec-1) · [Процесори анотацій → Приклад: генератор будівника](#13-annotation-processors/sec-2)
+
 ### 1.3. Помилки компіляції
 
 Кожна вказує на конкретний елемент через \`Messager.printMessage(ERROR, "...", element)\`:
@@ -105,6 +109,8 @@ public final class FlightBuilder {
 | клас без конструктора з усіма полями | підказка, якого конструктора не вистачає |
 | вкладений або \`private\` клас з \`@GenerateBuilder\` | \`@GenerateBuilder requires a top-level non-private type\` |
 
+📖 **Матеріал:** [Процесори анотацій → Як це працює](#13-annotation-processors/sec-1)
+
 ### 1.4. Реєстрація і використання
 
 1. \`META-INF/services/javax.annotation.processing.Processor\` у \`builder-processor\`.
@@ -112,15 +118,21 @@ public final class FlightBuilder {
 3. Згенеровані файли — у \`target/generated-sources/annotations\`; переконайтеся, що IDE їх бачить.
 4. \`Demo\` будує \`Flight\` через \`FlightBuilder\` і змінює його копію через \`FlightBuilder.from(...)\`.
 
+📖 **Матеріал:** [Процесори анотацій → Реєстрація](#13-annotation-processors/sec-2-h0) · [Процесори анотацій → Використання](#13-annotation-processors/sec-2-h1)
+
 ### 1.5. Раунди обробки
 
 Додайте тест: клас із \`@GenerateBuilder\` має поле типу, який сам згенеровано в першому раунді (\`FlightBuilder\`). Процесор не падає і не генерує файл двічі — \`Filer\` не кидає \`FilerException\`.
+
+📖 **Матеріал:** [Процесори анотацій → Як це працює](#13-annotation-processors/sec-1)
 `
     },
     {
       title: "Етап 2: Перевірка незмінності",
       content: `
 \`ImmutableChecker\` — другий процесор (або друга частина першого) для \`@Immutable\`.
+
+📖 **Матеріал:** [Процесори анотацій → Як це працює](#13-annotation-processors/sec-1) · [Класи → Незмінні класи](#04-classes/sec-8)
 
 ### Правила
 
@@ -162,6 +174,8 @@ public final class FlightBuilder {
 
 Запустіть з різними GC і порівняйте назви збирачів.
 
+📖 **Матеріал:** [JVM і збирання сміття → Області пам'яті JVM](#13-jvm-gc/sec-0) · [JVM і збирання сміття → Основні параметри](#13-jvm-gc/sec-2-h1)
+
 ### 3.2. Розмір об'єктів
 
 Оцініть пам'ять (різниця використаної купи до і після створення, з \`System.gc()\` і паузою) і надрукуйте таблицю:
@@ -175,6 +189,8 @@ ArrayList<Integer> (1M)       19.5   20
 
 Запустіть ще раз з \`-XX:-UseCompressedOops\` і додайте другий стовпчик.
 
+📖 **Матеріал:** [JVM і збирання сміття → Як виглядає об'єкт у пам'яті](#13-jvm-gc/sec-0-h0)
+
 ### 3.3. Життєвий цикл класу
 
 Клас \`Lazy\` зі статичним ініціалізатором, що друкує \`Lazy initialized\`. У \`main\`:
@@ -184,6 +200,8 @@ ArrayList<Integer> (1M)       19.5   20
 3. \`Lazy.value()\` — тепер виконався.
 
 Запустіть з \`-Xlog:class+load\` і знайдіть рядок завантаження \`Lazy\` між \`before\` і першим використанням.
+
+📖 **Матеріал:** [JVM і збирання сміття → Життєвий цикл класу](#13-jvm-gc/sec-0-h1)
 
 ### 3.4. GcBench
 
@@ -199,6 +217,8 @@ gc=G1 pauses=142 max=18 ms total=1204 ms requests=8123456
 \`\`\`
 
 Скрипт \`gc-bench.sh\` запускає \`GcBench\` з \`-Xmx512m\` і кожним із \`-XX:+UseSerialGC\`, \`-XX:+UseParallelGC\`, \`-XX:+UseG1GC\`, \`-XX:+UseZGC\` і зводить чотири рядки в таблицю. Ще два запуски: G1 з \`-XX:MaxGCPauseMillis=50\` і Parallel з \`-Xmn64m\`.
+
+📖 **Матеріал:** [JVM і збирання сміття → Збирачі сміття HotSpot](#13-jvm-gc/sec-2) · [JVM і збирання сміття → Пропускна здатність vs затримка vs пам'ять](#13-jvm-gc/sec-2-h0) · [JVM і збирання сміття → Гіпотеза поколінь](#13-jvm-gc/sec-1-h0)
 `
     },
     {
@@ -214,6 +234,8 @@ gc=G1 pauses=142 max=18 ms total=1204 ms requests=8123456
 
 Тест \`valueReferencingKeyLeaks()\`: якщо \`Metadata\` зберігає посилання на свій ключ, запис у \`WeakHashMap\` **не** зникає.
 
+📖 **Матеріал:** [JVM і збирання сміття → Типи посилань і витоки пам'яті](#13-jvm-gc/sec-3)
+
 ### 4.2. LeakyServer — три витоки
 
 Наданий «сервер» обробляє запити. Додайте **три** класичні витоки, кожен — під своїм прапорцем:
@@ -224,16 +246,22 @@ gc=G1 pauses=142 max=18 ms total=1204 ms requests=8123456
 | \`--leak-cache\` | \`HashMap\`-кеш без обмеження розміру з ключем, у якого \`hashCode\` змінюється після вставки |
 | \`--leak-threadlocal\` | \`ThreadLocal\` з великим буфером у пулі потоків без \`remove()\` |
 
+📖 **Матеріал:** [JVM і збирання сміття → Типові витоки пам'яті в Java](#13-jvm-gc/sec-3-h0)
+
 ### 4.3. Діагностика
 
 1. Запустіть з \`-Xmx128m -XX:+HeapDumpOnOutOfMemoryError\`.
 2. Спостерігайте \`jstat -gcutil <pid> 1000\` (Old Gen росте після кожного Full GC) і \`jcmd <pid> GC.class_histogram\`.
 3. Зніміть дамп \`jcmd <pid> GC.heap_dump leak.hprof\`, відкрийте у VisualVM або Eclipse MAT і знайдіть **шлях до GC root** для кожного витоку.
 
+📖 **Матеріал:** [JVM і збирання сміття → Діагностика](#13-jvm-gc/sec-4) · [JVM і збирання сміття → Як шукати витік](#13-jvm-gc/sec-4-h0)
+
 ### 4.4. Виправлення
 
 * Виправте всі три витоки — прапорці лишаються, але тепер вмикають виправлену поведінку.
 * Тест \`noLeaks()\`: 50 000 запитів з усіма трьома прапорцями — використана купа після \`System.gc()\` не перевищує 20 МБ.
+
+📖 **Матеріал:** [JVM і збирання сміття → Типові витоки пам'яті в Java](#13-jvm-gc/sec-3-h0) · [JVM і збирання сміття → Типи посилань і витоки пам'яті](#13-jvm-gc/sec-3)
 
 ### 4.5. GraalVM Native Image (бонус)
 
@@ -241,6 +269,8 @@ gc=G1 pauses=142 max=18 ms total=1204 ms requests=8123456
 * Згенеруйте конфігурацію рефлексії агентом \`-agentlib:native-image-agent\`.
 
 Закомітьте (без \`*.hprof\` і логів GC — вони великі), позначте тегом \`lab25\` і запуште.
+
+📖 **Матеріал:** [JVM і збирання сміття → GraalVM і Native Image (AOT)](#13-jvm-gc/sec-5)
 `
     }
   ]

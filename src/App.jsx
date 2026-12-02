@@ -157,15 +157,23 @@ function Quiz({ item, labels }) {
   )
 }
 
+function parseHash() {
+  const [id, section = null] = decodeURIComponent(window.location.hash.slice(1)).split('/')
+  return [id, section]
+}
+
 function App() {
   const [lang, setLang] = useState(initialLang)
   const chapters = getChapters(lang)
   const labs = getLabs(lang)
   const allItems = useMemo(() => [...getLecturePages(lang), ...getLabs(lang)], [lang])
   const [currentId, setCurrentId] = useState(() => {
-    const fromHash = decodeURIComponent(window.location.hash.slice(1)).split('/')[0]
+    const [fromHash] = parseHash()
     return allItems.some(i => i.id === fromHash) ? fromHash : allItems[0].id
   })
+  // where to scroll once the page is rendered: a section id ("#<pageId>/<sectionId>")
+  // or a saved scroll position (going back from a site link), null — nothing to do
+  const [anchor, setAnchor] = useState(() => parseHash()[1])
   const [query, setQuery] = useState('')
   const [theme, setTheme] = useState(() => readStorage('jg_theme', 'auto'))
   const [menuHidden, setMenuHidden] = useState(() => readStorage('jg_menu_hidden', false))
@@ -193,12 +201,31 @@ function App() {
   }, [current, lang, L.brand])
   useEffect(() => {
     const onHash = () => {
-      const id = decodeURIComponent(window.location.hash.slice(1)).split('/')[0]
-      if (allItems.some(i => i.id === id)) setCurrentId(id)
+      const [id, section] = parseHash()
+      const target = allItems.find(i => i.id === id)
+      if (!target) return
+      setCurrentId(id)
+      setOpenGroups(g => ({ ...g, ...groupsOf(target) }))
+      setMobileMenu(false)
+      setAnchor(section || (window.history.state?.y ?? 0))
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [allItems])
+  useEffect(() => {
+    if (anchor === null) return
+    if (typeof anchor === 'number') window.scrollTo({ top: anchor })
+    else document.getElementById(anchor)?.scrollIntoView({ block: 'start' })
+    setAnchor(null)
+  }, [anchor, currentId])
+  useEffect(() => {
+    // remember the scroll position before following a site link, so "Back" returns to the same place
+    const onClick = (e) => {
+      if (e.target.closest?.('a.site-link')) window.history.replaceState({ y: window.scrollY }, '')
+    }
+    document.addEventListener('click', onClick)
+    return () => document.removeEventListener('click', onClick)
+  }, [])
 
   const select = (id) => {
     setCurrentId(id)

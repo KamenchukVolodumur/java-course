@@ -115,9 +115,13 @@ true
 * `protected final void checkIndex(int row, int col)` — `IndexOutOfBoundsException("index (r, c) is outside the RxC matrix")`. Both implementations **must** call it.
 * `toString()`: each row is `[a, b, c]`, numbers in the `%.2f` format with `Locale.ROOT`, rows separated by `\n`, without a line break at the end. Use a `StringBuilder`.
 
+📖 **Reading:** [Inheritance → Abstract Classes](#04-inheritance/sec-3) · [Access Modifiers → Access Levels](#04-access-modifiers/sec-0) · [Exceptions → Throwing Exceptions](#05-exceptions/sec-3)
+
 ### DenseMatrix
 
 Stores all elements in a `double[][]`. A new matrix is filled with zeros.
+
+📖 **Reading:** [Classes → Constructors](#04-classes/sec-3) · [Arrays → Multidimensional Arrays](#03-arrays/sec-3)
 
 ### SparseMatrix
 
@@ -130,6 +134,8 @@ Stores **only the non-zero** elements in a `Map<Cell, Double>`, where `Cell` is 
 > [!TIP]
 > Why is `Cell` a record and not a string `"r,c"`? A string would have to be built and parsed every time, while a record gives correct `equals`/`hashCode` for free and keeps the types.
 
+📖 **Reading:** [Collections → Maps: Map and HashMap](#06-collections/sec-3) · [Collections → Requirements for Keys](#06-collections/sec-3-h1) · [Value Objects → Records](#04-value-semantics/sec-1)
+
 ## Stage 2: Transformations, the Norm, Equality
 
 Add abstract methods to `Matrix` and implement them in the subclasses:
@@ -141,6 +147,8 @@ Add abstract methods to `Matrix` and implement them in the subclasses:
 > [!IMPORTANT]
 > In `SparseMatrix` the `norm()` and `transpose()` methods must run in **O(K)**, where K is the number of non-zero elements, not in O(rows·cols). Traverse `values.entrySet()`, not all the indexes.
 
+📖 **Reading:** [Inheritance → Virtual Methods](#04-inheritance/sec-2) · [Inheritance → Polymorphism](#04-inheritance/sec-1)
+
 ### equals and hashCode — in Matrix, Shared by Both Types
 
 * `equals`: the same size and `get(i, j)` equal for all i, j (compared with `Double.compare(x, y) == 0`).
@@ -148,6 +156,8 @@ Add abstract methods to `Matrix` and implement them in the subclasses:
 
 > [!WARNING]
 > Check the contract: `d.equals(s)` and `s.equals(d)` must give the same result (symmetry), and equal objects the same `hashCode`.
+
+📖 **Reading:** [The Object Class → equals and hashCode](#03-object/sec-4) · [The Object Class → getClass and Class Literals](#03-object/sec-5)
 
 ## Stage 3: Operations without Operator Overloading
 
@@ -172,6 +182,8 @@ This is the **Template Method** pattern: the multiplication algorithm is shared,
 
 > [!TIP]
 > Extra: override `multiply` in `SparseMatrix` so that it works only with the non-zero elements of the left operand. Compare the time for a 2000×2000 matrix with 1% non-zero elements.
+
+📖 **Reading:** [SOLID and Design Patterns → Behavioral Patterns: Template Method](#14-solid-patterns/sec-12) · [Inheritance → Overriding Rules](#04-inheritance/sec-2-h0)
 
 ## Stage 4: The Pseudo-Inverse
 
@@ -198,3 +210,5 @@ A non-square matrix → `IllegalArgumentException`, `maxIter <= 0` → `IllegalA
 > The method converges because α < 2/σ²max (‖A‖_F² ≥ σ²max). Near the solution the error decreases **quadratically**: ~15 iterations are enough for the matrix from `Main`.
 
 Commit, tag it `lab03` and push.
+
+📖 **Reading:** [Classes → Static Members](#04-classes/sec-5) · [Inheritance → Polymorphism](#04-inheritance/sec-1)

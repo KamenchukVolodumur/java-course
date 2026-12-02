@@ -84,6 +84,8 @@ try (var log = new HistoryLog(path); var calc = new Calculator()) {   // зак�
 
 Усі поля — non-null (\`Objects.requireNonNull\`). Статична фабрика \`Expr.parse(String)\` делегує парсеру з етапу 2.
 
+📖 **Матеріал:** [Records → Компактний конструктор](#05-records/sec-1-h0) · [Records → Додаткові конструктори](#05-records/sec-1-h1) · [Зіставлення зі зразком → Вичерпність і sealed-ієрархії](#05-pattern-matching/sec-5)
+
 ### 1.2. Printer
 
 \`String print(Expr e)\` друкує вираз з **мінімальною** кількістю дужок з урахуванням пріоритету й асоціативності:
@@ -93,6 +95,8 @@ try (var log = new HistoryLog(path); var calc = new Calculator()) {   // зак�
 | \`Bin(MUL, Bin(ADD, x, 3), 2)\` | \`(x + 3) * 2\` |
 | \`Bin(SUB, a, Bin(SUB, b, c))\` | \`a - (b - c)\` |
 | \`Bin(ADD, a, Bin(ADD, b, c))\` | \`a + b + c\` |
+
+📖 **Матеріал:** [Зіставлення зі зразком → Зразки records](#05-pattern-matching/sec-4) · [Перелічення (enum) → Поля, конструктори й методи](#04-enums/sec-2)
 
 ### 1.3. Simplifier
 
@@ -116,12 +120,16 @@ switch (new Pair(l, r)) {
 }
 \`\`\`
 
+📖 **Матеріал:** [Зіставлення зі зразком → Зразки records](#05-pattern-matching/sec-4) · [Зіставлення зі зразком → Guard-умови when](#05-pattern-matching/sec-3) · [Records → Локальні records замість анонімних типів](#05-records/sec-4)
+
 ### 1.4. Новий вузол Abs
 
 1. Додайте \`record Abs(Expr inner)\` до \`permits\` інтерфейсу \`Expr\`.
 2. Скомпілюйте: компілятор сам покаже кожен \`switch\`, що перестав бути вичерпним.
 3. Доповніть \`eval\`, \`Printer\` (\`|x - 3|\`) і \`Simplifier\` (\`|Num v|\` → \`Num(|v|)\`, \`||x||\` → \`|x|\`).
 4. Парсер: \`abs(...)\` і далі розбирається як \`Call\`; \`Simplifier\` перетворює \`Call("abs", e)\` на \`Abs(e)\`.
+
+📖 **Матеріал:** [Зіставлення зі зразком → Вичерпність і sealed-ієрархії](#05-pattern-matching/sec-5) · [Зіставлення зі зразком → Домінування гілок](#05-pattern-matching/sec-6)
 `
     },
     {
@@ -137,6 +145,8 @@ power   := primary ('^' unary)?
 primary := число | ідентифікатор | ідентифікатор '(' expr ')' | '(' expr ')'
 \`\`\`
 
+📖 **Матеріал:** [Винятки → Checked і unchecked](#05-exceptions/sec-1) · [Винятки → Кидання винятків](#05-exceptions/sec-3)
+
 ### 2.2. Винятки
 
 | Клас | Тип | Вимоги |
@@ -145,6 +155,8 @@ primary := число | ідентифікатор | ідентифікатор 
 | \`EvalException extends RuntimeException\` | **unchecked** | конструктори \`(String)\` і \`(String, Throwable cause)\` |
 
 \`Functions.get(name)\` для невідомої функції кидає \`EvalException("unknown function: foo")\`, обгорнувши внутрішній \`NoSuchElementException\` як **причину**. У \`CalcDemo\` надрукуйте ланцюжок причин через \`getCause()\`.
+
+📖 **Матеріал:** [Винятки → Власні типи винятків](#05-exceptions/sec-5) · [Винятки → Повторне кидання та ланцюжки причин](#05-exceptions/sec-4) · [Винятки → Checked і unchecked](#05-exceptions/sec-1)
 
 ### 2.3. Env і Optional
 
@@ -163,6 +175,8 @@ primary := число | ідентифікатор | ідентифікатор 
 * \`optional.isPresent() ? optional.get() : ...\`.
 
 Замість цього — \`orElse\`, \`orElseGet\`, \`orElseThrow\`, \`map\`, \`filter\`, \`ifPresentOrElse\`, \`or\`.
+
+📖 **Матеріал:** [null і Optional → Робота без розпакування](#05-null-optional/sec-2-h2) · [null і Optional → Антипатерни](#05-null-optional/sec-2-h3) · [null і Optional → Заміни операторів для null](#05-null-optional/sec-3)
 
 ### Перевірка
 
@@ -188,6 +202,8 @@ primary := число | ідентифікатор | ідентифікатор 
 interface DoubleTriOperator { double apply(double a, double b, double c); }
 \`\`\`
 
+📖 **Матеріал:** [Функціональні інтерфейси й лямбди → Посилання на методи](#05-functional-interfaces/sec-3-h1) · [Функціональні інтерфейси й лямбди → Композиція функцій](#05-functional-interfaces/sec-2) · [Функціональні інтерфейси й лямбди → Функціональні інтерфейси](#05-functional-interfaces/sec-0)
+
 ### 3.2. Стандартні функціональні інтерфейси
 
 Використайте кожен хоча б раз у \`CalcDemo\`:
@@ -198,6 +214,8 @@ interface DoubleTriOperator { double apply(double a, double b, double c); }
 | \`Predicate<Expr>\` | \`isConstant\` |
 | \`Function<Expr, String>\` | \`printer\` |
 | \`BiFunction<Expr, Env, Double>\` | \`evaluator\` |
+
+📖 **Матеріал:** [Функціональні інтерфейси й лямбди → Стандартні інтерфейси java.util.function](#05-functional-interfaces/sec-1)
 
 ### 3.3. Події
 
@@ -217,9 +235,13 @@ interface EvaluationListener {
 * слухачі — у \`CopyOnWriteArrayList\`;
 * виняток одного слухача **не** зупиняє розсилку іншим.
 
+📖 **Матеріал:** [Події](#05-events/sec-0) · [Події → Потокобезпечність і поведінка розсилки](#05-events/sec-2) · [Події → Витоки пам'яті](#05-events/sec-3)
+
 ### 3.4. Властивість precision
 
 Кількість знаків після коми, з \`PropertyChangeSupport\`: \`addPropertyChangeListener\`, подія \`"precision"\` зі старим і новим значенням.
+
+📖 **Матеріал:** [Події → PropertyChangeSupport](#05-events/sec-4)
 
 ### Тести
 
@@ -241,6 +263,8 @@ interface EvaluationListener {
 
 **Cleaner як страховка.** Якщо \`HistoryLog\` став недосяжним без \`close()\`, дія очищення друкує в stderr \`HistoryLog was not closed!\`. Дія не повинна посилатися на сам \`HistoryLog\` — винесіть стан у статичний вкладений клас.
 
+📖 **Матеріал:** [Керування ресурсами → Реалізація AutoCloseable](#05-resource-management/sec-2) · [Керування ресурсами → Cleaner: страховка на випадок забутого close](#05-resource-management/sec-3)
+
 ### 4.2. Suppressed-винятки
 
 1. Напишіть тестовий ресурс, у якого і тіло \`try\`, і \`close()\` кидають винятки.
@@ -248,6 +272,8 @@ interface EvaluationListener {
 3. Метод \`runManually(...)\`: те саме **без** try-with-resources, через \`try/catch/finally\` і \`addSuppressed\`. Тест \`manualEquivalent()\` перевіряє, що результат однаковий.
 
 У \`CalcDemo\` надрукуйте загальний час роботи у блоці \`finally\`.
+
+📖 **Матеріал:** [Керування ресурсами → Як компілятор розгортає try-with-resources](#05-resource-management/sec-1-h0) · [Винятки → Корисні методи Throwable](#05-exceptions/sec-7)
 
 ### 4.3. ResultFormatter
 
@@ -265,6 +291,8 @@ interface EvaluationListener {
 
 Тест \`ukrainianGroupingSeparator()\`: роздільник груп для uk-UA — **не** звичайний пробіл (код 32). Перевірте \`DecimalFormatSymbols.getInstance(Locale.forLanguageTag("uk-UA")).getGroupingSeparator()\`.
 
+📖 **Матеріал:** [Форматування чисел: NumberFormat](#05-formatting/sec-2) · [Форматування → Власні шаблони: DecimalFormat](#05-formatting/sec-2-h0) · [Форматування → Змінені символи локалі](#05-formatting/sec-2-h1)
+
 ### 4.4. Formattable
 
 \`Num implements Formattable\`:
@@ -275,10 +303,14 @@ interface EvaluationListener {
 | \`String.format("%#s", num)\` (прапорець ALTERNATE) | \`Num[3.5]\` |
 | \`String.format("[%-8s]", num)\` | \`[3.5     ]\` |
 
+📖 **Матеріал:** [Форматування → Власні типи: інтерфейс Formattable](#05-formatting/sec-3)
+
 ### 4.5. Дата і час
 
 * \`ofLocalizedDateTime(FormatStyle.MEDIUM)\` для uk-UA і en-US;
 * власний шаблон \`"EEEE, d MMMM yyyy"\` з локаллю.
+
+📖 **Матеріал:** [Форматування → Стандартні формати](#05-formatting/sec-4-h0) · [Форматування → Власні шаблони](#05-formatting/sec-4-h1)
 
 ### 4.6. Javadoc
 
@@ -289,6 +321,8 @@ interface EvaluationListener {
 * Бонус (JDK 23+): перепишіть документацію одного класу Markdown-коментарями \`///\`.
 
 Закомітьте (без згенерованого \`docs/\`), позначте тегом \`lab17\` і запуште.
+
+📖 **Матеріал:** [Javadoc → Блокові теги](#05-javadoc/sec-1) · [Javadoc → Вбудовані теги](#05-javadoc/sec-2) · [Javadoc → Документація пакетів і модулів](#05-javadoc/sec-7) · [Javadoc → Генерування документації](#05-javadoc/sec-8)
 `
     }
   ]

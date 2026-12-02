@@ -61,6 +61,8 @@ After 1 s the main thread sets `stop = true`, while a worker spins `while (!stop
 
 Run the first variant without `-Xint`: the hang appears when the JIT hoists the read of `stop` out of the loop.
 
+📖 **Reading:** [Synchronization → The Java Memory Model](#12-introduction/sec-2) · [Synchronization → volatile](#12-introduction/sec-3)
+
 ### 1.2. Counters
 
 8 threads × 10 million increments of a shared counter. The program prints a table (the median of 5 runs):
@@ -77,6 +79,8 @@ VarHandle.getAndAdd     ...
 
 Add a `LongAdder + sum() after each increment` row, where `sum()` is read after every increment — it must be noticeably slower.
 
+📖 **Reading:** [Synchronization → The Atomic Classes](#12-introduction/sec-5-h0) · [Synchronization → LongAdder](#12-introduction/sec-5-h2)
+
 ### 1.3. TicketIds — CAS
 
 A ticket number generator `LO-0001`, `LO-0002`, ... that **resets daily**:
@@ -87,11 +91,15 @@ A ticket number generator `LO-0001`, `LO-0002`, ... that **resets daily**:
 
 Test: 8 threads × 10,000 numbers → all unique; after the day changes, numbering starts at `0001` again.
 
+📖 **Reading:** [Synchronization → Compare-and-Set](#12-introduction/sec-5-h1)
+
 ### 1.4. LockFreeStack
 
 A Treiber stack `LockFreeStack<T>` on an `AtomicReference<Node<T>>`: `push`, `pop` (returns `Optional<T>`), with no lock at all.
 
 Test: 4 threads with 1 million `push`es each, then 4 threads `pop` — no element is lost or duplicated.
+
+📖 **Reading:** [Synchronization → Compare-and-Set](#12-introduction/sec-5-h1) · [Synchronization → VarHandle](#12-introduction/sec-5-h3)
 
 ## Stage 2: Exclusive Locking
 
@@ -106,11 +114,15 @@ A `Gate` has an `id` and a passenger count. `Transfers.move(Gate from, Gate to, 
 
 The invariant (a test for both fixes): the total number of passengers across all gates is unchanged after 1 million moves.
 
+📖 **Reading:** [Exclusive Locking → Deadlocks](#12-exclusive-locking/sec-3)
+
 ### 2.2. A Private Lock and Reentrancy
 
 * `Gate` synchronizes on a private `final Object lock`, not on `this`.
 * A `synchronized` method calls another `synchronized` method of the same object — without hanging.
 * For a `ReentrantLock`, print `getHoldCount()` at every nesting level.
+
+📖 **Reading:** [Exclusive Locking → Choosing the Lock Object](#12-exclusive-locking/sec-1-h0) · [Exclusive Locking → Reentrancy](#12-exclusive-locking/sec-1-h1)
 
 ### 2.3. LockBench
 
@@ -124,6 +136,8 @@ A program with `main` prints a table for 8 threads:
 
 `SpinLock` — on an `AtomicBoolean` with `Thread.onSpinWait()`.
 
+📖 **Reading:** [Exclusive Locking → ReentrantLock](#12-exclusive-locking/sec-2) · [Exclusive Locking → Busy Waiting](#12-exclusive-locking/sec-4)
+
 ### 2.4. DispatcherLock — Locking Across Processes
 
 The dispatcher runs as **one** instance only:
@@ -131,6 +145,8 @@ The dispatcher runs as **one** instance only:
 * on startup — `FileChannel.tryLock()` on `airport.lock`;
 * a second launch prints `another dispatcher is running` and exits with code 1;
 * the lock is released on exit (try-with-resources).
+
+📖 **Reading:** [Exclusive Locking → Inter-Process Locking](#12-exclusive-locking/sec-5)
 
 ## Stage 3: Non-Exclusive Locking
 
@@ -150,6 +166,8 @@ Tests:
 | `releaseOnException()` | a plane whose landing throws still frees its runway: after all landings `availablePermits() == 3` |
 | `releaseFromAnotherThread()` | `release()` from a thread that did not call `acquire` is allowed (unlike `unlock` of someone else's `ReentrantLock` → `IllegalMonitorStateException`) |
 
+📖 **Reading:** [Non-Exclusive Locking → Semaphore](#12-shared-locking/sec-1)
+
 ### 3.2. DepartureBoard — Readers and Writers
 
 The board is a `Map<String, Flight>`: 16 reader threads and 1 writer (the dispatcher changes statuses).
@@ -164,6 +182,8 @@ Three implementations:
 
 A `noUpgrade()` test: in a `ReentrantReadWriteLock`, trying to take the write lock while holding the read lock fails (`tryLock(100, MILLISECONDS) == false`); downgrading write → read (take read, then release write) works.
 
+📖 **Reading:** [Non-Exclusive Locking → ReentrantReadWriteLock](#12-shared-locking/sec-2) · [Non-Exclusive Locking → StampedLock](#12-shared-locking/sec-3)
+
 ## Stage 4: Signaling and Concurrent Collections
 
 ### 4.1. BaggageBelt — a Bounded Buffer
@@ -177,6 +197,8 @@ A buffer for 10 suitcases: 3 loaders put, 5 passengers take.
 | 3 | `ArrayBlockingQueue` |
 
 A test for each version: 10,000 suitcases — each taken exactly once, never more than 10 in the buffer.
+
+📖 **Reading:** [Signaling → A Bounded Queue: Producer and Consumer](#12-signaling/sec-2) · [Signaling → wait and notify](#12-signaling/sec-1)
 
 ### 4.2. Coordinating Flight Preparation
 
@@ -195,6 +217,8 @@ Tests:
 | `brokenBarrier()` | interrupting one participant → the rest get `BrokenBarrierException` |
 | `unparkBeforePark()` | `unpark(t)` before `park()` — the thread does not block |
 | `phaserDeregister()` | a passenger who left does not delay the move to `TAXI` |
+
+📖 **Reading:** [Signaling → CountDownLatch](#12-signaling/sec-3) · [Signaling → CyclicBarrier](#12-signaling/sec-4) · [Signaling → Phaser](#12-signaling/sec-5)
 
 ### 4.3. Concurrent Collections
 
@@ -219,3 +243,5 @@ Tests:
 `ListenersBench` (`main`): 1 million additions to a `CopyOnWriteArrayList` and a `Collections.synchronizedList` — print both times.
 
 Commit, tag it `lab24` and push.
+
+📖 **Reading:** [Thread-Safe Collections → ConcurrentHashMap](#12-concurrent-collections/sec-2) · [Thread-Safe Collections → Other Collections](#12-concurrent-collections/sec-3) · [Thread-Safe Collections → BlockingQueue](#12-concurrent-collections/sec-4)

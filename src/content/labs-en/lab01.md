@@ -94,6 +94,8 @@ ssh -T git@github.com            # a check
 > [!TIP]
 > If SSH is blocked on the university network, use HTTPS with a Personal Access Token instead of a password.
 
+📖 **Reading:** [The Java Platform → Hello World](#01-java-platform/sec-1) · [Git](#02-git)
+
 ## Stage 2: WordStats — Basic Counting
 
 In the `lab01/` directory of your repository, create the file `WordStats.java` (without a package). The program reads text from **standard input** until the end of the stream and prints statistics.
@@ -140,6 +142,8 @@ Longest word: programming
 
 Commit: `git add WordStats.java sample.txt && git commit -m "WordStats: count lines, words, characters"`.
 
+📖 **Reading:** [The Java Platform → Standard Input and Output](#01-java-platform/sec-2-h0) · [The Java Platform → The String Type](#01-java-platform/sec-2-h1) · [Strings → Main Methods](#03-strings/sec-4)
+
 ## Stage 3: A Branch with a New Feature --top N
 
 Create a `feature/top-words` branch and implement the `--top N` option in it: after the main statistics the program prints **the N most frequent words**.
@@ -172,6 +176,8 @@ Format the top lines like this: `String.format("  %-8s %d", word, count)`.
 
 An unknown argument or an invalid number after `--top` — a message to `System.err` and exit code 1 (`System.exit(1)`).
 
+📖 **Reading:** [Git → Branches](#02-git/sec-0-h1) · [Arrays](#03-arrays/sec-0) · [Statements → Conditions and Loops](#03-statements/sec-0)
+
 ## Stage 4: A Merge Conflict
 
 Deliberately create and resolve a conflict.
@@ -198,6 +204,8 @@ Check the history: `git log --oneline --graph --all` should show the branching a
 > [!TIP]
 > IntelliJ has a convenient three-way merge tool: *Git → Resolve Conflicts*.
 
+📖 **Reading:** [Git → Merge](#02-git/sec-0-h5)
+
 ## Stage 5: .gitignore, Push and a Tag
 
 1. Compile the program with `javac WordStats.java`: a `WordStats.class` appears. Make sure `git status` shows it.
@@ -222,8 +230,12 @@ git push origin main --tags
 > [!CAUTION]
 > Never run `git commit --amend` or `git push --force` for commits already pushed to a shared branch: you would rewrite the history others are working on.
 
+📖 **Reading:** [Git → .gitignore](#02-git/sec-0-h7) · [Git → Remote Repositories](#02-git/sec-0-h6)
+
 ## Extras
 
 * Support reading from files: `java WordStats.java a.txt b.txt` — statistics for each file separately and a total.
 * Add a `--chars` option: a histogram of the 10 most frequent letters with `#` "bars".
 * Look at what is in `.git/objects` after a few commits (`git cat-file -p HEAD`, `git cat-file -p HEAD^{tree}`) and how Git stores snapshots.
+
+📖 **Reading:** [Git → Objects](#02-git/sec-0-h0)

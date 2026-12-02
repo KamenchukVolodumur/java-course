@@ -58,6 +58,8 @@ jstat -gcutil <pid> 1000
 | `@GenerateBuilder` | `TYPE` | `SOURCE` |
 | `@Required` | fields / record components | `SOURCE` |
 
+📖 **Reading:** [Annotations → @Retention — How Long It Is Kept](#08-annotations/sec-3-h0) · [Annotation Processors → Example: a Builder Generator](#13-annotation-processors/sec-2)
+
 ### 1.2. The Processor (the builder-processor module)
 
 For
@@ -90,6 +92,8 @@ Requirements:
 * field types — `TypeMirror.toString()`, including generics (`java.util.List<java.lang.String>`);
 * the package — `processingEnv.getElementUtils().getPackageOf(e)`.
 
+📖 **Reading:** [Annotation Processors → How It Works](#13-annotation-processors/sec-1) · [Annotation Processors → Example: a Builder Generator](#13-annotation-processors/sec-2)
+
 ### 1.3. Compilation Errors
 
 Each points at a concrete element via `Messager.printMessage(ERROR, "...", element)`:
@@ -100,6 +104,8 @@ Each points at a concrete element via `Messager.printMessage(ERROR, "...", eleme
 | a class without a constructor taking all fields | a hint about which constructor is missing |
 | a nested or `private` class with `@GenerateBuilder` | `@GenerateBuilder requires a top-level non-private type` |
 
+📖 **Reading:** [Annotation Processors → How It Works](#13-annotation-processors/sec-1)
+
 ### 1.4. Registration and Use
 
 1. `META-INF/services/javax.annotation.processing.Processor` in `builder-processor`.
@@ -107,13 +113,19 @@ Each points at a concrete element via `Messager.printMessage(ERROR, "...", eleme
 3. The generated files are in `target/generated-sources/annotations`; make sure the IDE sees them.
 4. `Demo` builds a `Flight` with `FlightBuilder` and changes a copy with `FlightBuilder.from(...)`.
 
+📖 **Reading:** [Annotation Processors → Registration](#13-annotation-processors/sec-2-h0) · [Annotation Processors → Usage](#13-annotation-processors/sec-2-h1)
+
 ### 1.5. Processing Rounds
 
 Add a test: a `@GenerateBuilder` class has a field whose type was itself generated in the first round (`FlightBuilder`). The processor does not fail and does not generate a file twice — `Filer` throws no `FilerException`.
 
+📖 **Reading:** [Annotation Processors → How It Works](#13-annotation-processors/sec-1)
+
 ## Stage 2: An Immutability Check
 
 `ImmutableChecker` is a second processor (or a second part of the first one) for `@Immutable`.
+
+📖 **Reading:** [Annotation Processors → How It Works](#13-annotation-processors/sec-1) · [Classes → Immutable Classes](#04-classes/sec-8)
 
 ### Rules
 
@@ -153,6 +165,8 @@ Prints:
 
 Run it with different GCs and compare the collector names.
 
+📖 **Reading:** [JVM and Garbage Collection → JVM Memory Areas](#13-jvm-gc/sec-0) · [JVM and Garbage Collection → The Main Options](#13-jvm-gc/sec-2-h1)
+
 ### 3.2. Object Sizes
 
 Estimate the memory (the difference in used heap before and after creation, with `System.gc()` and a pause) and print a table:
@@ -166,6 +180,8 @@ ArrayList<Integer> (1M)       19.5   20
 
 Run it again with `-XX:-UseCompressedOops` and add a second column.
 
+📖 **Reading:** [JVM and Garbage Collection → What an Object Looks Like in Memory](#13-jvm-gc/sec-0-h0)
+
 ### 3.3. The Class Lifecycle
 
 A `Lazy` class with a static initializer that prints `Lazy initialized`. In `main`:
@@ -175,6 +191,8 @@ A `Lazy` class with a static initializer that prints `Lazy initialized`. In `mai
 3. `Lazy.value()` — now it has.
 
 Run with `-Xlog:class+load` and find the line loading `Lazy` between `before` and the first use.
+
+📖 **Reading:** [JVM and Garbage Collection → The Class Lifecycle](#13-jvm-gc/sec-0-h1)
 
 ### 3.4. GcBench
 
@@ -191,6 +209,8 @@ gc=G1 pauses=142 max=18 ms total=1204 ms requests=8123456
 
 A `gc-bench.sh` script runs `GcBench` with `-Xmx512m` and each of `-XX:+UseSerialGC`, `-XX:+UseParallelGC`, `-XX:+UseG1GC`, `-XX:+UseZGC`, and combines the four lines into a table. Two more runs: G1 with `-XX:MaxGCPauseMillis=50` and Parallel with `-Xmn64m`.
 
+📖 **Reading:** [JVM and Garbage Collection → HotSpot Garbage Collectors](#13-jvm-gc/sec-2) · [JVM and Garbage Collection → Throughput vs Latency vs Memory](#13-jvm-gc/sec-2-h0) · [JVM and Garbage Collection → The Generational Hypothesis](#13-jvm-gc/sec-1-h0)
+
 ## Stage 4: References and Memory Leaks
 
 ### 4.1. Reference Types
@@ -203,6 +223,8 @@ A `gc-bench.sh` script runs `GcBench` with `-Xmx512m` and each of `-XX:+UseSeria
 
 A `valueReferencingKeyLeaks()` test: if `Metadata` holds a reference to its own key, the `WeakHashMap` entry does **not** disappear.
 
+📖 **Reading:** [JVM and Garbage Collection → Reference Types and Memory Leaks](#13-jvm-gc/sec-3)
+
 ### 4.2. LeakyServer — Three Leaks
 
 The given "server" handles requests. Add **three** classic leaks, each behind its own flag:
@@ -213,16 +235,22 @@ The given "server" handles requests. Add **three** classic leaks, each behind it
 | `--leak-cache` | an unbounded `HashMap` cache with a key whose `hashCode` changes after insertion |
 | `--leak-threadlocal` | a `ThreadLocal` with a large buffer in a thread pool without `remove()` |
 
+📖 **Reading:** [JVM and Garbage Collection → Typical Memory Leaks in Java](#13-jvm-gc/sec-3-h0)
+
 ### 4.3. Diagnostics
 
 1. Run with `-Xmx128m -XX:+HeapDumpOnOutOfMemoryError`.
 2. Watch `jstat -gcutil <pid> 1000` (Old Gen grows after every Full GC) and `jcmd <pid> GC.class_histogram`.
 3. Take a dump with `jcmd <pid> GC.heap_dump leak.hprof`, open it in VisualVM or Eclipse MAT and find the **path to the GC root** for each leak.
 
+📖 **Reading:** [JVM and Garbage Collection → Diagnostics](#13-jvm-gc/sec-4) · [JVM and Garbage Collection → How to Look for a Leak](#13-jvm-gc/sec-4-h0)
+
 ### 4.4. Fixes
 
 * Fix all three leaks — the flags stay, but now enable the fixed behavior.
 * A `noLeaks()` test: 50,000 requests with all three flags — the used heap after `System.gc()` does not exceed 20 MB.
+
+📖 **Reading:** [JVM and Garbage Collection → Typical Memory Leaks in Java](#13-jvm-gc/sec-3-h0) · [JVM and Garbage Collection → Reference Types and Memory Leaks](#13-jvm-gc/sec-3)
 
 ### 4.5. GraalVM Native Image (Bonus)
 
@@ -230,3 +258,5 @@ The given "server" handles requests. Add **three** classic leaks, each behind it
 * Generate the reflection configuration with the `-agentlib:native-image-agent` agent.
 
 Commit (without `*.hprof` files and GC logs — they are large), tag it `lab25` and push.
+
+📖 **Reading:** [JVM and Garbage Collection → GraalVM and Native Image (AOT)](#13-jvm-gc/sec-5)

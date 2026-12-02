@@ -70,6 +70,8 @@ try (PreparedStatement ps = c.prepareStatement("SELECT * FROM links WHERE code =
 
 Time always comes from an injected `Clock`; there is no argument-less `LocalDateTime.now()` anywhere.
 
+📖 **Reading:** [Records (Java 16)](#05-records/sec-0) · [Patterns in Practice → The Solution: a Builder](#14-patterns-practice/sec-1-h1)
+
 ### 1.2. Patterns
 
 | Pattern | Classes | Requirements |
@@ -79,11 +81,15 @@ Time always comes from an injected `Clock`; there is no argument-less `LocalDate
 | **Decorator** | `CachingLinkReader implements LinkReader` | wraps any `LinkReader`, an LRU cache of 1000 entries; `LinkService` does not know about the cache |
 | **Observer** | `ClickListener`: `StatsListener`, `ClickRecorder` | after every visit `LinkService` notifies the listeners; a failing listener does not break the redirect |
 
+📖 **Reading:** [Patterns in Practice → Strategy: an Interchangeable Algorithm](#14-patterns-practice/sec-4) · [Patterns in Practice → Factory: Hiding the Creation Logic](#14-patterns-practice/sec-2) · [Patterns in Practice → Decorator: New Behavior without Changing the Class](#14-patterns-practice/sec-5)
+
 ### 1.3. SOLID
 
 * **ISP**: instead of one "fat" repository — `LinkReader` (`findByCode`), `LinkWriter` (`save`, `delete`), `ClickRepository`.
 * **DIP**: `LinkService` depends only on interfaces received through its constructor.
 * `CodeGenerators` keeps no mutable state between `fromConfig` calls.
+
+📖 **Reading:** [SOLID and Design Patterns → What SOLID Is](#14-solid-patterns/sec-0-h0) · [SOLID and Design Patterns → Dependency Injection](#14-solid-patterns/sec-5-h2)
 
 ## Stage 2: Tests
 
@@ -94,6 +100,8 @@ A `@ParameterizedTest` with `@CsvSource`:
 * encoding and decoding;
 * the edge values `0` and `Long.MAX_VALUE`;
 * `assertThrows` for invalid characters.
+
+📖 **Reading:** [Testing with JUnit 5 → Parameterized Tests, Timeouts, Temporary Files](#14-testing/sec-2) · [Testing with JUnit 5 → AssertJ — Readable Assertions](#14-testing/sec-3)
 
 ### 2.2. LinkService with Mockito
 
@@ -108,6 +116,8 @@ A `@ParameterizedTest` with `@CsvSource`:
 
 Do **not** mock records, `Clock` or `Base62` — use the real ones (`Clock.fixed`).
 
+📖 **Reading:** [Logging and Mockito → Mockito: Testing in Isolation](#14-logging-mockito/sec-3) · [Logging and Mockito → Mockito: Advanced Features](#14-logging-mockito/sec-4)
+
 ### 2.3. Test Structure
 
 * `@Nested` classes for scenarios: `WhenAliasIsTaken`, `WhenLinkExpired`.
@@ -116,10 +126,14 @@ Do **not** mock records, `Clock` or `Base62` — use the real ones (`Clock.fixed
 * `assertTimeout` — generating 100,000 codes in < 1 s.
 * AssertJ: `extracting`, `containsExactly`, `satisfies`, `hasMessageContaining`.
 
+📖 **Reading:** [Testing with JUnit 5 → Project and Package Structure](#14-testing/sec-0) · [Testing with JUnit 5 → What and How to Test](#14-testing/sec-4)
+
 ### 2.4. JaCoCo
 
 * The report at `target/site/jacoco/index.html`.
 * A `check` rule: **≥ 80%** line coverage for the `service` package; below that the build fails.
+
+📖 **Reading:** [Testing with JUnit 5 → Code Coverage (JaCoCo)](#14-testing/sec-4-h3)
 
 ## Stage 3: JDBC
 
@@ -150,6 +164,8 @@ CREATE INDEX idx_clicks_link_at ON clicks(link_id, at);
 * lookups return an `Optional`;
 * a `UNIQUE` violation (`SQLState` `23505`) → the domain `AliasTakenException`.
 
+📖 **Reading:** [Databases and JDBC → JDBC: Connections and Queries](#14-jdbc/sec-2) · [Databases and JDBC → Getting the Generated id](#14-jdbc/sec-2-h0) · [Databases and JDBC → The Repository Pattern and an Overview of ORM](#14-jdbc/sec-5)
+
 ### 3.2. SQL Injection
 
 An integration test looks up the code `x' OR '1'='1`:
@@ -158,6 +174,8 @@ An integration test looks up the code `x' OR '1'='1`:
 | --- | --- |
 | `JdbcLinkRepository` (`PreparedStatement`) | empty |
 | a test-only `UnsafeLinkReader` with string concatenation | **all** links |
+
+📖 **Reading:** [Databases and JDBC → SQL Injection](#14-jdbc/sec-3) · [Databases and JDBC → The Protection — PreparedStatement](#14-jdbc/sec-3-h0)
 
 ### 3.3. The recordClick Transaction
 
@@ -168,21 +186,29 @@ An integration test looks up the code `x' OR '1'='1`:
 
 `setAutoCommit(false)`, `commit`, `rollback` in `catch`. Test: the second operation fails → nothing appears in `clicks`.
 
+📖 **Reading:** [Databases and JDBC → Transactions (ACID)](#14-jdbc/sec-4-h0)
+
 ### 3.4. Batch Insert
 
 `importCsv(Path)` adds 10,000 links via `addBatch`/`executeBatch` in one transaction.
 
 `ImportBench` (`main`) prints the time of the batch insert and of one-by-one inserts with `autoCommit = true`.
 
+📖 **Reading:** [Databases and JDBC → Batch Operations](#14-jdbc/sec-4-h1)
+
 ### 3.5. Reports
 
 * the top 10 links by visits over the last 7 days — `JOIN` + `GROUP BY` + `ORDER BY` + `LIMIT`;
 * the number of visits per day for one link.
 
+📖 **Reading:** [Databases and JDBC → JOIN — Data from Several Tables](#14-jdbc/sec-1-h3) · [Databases and JDBC → Aggregation — GROUP BY](#14-jdbc/sec-1-h4)
+
 ### 3.6. A Connection Pool
 
 * HikariCP, `maximumPoolSize = 10`; the `DataSource` is injected into the repositories.
 * Integration tests — on H2 in PostgreSQL mode (or Testcontainers with PostgreSQL — optional).
+
+📖 **Reading:** [Databases and JDBC → Connection Pools](#14-jdbc/sec-4-h2)
 
 ## Stage 4: HTTP, Logging, Docker
 
@@ -207,6 +233,8 @@ A single error format:
 {"error": "ALIAS_TAKEN", "message": "...", "requestId": "..."}
 ```
 
+📖 **Reading:** [HTTP, REST and JSON → The Simplest HTTP Server without Frameworks](#14-http-rest/sec-6) · [HTTP, REST and JSON → REST APIs](#14-http-rest/sec-2) · [HTTP, REST and JSON → Status Codes](#14-http-rest/sec-1-h1)
+
 ### 4.2. An e2e Test
 
 Via `java.net.http.HttpClient` with `followRedirects(Redirect.NEVER)`:
@@ -217,6 +245,8 @@ Via `java.net.http.HttpClient` with `followRedirects(Redirect.NEVER)`:
 4. delete it;
 5. visit again — `404`.
 
+📖 **Reading:** [HTTP, REST and JSON → The Client: HttpClient](#14-http-rest/sec-4) · [HTTP, REST and JSON → Deserializing JSON with Jackson](#14-http-rest/sec-5)
+
 ### 4.3. LinkChecker
 
 Before creating a link it checks that the target URL is reachable with a `HEAD` request:
@@ -224,6 +254,8 @@ Before creating a link it checks that the target URL is reachable with a `HEAD` 
 * a 2 s timeout;
 * **retries** with exponential backoff of 100, 200, 400 ms for `429`/`503`/timeouts;
 * the `Retry-After` header is honoured.
+
+📖 **Reading:** [HTTP, REST and JSON → The Client: HttpClient](#14-http-rest/sec-4) · [HTTP, REST and JSON → Retries](#14-http-rest/sec-4-h1) · [Virtual Threads → Creating](#09-virtual-threads/sec-1)
 
 ### 4.4. Logging
 
@@ -251,6 +283,8 @@ Tests:
 | `mdcIsCleared()` | after a request is handled, `MDC.get("requestId")` in the handler thread is `null` |
 | `queryIsMasked()` | `mask("https://a.com/p?token=1")` → `https://a.com/p?***` |
 
+📖 **Reading:** [Logging and Mockito → SLF4J and Logback](#14-logging-mockito/sec-1) · [Logging and Mockito → MDC — the Request Context](#14-logging-mockito/sec-2-h0) · [Logging and Mockito → What NOT to Log](#14-logging-mockito/sec-2-h1)
+
 ### 4.5. Docker
 
 **A multi-stage `Dockerfile`:**
@@ -274,3 +308,5 @@ Check: change one line of code and rebuild — the `dependency:go-offline` step 
 * `docker compose down -v` removes everything.
 
 Commit, tag it `lab26` and push.
+
+📖 **Reading:** [Docker → A Dockerfile for a Java Application](#14-docker/sec-1) · [Docker → Multi-Stage Builds and Layer Caching](#14-docker/sec-2) · [Docker Compose: an Application + a Database](#14-docker/sec-3)

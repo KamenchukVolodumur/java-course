@@ -95,6 +95,8 @@ String r = switch (o) {                          // зіставлення зі 
 | \`boolean sameValue(Integer a, Integer b)\` | порівняння значень, безпечне для \`null\` (обидва \`null\` → \`true\`) |
 | \`int countLetters(String s)\` | кількість **кодових точок**-літер (\`codePoints()\` + \`Character.isLetter\`) |
 
+📖 **Матеріал:** [Примітивні типи → Переповнення](#03-primitive-types/sec-1-h2) · [Примітивні типи → Перетворення числових типів](#03-primitive-types/sec-1) · [Примітивні типи → Тип char і Unicode](#03-primitive-types/sec-4) · [Примітивні типи → Перетворення рядків і чисел](#03-primitive-types/sec-5)
+
 ### Перевірка
 
 Розкоментуйте блок \`STAGE 1\` у \`TextKitChecks\` і запустіть \`main\`: кожен рядок друкує \`OK\`, \`FAIL\` (з очікуваним і фактичним значенням) або \`TODO\`.
@@ -115,6 +117,8 @@ new BigDecimal("2.50").equals(new BigDecimal("2.5"))
 
 * \`assertThrows(NullPointerException.class, ...)\` — автоматичне розпакування \`Integer n = null; int m = n;\`.
 * \`assertNotEquals(new BigDecimal("0.1"), new BigDecimal(0.1))\`.
+
+📖 **Матеріал:** [Примітивні типи → Числові підвищення в виразах](#03-primitive-types/sec-1-h3) · [Примітивні типи → Особливі значення дробових типів](#03-primitive-types/sec-1-h4) · [Примітивні типи → Автоупакування](#03-primitive-types/sec-6)
 `
     },
     {
@@ -135,6 +139,8 @@ new BigDecimal("2.50").equals(new BigDecimal("2.5"))
 | \`String escapeJson(String s)\` | \`"\` → \`\\"\`, \`\\\` → \`\\\\\`, перенос рядка → \`\\n\`, табуляція → \`\\t\` |
 | \`String table(String[] headers, String[][] rows)\` | ширина стовпця — максимальна довжина значення; без пробілів у кінці рядків (\`stripTrailing\`) |
 | \`String receipt(String customer, String[] names, double[] prices)\` | **текстовий блок** + \`String.format(Locale.ROOT, ...)\` |
+
+📖 **Матеріал:** [Рядки → Основні методи](#03-strings/sec-4) · [Рядки → Змінювані рядки: StringBuilder](#03-strings/sec-3) · [Рядки → Форматування рядків](#03-strings/sec-7)
 
 ### Перевірка
 
@@ -183,6 +189,8 @@ String e = fpart + "va";
 "apple".compareTo("banana") < 0    "Ab".equalsIgnoreCase("aB")       " ".isEmpty()       " ".isBlank()
 \`\`\`
 
+📖 **Матеріал:** [Рядки → Порівняння рядків і String Pool](#03-strings/sec-1) · [Рядки → Екранування символів](#03-strings/sec-5)
+
 ### Вимір у TextKitDemo
 
 Склейте 100 000 рядків \`"x"\` двома способами — \`s += "x"\` і \`StringBuilder\` — і надрукуйте:
@@ -190,6 +198,8 @@ String e = fpart + "va";
 \`\`\`text
 concat +=: 1234 ms, StringBuilder: 2 ms
 \`\`\`
+
+📖 **Матеріал:** [Рядки → Змінювані рядки: StringBuilder](#03-strings/sec-3)
 `
     },
     {
@@ -207,6 +217,8 @@ concat +=: 1234 ms, StringBuilder: 2 ms
 | \`int max(int first, int... rest)\` | хоча б один аргумент гарантовано на етапі компіляції |
 | \`void fillAll(Object[] target, Object value)\` | \`Arrays.fill\` |
 
+📖 **Матеріал:** [Масиви → Клас Arrays](#03-arrays/sec-1) · [Масиви → Багатовимірні масиви](#03-arrays/sec-3) · [Масиви → Змінна кількість аргументів (varargs)](#03-arrays/sec-4)
+
 ### Перевірка
 
 Розкоментуйте блок \`STAGE 3\` у \`TextKitChecks\` і запустіть \`main\`: кожен рядок друкує \`OK\`, \`FAIL\` (з очікуваним і фактичним значенням) або \`TODO\`.
@@ -219,6 +231,8 @@ concat +=: 1234 ms, StringBuilder: 2 ms
 * \`equals\` через \`getClass()\`;
 * \`hashCode\` через \`Objects.hash\`, узгоджений з \`equals\`.
 
+📖 **Матеріал:** [Клас Object → equals і hashCode](#03-object/sec-4) · [Клас Object → toString](#03-object/sec-3)
+
 ### Polygon
 
 \`class Polygon implements Cloneable\`:
@@ -226,6 +240,8 @@ concat +=: 1234 ms, StringBuilder: 2 ms
 * зберігає \`Point[] vertices\`, має \`void move(int index, Point p)\`;
 * \`clone()\` повертає \`Polygon\` (коваріантний тип), не кидає checked-винятку;
 * \`clone()\` копіює **масив**: після \`copy.move(0, ...)\` оригінал не змінюється. \`Point\` незмінний, тож самі точки копіювати не треба.
+
+📖 **Матеріал:** [Клас Object → clone](#03-object/sec-6) · [Масиви примітивів і масиви посилань](#03-arrays/sec-0-h0)
 
 ### PitfallsTest: масиви
 
@@ -238,6 +254,8 @@ concat +=: 1234 ms, StringBuilder: 2 ms
 | \`Arrays.asList(arr).add(1)\` | \`assertThrows(UnsupportedOperationException.class, ...)\` |
 | \`Arrays.binarySearch(new int[]{1, 3, 5, 7}, 4)\` | \`assertEquals\` |
 | \`copy.move(0, ...)\` після \`clone()\` | вершина оригіналу не змінилась |
+
+📖 **Матеріал:** [Масиви → Коваріантність масивів](#03-arrays/sec-2) · [Масиви → Клас Arrays](#03-arrays/sec-1)
 `
     },
     {
@@ -258,6 +276,8 @@ concat +=: 1234 ms, StringBuilder: 2 ms
 | \`Point p\` | \`"point (1, 2)"\` |
 | решта | \`"other: " + назва класу\` |
 
+📖 **Матеріал:** [Інструкції → Зіставлення зі зразком у switch (Java 21)](#03-statements/sec-4)
+
 ### Describer: daysIn — стрілки й yield
 
 \`int daysIn(String month, int year)\`:
@@ -265,6 +285,8 @@ concat +=: 1234 ms, StringBuilder: 2 ms
 * switch-вираз зі стрілками і кількома мітками: \`case "APR", "JUN", "SEP", "NOV" -> 30;\`;
 * для лютого — блок з \`yield\` і перевіркою високосного року;
 * регістр не важливий; невідомий місяць → \`IllegalArgumentException\`.
+
+📖 **Матеріал:** [Інструкції → Вираз switch](#03-statements/sec-3) · [Інструкції → Стрілкові гілки](#03-statements/sec-2-h1)
 
 ### Describer: perks — класичний switch
 
@@ -277,10 +299,14 @@ concat +=: 1234 ms, StringBuilder: 2 ms
 | 1 | \`"bronze"\` |
 | інше | виняток |
 
+📖 **Матеріал:** [Інструкції → Класичний switch: fall-through](#03-statements/sec-2-h0)
+
 ### Describer: мітки
 
 * \`record Cell(int row, int col)\` і \`Cell find(int[][] m, int target)\` — пошук з \`break outer;\`; не знайдено → \`null\`.
 * \`int rowsWithoutNegatives(int[][] m)\` — з \`continue outer;\`.
+
+📖 **Матеріал:** [Інструкції → Мітки, break і continue](#03-statements/sec-1)
 
 ### Params
 
@@ -292,6 +318,8 @@ concat +=: 1234 ms, StringBuilder: 2 ms
 | \`void reset(StringBuilder sb)\` | \`sb = new StringBuilder()\` |
 | \`void clear(StringBuilder sb)\` | \`sb.setLength(0)\` |
 | \`greet(String name)\` | значення за замовчуванням через перевантаження: \`greet(name, "Hello")\` |
+
+📖 **Матеріал:** [Параметри методів → Лише за значенням](#03-parameters/sec-0) · [Параметри методів → Як повернути кілька значень](#03-parameters/sec-1) · [Параметри методів → Змінна кількість аргументів (varargs)](#03-parameters/sec-3)
 
 ### PitfallsTest: параметри і перевантаження
 
@@ -314,10 +342,14 @@ f(5)   f(5L)   f('a')   f((short) 1)   f(Integer.valueOf(5))   f("s")   f()
 
 **\`@Test void defaults()\`** — клас з полями \`int\`, \`boolean\`, \`char\`, \`double\`, \`String\` без ініціалізації; перевірте їхні значення за замовчуванням.
 
+📖 **Матеріал:** [Параметри методів → Перевантаження методів](#03-parameters/sec-4) · [Параметри методів → Лише за значенням](#03-parameters/sec-0)
+
 ### Змінні
 
 * У \`TextKitDemo\` перепишіть щонайменше 5 оголошень через \`var\`.
 * Додайте лямбду, що захоплює лічильник циклу. Прямо так вона не компілюється — виправте через effectively final копію.
+
+📖 **Матеріал:** [Змінні → Виведення типу: var](#03-variables/sec-2) · [Змінні → final і effectively final](#03-variables/sec-3) · [Змінні → Область видимості](#03-variables/sec-5)
 
 ### Пакети
 
@@ -327,6 +359,8 @@ f(5)   f(5L)   f('a')   f((short) 1)   f(Integer.valueOf(5))   f("s")   f()
 * \`TextKitDemo.VERSION\` — \`public static final String\`; використайте його з іншого пакета через статичний імпорт.
 
 Закомітьте, позначте тегом \`lab15\` і запуште.
+
+📖 **Матеріал:** [Пакети та import → Інструкція import](#03-packages/sec-1) · [Пакети та import → Статичний імпорт](#03-packages/sec-2) · [Пакети та import → package-info.java](#03-packages/sec-4)
 `
     }
   ]

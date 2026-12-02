@@ -11,6 +11,7 @@
     "prebuild": "npm run starters",
     "build": "vite build",
     "lint": "oxlint",
+    "check:links": "node scripts/check-lecture-links.mjs",
     "preview": "vite preview",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist"

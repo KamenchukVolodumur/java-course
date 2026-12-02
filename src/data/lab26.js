@@ -75,6 +75,8 @@ try (PreparedStatement ps = c.prepareStatement("SELECT * FROM links WHERE code =
 
 Час завжди береться з інжектованого \`Clock\`, ніде немає \`LocalDateTime.now()\` без аргументів.
 
+📖 **Матеріал:** [Records (Java 16)](#05-records/sec-0) · [Патерни на практиці → Рішення: Builder](#14-patterns-practice/sec-1-h1)
+
 ### 1.2. Патерни
 
 | Патерн | Класи | Вимоги |
@@ -84,11 +86,15 @@ try (PreparedStatement ps = c.prepareStatement("SELECT * FROM links WHERE code =
 | **Decorator** | \`CachingLinkReader implements LinkReader\` | обгортає будь-який \`LinkReader\`, LRU-кеш на 1000 записів; \`LinkService\` не знає про кеш |
 | **Observer** | \`ClickListener\`: \`StatsListener\`, \`ClickRecorder\` | після кожного переходу \`LinkService\` сповіщає слухачів; збій слухача не ламає редирект |
 
+📖 **Матеріал:** [Патерни на практиці → Strategy: змінний алгоритм](#14-patterns-practice/sec-4) · [Патерни на практиці → Factory: приховуємо логіку створення](#14-patterns-practice/sec-2) · [Патерни на практиці → Decorator: нова поведінка без зміни класу](#14-patterns-practice/sec-5)
+
 ### 1.3. SOLID
 
 * **ISP**: замість одного «товстого» репозиторію — \`LinkReader\` (\`findByCode\`), \`LinkWriter\` (\`save\`, \`delete\`), \`ClickRepository\`.
 * **DIP**: \`LinkService\` залежить лише від інтерфейсів, отриманих через конструктор.
 * \`CodeGenerators\` не зберігає змінюваного стану між викликами \`fromConfig\`.
+
+📖 **Матеріал:** [SOLID і патерни проєктування → Що таке SOLID](#14-solid-patterns/sec-0-h0) · [SOLID і патерни проєктування → Dependency Injection](#14-solid-patterns/sec-5-h2)
 `
     },
     {
@@ -101,6 +107,8 @@ try (PreparedStatement ps = c.prepareStatement("SELECT * FROM links WHERE code =
 * кодування і декодування;
 * граничні значення \`0\` і \`Long.MAX_VALUE\`;
 * \`assertThrows\` для некоректних символів.
+
+📖 **Матеріал:** [Тестування з JUnit 5 → Параметризовані тести, тайм-аути, тимчасові файли](#14-testing/sec-2) · [Тестування з JUnit 5 → AssertJ — читабельні перевірки](#14-testing/sec-3)
 
 ### 2.2. LinkService з Mockito
 
@@ -115,6 +123,8 @@ try (PreparedStatement ps = c.prepareStatement("SELECT * FROM links WHERE code =
 
 Records, \`Clock\` і \`Base62\` **не** мокайте — беріть справжні (\`Clock.fixed\`).
 
+📖 **Матеріал:** [Логування і Mockito → Mockito: тестування в ізоляції](#14-logging-mockito/sec-3) · [Логування і Mockito → Mockito: просунуті можливості](#14-logging-mockito/sec-4)
+
 ### 2.3. Структура тестів
 
 * \`@Nested\` класи для сценаріїв: \`WhenAliasIsTaken\`, \`WhenLinkExpired\`.
@@ -123,10 +133,14 @@ Records, \`Clock\` і \`Base62\` **не** мокайте — беріть спр
 * \`assertTimeout\` — генерування 100 000 кодів < 1 с.
 * AssertJ: \`extracting\`, \`containsExactly\`, \`satisfies\`, \`hasMessageContaining\`.
 
+📖 **Матеріал:** [Тестування з JUnit 5 → Структура проєкту і пакетів](#14-testing/sec-0) · [Тестування з JUnit 5 → Що і як тестувати](#14-testing/sec-4)
+
 ### 2.4. JaCoCo
 
 * Звіт \`target/site/jacoco/index.html\`.
 * Правило \`check\`: **≥ 80 %** рядків для пакета \`service\`; менше — збирання падає.
+
+📖 **Матеріал:** [Тестування з JUnit 5 → Покриття коду (JaCoCo)](#14-testing/sec-4-h3)
 `
     },
     {
@@ -159,6 +173,8 @@ CREATE INDEX idx_clicks_link_at ON clicks(link_id, at);
 * пошук повертає \`Optional\`;
 * порушення \`UNIQUE\` (\`SQLState\` \`23505\`) → доменний \`AliasTakenException\`.
 
+📖 **Матеріал:** [Бази даних і JDBC → JDBC: з'єднання і запити](#14-jdbc/sec-2) · [Бази даних і JDBC → Отримання згенерованого id](#14-jdbc/sec-2-h0) · [Бази даних і JDBC → Патерн Repository і огляд ORM](#14-jdbc/sec-5)
+
 ### 3.2. SQL-ін'єкція
 
 Інтеграційний тест шукає код \`x' OR '1'='1\`:
@@ -167,6 +183,8 @@ CREATE INDEX idx_clicks_link_at ON clicks(link_id, at);
 | --- | --- |
 | \`JdbcLinkRepository\` (\`PreparedStatement\`) | порожньо |
 | тестова \`UnsafeLinkReader\` з конкатенацією рядків | **усі** посилання |
+
+📖 **Матеріал:** [Бази даних і JDBC → SQL-ін'єкції](#14-jdbc/sec-3) · [Бази даних і JDBC → Захист — PreparedStatement](#14-jdbc/sec-3-h0)
 
 ### 3.3. Транзакція recordClick
 
@@ -177,21 +195,29 @@ CREATE INDEX idx_clicks_link_at ON clicks(link_id, at);
 
 \`setAutoCommit(false)\`, \`commit\`, \`rollback\` у \`catch\`. Тест: друга операція падає → у \`clicks\` нічого не з'являється.
 
+📖 **Матеріал:** [Бази даних і JDBC → Транзакції (ACID)](#14-jdbc/sec-4-h0)
+
 ### 3.4. Пакетна вставка
 
 \`importCsv(Path)\` додає 10 000 посилань через \`addBatch\`/\`executeBatch\` в одній транзакції.
 
 \`ImportBench\` (\`main\`) друкує час пакетної вставки і поштучної з \`autoCommit = true\`.
 
+📖 **Матеріал:** [Бази даних і JDBC → Пакетні операції](#14-jdbc/sec-4-h1)
+
 ### 3.5. Звіти
 
 * топ-10 посилань за переходами за останні 7 днів — \`JOIN\` + \`GROUP BY\` + \`ORDER BY\` + \`LIMIT\`;
 * кількість переходів по днях для одного посилання.
 
+📖 **Матеріал:** [Бази даних і JDBC → JOIN — дані з кількох таблиць](#14-jdbc/sec-1-h3) · [Бази даних і JDBC → Агрегація — GROUP BY](#14-jdbc/sec-1-h4)
+
 ### 3.6. Пул з'єднань
 
 * HikariCP, \`maximumPoolSize = 10\`; \`DataSource\` інжектується в репозиторії.
 * Інтеграційні тести — на H2 в режимі PostgreSQL (або Testcontainers з PostgreSQL — за бажанням).
+
+📖 **Матеріал:** [Бази даних і JDBC → Пул з'єднань](#14-jdbc/sec-4-h2)
 `
     },
     {
@@ -218,6 +244,8 @@ CREATE INDEX idx_clicks_link_at ON clicks(link_id, at);
 {"error": "ALIAS_TAKEN", "message": "...", "requestId": "..."}
 \`\`\`
 
+📖 **Матеріал:** [HTTP, REST і JSON → Найпростіший HTTP-сервер без фреймворків](#14-http-rest/sec-6) · [HTTP, REST і JSON → REST API](#14-http-rest/sec-2) · [HTTP, REST і JSON → Коди статусу](#14-http-rest/sec-1-h1)
+
 ### 4.2. e2e-тест
 
 Через \`java.net.http.HttpClient\` з \`followRedirects(Redirect.NEVER)\`:
@@ -228,6 +256,8 @@ CREATE INDEX idx_clicks_link_at ON clicks(link_id, at);
 4. видалити;
 5. перейти ще раз — \`404\`.
 
+📖 **Матеріал:** [HTTP, REST і JSON → Клієнт: HttpClient](#14-http-rest/sec-4) · [HTTP, REST і JSON → Десеріалізація JSON через Jackson](#14-http-rest/sec-5)
+
 ### 4.3. LinkChecker
 
 Перед створенням перевіряє доступність цільового URL запитом \`HEAD\`:
@@ -235,6 +265,8 @@ CREATE INDEX idx_clicks_link_at ON clicks(link_id, at);
 * тайм-аут 2 с;
 * **повторні спроби** з експоненційною затримкою 100, 200, 400 мс для \`429\`/\`503\`/тайм-аутів;
 * заголовок \`Retry-After\` поважається.
+
+📖 **Матеріал:** [HTTP, REST і JSON → Клієнт: HttpClient](#14-http-rest/sec-4) · [HTTP, REST і JSON → Повторні спроби](#14-http-rest/sec-4-h1) · [Віртуальні потоки → Створення](#09-virtual-threads/sec-1)
 
 ### 4.4. Логування
 
@@ -262,6 +294,8 @@ URL логуйте з замаскованим query-рядком: \`https://exa
 | \`mdcIsCleared()\` | після обробки запиту \`MDC.get("requestId")\` у потоці обробника — \`null\` |
 | \`queryIsMasked()\` | \`mask("https://a.com/p?token=1")\` → \`https://a.com/p?***\` |
 
+📖 **Матеріал:** [Логування і Mockito → SLF4J і Logback](#14-logging-mockito/sec-1) · [Логування і Mockito → MDC — контекст запиту](#14-logging-mockito/sec-2-h0) · [Логування і Mockito → Що НЕ логувати](#14-logging-mockito/sec-2-h1)
+
 ### 4.5. Docker
 
 **Багатоетапний \`Dockerfile\`:**
@@ -285,6 +319,8 @@ URL логуйте з замаскованим query-рядком: \`https://exa
 * \`docker compose down -v\` прибирає все.
 
 Закомітьте, позначте тегом \`lab26\` і запуште.
+
+📖 **Матеріал:** [Dockerfile для Java-застосунку](#14-docker/sec-1) · [Docker → Багатоетапне збирання і кешування шарів](#14-docker/sec-2) · [Docker Compose: застосунок + база даних](#14-docker/sec-3)
 `
     }
   ]

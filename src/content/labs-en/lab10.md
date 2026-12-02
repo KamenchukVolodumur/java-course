@@ -129,6 +129,8 @@ public final class Database {
 }
 ```
 
+📖 **Reading:** [Databases and JDBC → Creating the Schema (DDL)](#14-jdbc/sec-0-h0) · [Primitive Types → BigDecimal and BigInteger](#03-primitive-types/sec-2)
+
 ### Pesel
 
 ```java
@@ -141,6 +143,8 @@ public final class Pesel {
 The check digit rule: the weights `1 3 7 9 1 3 7 9 1 3` for the first 10 digits, `S = Σ dᵢ·wᵢ`, the check digit = `(10 − S mod 10) mod 10`, and it must equal the 11th digit. Valid examples: `44051401359`, `02070803628`.
 
 * Read `schema.sql` from the classpath (`Database.class.getResourceAsStream("/schema.sql")`) and run it with `Statement.execute`.
+
+📖 **Reading:** [Records → The Compact Constructor](#05-records/sec-1-h0) · [Primitive Types → The char Type and Unicode](#03-primitive-types/sec-4)
 
 ## Stage 2: A JDBC Repository
 
@@ -164,6 +168,8 @@ public class DataAccessException extends RuntimeException { ... }   // an unchec
 > [!TIP]
 > `DataAccessException` is unchecked: the service layer should not know about `SQLException`. Spring works the same way (`org.springframework.dao.DataAccessException`).
 
+📖 **Reading:** [Databases and JDBC → JDBC: Connections and Queries](#14-jdbc/sec-2) · [Databases and JDBC → Getting the Generated id](#14-jdbc/sec-2-h0) · [Databases and JDBC → The Protection — PreparedStatement](#14-jdbc/sec-3-h0) · [Databases and JDBC → The Repository Pattern and an Overview of ORM](#14-jdbc/sec-5)
+
 ## Stage 3: A Transactional Transfer
 
 Implement `transfer(from, to, amount)` in `JdbcClientRepository` **in one transaction**:
@@ -175,6 +181,8 @@ Implement `transfer(from, to, amount)` in `JdbcClientRepository` **in one transa
 
 > [!IMPORTANT]
 > The `balance >= ?` condition inside the `UPDATE` itself makes the check and the debit **atomic** at the database level. The "first SELECT the balance, then UPDATE" variant has a race: two parallel transfers can both see a sufficient balance.
+
+📖 **Reading:** [Databases and JDBC → Transactions (ACID)](#14-jdbc/sec-4-h0) · [Exceptions → Custom Exception Types](#05-exceptions/sec-5) · [Exceptions → Rethrowing and Cause Chains](#05-exceptions/sec-4)
 
 ### The Given Integration Test (a Fragment)
 
@@ -239,6 +247,8 @@ public class ClientService {
 > [!NOTE]
 > Why `WARN` and not `ERROR` for "insufficient funds"? It is an expected business situation, and the system behaved correctly. `ERROR` means someone needs to step in. If every rejection is marked as `ERROR`, real failures get lost among them.
 
+📖 **Reading:** [Logging and Mockito → SLF4J and Logback](#14-logging-mockito/sec-1) · [Logging and Mockito → Log Levels](#14-logging-mockito/sec-1-h0)
+
 ## Stage 5: Unit Tests with Mockito
 
 Write `ClientServiceTest` **without a database**: `ClientRepository` is a mock. At a minimum:
@@ -286,3 +296,5 @@ class ClientServiceTest {
 > If a test needs 10 lines of `when(...)`, it is a sign that the service does too much or that the test checks the implementation rather than the behavior. An alternative to a mock is a simple **fake**: an `InMemoryClientRepository` on a `HashMap`.
 
 Commit, tag it `lab10` and push. The code of this lab will be needed in lab 12.
+
+📖 **Reading:** [Logging and Mockito → Mockito: Testing in Isolation](#14-logging-mockito/sec-3) · [Logging and Mockito → Verifying Interactions](#14-logging-mockito/sec-4-h1) · [Logging and Mockito → ArgumentCaptor — What Exactly Was Passed](#14-logging-mockito/sec-4-h2)

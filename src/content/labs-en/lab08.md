@@ -127,6 +127,8 @@ Run `unsafeCount` several times and write the results in a comment in the code. 
 > [!TIP]
 > If `unsafeCount` happens to give exactly 800,000, increase `perThread` or the number of threads. A race does not guarantee an error — it only makes one possible. That is why concurrency bugs are so treacherous.
 
+📖 **Reading:** [Synchronization → The Problem](#12-introduction/sec-1) · [Synchronization → The Atomic Classes](#12-introduction/sec-5-h0) · [Threads → Creating Threads](#09-threads/sec-1)
+
 ## Stage 2: The Book and Order Matching
 
 ```java
@@ -150,6 +152,8 @@ public class OrderBook {
 }
 ```
 
+📖 **Reading:** [Records → The Compact Constructor](#05-records/sec-1-h0) · [Synchronization → The Atomic Classes](#12-introduction/sec-5-h0)
+
 ### Matching Rules (Price-Time Priority)
 
 1. A **BUY** order with price P matches SELL orders priced **≤ P**, starting from the lowest. A **SELL** order matches BUY orders priced **≥ P**, starting from the highest.
@@ -161,6 +165,8 @@ public class OrderBook {
 
 > [!IMPORTANT]
 > Walk through the example from `Main` on paper: dan buys 7 at up to 102 → 5 from ann at 101, then 2 from bob at 102; bob has 3 left. Then eve sells 4 at 99 or more → 3 to cid at 100, and the remaining 1 rests in the book as ask 99.
+
+📖 **Reading:** [Collections → TreeMap and LinkedHashMap](#06-collections/sec-3-h3) · [Collections → Other Collections: Queues, Stacks, Heaps](#06-collections/sec-5)
 
 ## Stage 3: Thread Safety and Invariants
 
@@ -183,6 +189,8 @@ public boolean checkInvariants();
 > [!WARNING]
 > `checkInvariants` must see a **consistent** state: all three counters and the maps must be read under **one** read lock, not by calling three separate synchronized methods. Otherwise a `submit` from another thread can slip in between the calls.
 
+📖 **Reading:** [Non-Exclusive Locking → ReentrantReadWriteLock](#12-shared-locking/sec-2) · [Exclusive Locking → The Critical Section](#12-exclusive-locking/sec-0)
+
 ## Stage 4: A Trader Simulation
 
 ```java
@@ -200,6 +208,8 @@ public final class Simulation {
 
 > [!TIP]
 > Check yourself: temporarily remove the locks from `OrderBook` and run the simulation a few times. How quickly does `checkInvariants` return `false` (or a `NullPointerException`/`ConcurrentModificationException` fly out of `TreeMap`)?
+
+📖 **Reading:** [Signaling → CountDownLatch](#12-signaling/sec-3) · [Executors and Future → Kinds of Executors](#09-executors-futures/sec-1) · [Executors and Future → Shutting a Pool Down](#09-executors-futures/sec-6)
 
 ## Stage 5: Asynchronous Risk Checks
 
@@ -219,3 +229,5 @@ public class RiskService {
 > Virtual threads (`newVirtualThreadPerTaskExecutor`, Java 21) are ideal for such tasks: 100 simultaneous "network calls" do not occupy 100 OS threads. On Java 17 use `Executors.newCachedThreadPool()`.
 
 Commit, tag it `lab08` and push.
+
+📖 **Reading:** [Asynchronous Programming → CompletableFuture](#09-async-programming/sec-1) · [Asynchronous Programming → Composing Stages](#09-async-programming/sec-2) · [Asynchronous Programming → allOf](#09-async-programming/sec-4-h0)

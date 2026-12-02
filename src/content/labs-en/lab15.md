@@ -90,6 +90,8 @@ The `pl.mini.textkit.numbers.Numbers` class. Use `import static java.lang.Math.*
 | `boolean sameValue(Integer a, Integer b)` | a null-safe value comparison (both `null` → `true`) |
 | `int countLetters(String s)` | the number of letter **code points** (`codePoints()` + `Character.isLetter`) |
 
+📖 **Reading:** [Primitive Types → Overflow](#03-primitive-types/sec-1-h2) · [Primitive Types → Numeric Conversions](#03-primitive-types/sec-1) · [Primitive Types → The char Type and Unicode](#03-primitive-types/sec-4) · [Primitive Types → Converting Between Strings and Numbers](#03-primitive-types/sec-5)
+
 ### Check
 
 Uncomment the `STAGE 1` block in `TextKitChecks` and run `main`: every line prints `OK`, `FAIL` (with the expected and the actual value) or `TODO`.
@@ -111,6 +113,8 @@ Add two more:
 * `assertThrows(NullPointerException.class, ...)` — auto-unboxing `Integer n = null; int m = n;`.
 * `assertNotEquals(new BigDecimal("0.1"), new BigDecimal(0.1))`.
 
+📖 **Reading:** [Primitive Types → Numeric Promotion in Expressions](#03-primitive-types/sec-1-h3) · [Primitive Types → Special Floating-Point Values](#03-primitive-types/sec-1-h4) · [Primitive Types → Autoboxing](#03-primitive-types/sec-6)
+
 ## Stage 2: Strings
 
 ### Strings
@@ -128,6 +132,8 @@ The `pl.mini.textkit.text.Strings` class.
 | `String escapeJson(String s)` | `"` → `\"`, `\` → `\\`, a line break → `\n`, a tab → `\t` |
 | `String table(String[] headers, String[][] rows)` | a column's width is its longest value; no trailing spaces (`stripTrailing`) |
 | `String receipt(String customer, String[] names, double[] prices)` | a **text block** + `String.format(Locale.ROOT, ...)` |
+
+📖 **Reading:** [Strings → Main Methods](#03-strings/sec-4) · [Strings → Mutable Strings: StringBuilder](#03-strings/sec-3) · [Strings → String Formatting](#03-strings/sec-7)
 
 ### Check
 
@@ -176,6 +182,8 @@ String e = fpart + "va";
 "apple".compareTo("banana") < 0    "Ab".equalsIgnoreCase("aB")       " ".isEmpty()       " ".isBlank()
 ```
 
+📖 **Reading:** [Strings → Comparing Strings and the String Pool](#03-strings/sec-1) · [Strings → Escaping Characters](#03-strings/sec-5)
+
 ### A Measurement in TextKitDemo
 
 Concatenate 100,000 `"x"` strings in two ways — `s += "x"` and a `StringBuilder` — and print:
@@ -183,6 +191,8 @@ Concatenate 100,000 `"x"` strings in two ways — `s += "x"` and a `StringBuilde
 ```text
 concat +=: 1234 ms, StringBuilder: 2 ms
 ```
+
+📖 **Reading:** [Strings → Mutable Strings: StringBuilder](#03-strings/sec-3)
 
 ## Stage 3: Arrays and the Object Class
 
@@ -198,6 +208,8 @@ concat +=: 1234 ms, StringBuilder: 2 ms
 | `int max(int first, int... rest)` | at least one argument is guaranteed at compile time |
 | `void fillAll(Object[] target, Object value)` | `Arrays.fill` |
 
+📖 **Reading:** [Arrays → The Arrays Class](#03-arrays/sec-1) · [Arrays → Multidimensional Arrays](#03-arrays/sec-3) · [Arrays → Variable Number of Arguments (varargs)](#03-arrays/sec-4)
+
 ### Check
 
 Uncomment the `STAGE 3` block in `TextKitChecks` and run `main`: every line prints `OK`, `FAIL` (with the expected and the actual value) or `TODO`.
@@ -210,6 +222,8 @@ Uncomment the `STAGE 3` block in `TextKitChecks` and run `main`: every line prin
 * `equals` via `getClass()`;
 * `hashCode` via `Objects.hash`, consistent with `equals`.
 
+📖 **Reading:** [The Object Class → equals and hashCode](#03-object/sec-4) · [The Object Class → toString](#03-object/sec-3)
+
 ### Polygon
 
 `class Polygon implements Cloneable`:
@@ -217,6 +231,8 @@ Uncomment the `STAGE 3` block in `TextKitChecks` and run `main`: every line prin
 * stores `Point[] vertices`, has `void move(int index, Point p)`;
 * `clone()` returns `Polygon` (a covariant type) and throws no checked exception;
 * `clone()` copies the **array**: after `copy.move(0, ...)` the original is unchanged. `Point` is immutable, so the points themselves need no copying.
+
+📖 **Reading:** [The Object Class → clone](#03-object/sec-6) · [Arrays of Primitives and Arrays of References](#03-arrays/sec-0-h0)
 
 ### PitfallsTest: Arrays
 
@@ -229,6 +245,8 @@ Uncomment the `STAGE 3` block in `TextKitChecks` and run `main`: every line prin
 | `Arrays.asList(arr).add(1)` | `assertThrows(UnsupportedOperationException.class, ...)` |
 | `Arrays.binarySearch(new int[]{1, 3, 5, 7}, 4)` | `assertEquals` |
 | `copy.move(0, ...)` after `clone()` | the original's vertex is unchanged |
+
+📖 **Reading:** [Arrays → Array Covariance](#03-arrays/sec-2) · [Arrays → The Arrays Class](#03-arrays/sec-1)
 
 ## Stage 4: Statements, Variables, Parameters and Packages
 
@@ -247,6 +265,8 @@ Uncomment the `STAGE 3` block in `TextKitChecks` and run `main`: every line prin
 | `Point p` | `"point (1, 2)"` |
 | anything else | `"other: " + the class name` |
 
+📖 **Reading:** [Statements → Pattern Matching in switch (Java 21)](#03-statements/sec-4)
+
 ### Describer: daysIn — Arrows and yield
 
 `int daysIn(String month, int year)`:
@@ -254,6 +274,8 @@ Uncomment the `STAGE 3` block in `TextKitChecks` and run `main`: every line prin
 * a switch expression with arrows and several labels: `case "APR", "JUN", "SEP", "NOV" -> 30;`;
 * for February — a block with `yield` and a leap-year check;
 * case-insensitive; an unknown month → `IllegalArgumentException`.
+
+📖 **Reading:** [Statements → The switch Expression](#03-statements/sec-3) · [Statements → Arrow Branches](#03-statements/sec-2-h1)
 
 ### Describer: perks — the Classic switch
 
@@ -266,10 +288,14 @@ Uncomment the `STAGE 3` block in `TextKitChecks` and run `main`: every line prin
 | 1 | `"bronze"` |
 | anything else | an exception |
 
+📖 **Reading:** [Statements → The Classic switch: Fall-Through](#03-statements/sec-2-h0)
+
 ### Describer: Labels
 
 * `record Cell(int row, int col)` and `Cell find(int[][] m, int target)` — a search with `break outer;`; not found → `null`.
 * `int rowsWithoutNegatives(int[][] m)` — with `continue outer;`.
+
+📖 **Reading:** [Statements → Labels, break and continue](#03-statements/sec-1)
 
 ### Params
 
@@ -281,6 +307,8 @@ Uncomment the `STAGE 3` block in `TextKitChecks` and run `main`: every line prin
 | `void reset(StringBuilder sb)` | `sb = new StringBuilder()` |
 | `void clear(StringBuilder sb)` | `sb.setLength(0)` |
 | `greet(String name)` | a default value through overloading: `greet(name, "Hello")` |
+
+📖 **Reading:** [Method Parameters → By Value Only](#03-parameters/sec-0) · [Method Parameters → How to Return Several Values](#03-parameters/sec-1) · [Method Parameters → Variable-Length Arguments (varargs)](#03-parameters/sec-3)
 
 ### PitfallsTest: Parameters and Overloading
 
@@ -303,10 +331,14 @@ f(5)   f(5L)   f('a')   f((short) 1)   f(Integer.valueOf(5))   f("s")   f()
 
 **`@Test void defaults()`** — a class with uninitialized `int`, `boolean`, `char`, `double`, `String` fields; check their default values.
 
+📖 **Reading:** [Method Parameters → Method Overloading](#03-parameters/sec-4) · [Method Parameters → By Value Only](#03-parameters/sec-0)
+
 ### Variables
 
 * In `TextKitDemo` rewrite at least 5 declarations with `var`.
 * Add a lambda that captures a loop counter. As is, it does not compile — fix it with an effectively final copy.
+
+📖 **Reading:** [Variables → Type Inference: var](#03-variables/sec-2) · [Variables → final and effectively final](#03-variables/sec-3) · [Variables → Scope](#03-variables/sec-5)
 
 ### Packages
 
@@ -316,3 +348,5 @@ f(5)   f(5L)   f('a')   f((short) 1)   f(Integer.valueOf(5))   f("s")   f()
 * `TextKitDemo.VERSION` is a `public static final String`; use it from another package through a static import.
 
 Commit, tag it `lab15` and push.
+
+📖 **Reading:** [Packages and import → The import Statement](#03-packages/sec-1) · [Packages and import → Static Import](#03-packages/sec-2) · [Packages and import → package-info.java](#03-packages/sec-4)
