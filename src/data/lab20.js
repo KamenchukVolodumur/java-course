@@ -60,7 +60,7 @@ vh.set(instance, 8080);
     {
       title: "Етап 1: Анотації (2 б.)",
       content: `
-### Обмеження
+### 1.1. Обмеження
 
 | Анотація | Параметри | Перевіряє |
 | --- | --- | --- |
@@ -68,41 +68,56 @@ vh.set(instance, 8080);
 | \`@Range\` | \`long min() default Long.MIN_VALUE\`, \`long max() default Long.MAX_VALUE\`, \`message\` | число в межах |
 | \`@Size\` | \`int min() default 0\`, \`int max()\`, \`message\` | довжина рядка / розмір колекції |
 | \`@Pattern\` | \`String regexp()\`, \`message\` | збіг з регулярним виразом; **повторювана** (\`@Patterns\` — контейнер) |
-| \`@Email\` | — | **складена** анотація: сама позначена \`@NotBlank\` і \`@Pattern(regexp = "...")\` |
+| \`@Email\` | — | **складена**: сама позначена \`@NotBlank\` і \`@Pattern(regexp = "...")\` |
 | \`@Validated\` | — | на класі; \`@Inherited\` і \`@Documented\` |
 
-* Усі обмеження — \`@Retention(RUNTIME)\`. \`@Target\` — \`FIELD\`, \`RECORD_COMPONENT\`, \`PARAMETER\` і **\`TYPE_USE\`** (щоб писати \`List<@NotBlank String> tags\`).
-* \`message\` за замовчуванням — ключ у фігурних дужках (\`"{range.out}"\`), який на етапі 4 розв'язується через \`ResourceBundle\`.
+* Усі обмеження — \`@Retention(RUNTIME)\`.
+* \`@Target\` — \`FIELD\`, \`RECORD_COMPONENT\`, \`PARAMETER\` і **\`TYPE_USE\`** (щоб писати \`List<@NotBlank String> tags\`).
+* \`message\` за замовчуванням — ключ у фігурних дужках (\`"{range.out}"\`); на етапі 4 він розв'язується через \`ResourceBundle\`.
 
-❓ У \`NOTES.md\`:
+### 1.2. Вбудовані анотації
 
-* Що буде, якщо забути \`@Retention(RUNTIME)\`? Яке значення за замовчуванням і де тоді «живе» анотація?
-* Чим \`@Target(TYPE_USE)\` відрізняється від \`FIELD\` для \`@NotBlank String name\`? Де ще можна поставити TYPE_USE-анотацію (\`new @NotBlank String()\`, \`throws\`, приведення)?
-* Які типи дозволені для параметрів анотацій і чому там не можна \`Integer\` чи \`List<String>\`?
+| Де | Що зробити |
+| --- | --- |
+| старий \`Validator.check(Object)\` | \`@Deprecated(since = "2.0", forRemoval = true)\`; виклик у демо — з точковим \`@SuppressWarnings("removal")\` |
+| \`static <T> List<Violation> validateAll(T... objects)\` | \`@SafeVarargs\` |
+| \`ConstraintCheck\` | \`@FunctionalInterface\` |
 
-### Вбудовані анотації
+### 1.3. Місце виклику
 
-* Позначте старий метод \`Validator.check(Object)\` як \`@Deprecated(since = "2.0", forRemoval = true)\` і покажіть попередження компілятора при виклику; приберіть його точково \`@SuppressWarnings("removal")\`.
-* Метод \`static <T> List<Violation> validateAll(T... objects)\` — позначте \`@SafeVarargs\` і поясніть, яке попередження він прибирає (heap pollution) і чому метод мусить бути \`final\`/\`static\`/\`private\`.
-* Інтерфейс-обробник обмеження \`ConstraintCheck\` — \`@FunctionalInterface\`.
+\`Violation\` містить поле \`origin\` — клас, метод і рядок коду, **звідки викликали** \`validate\`. Отримайте його через \`StackWalker.getInstance(RETAIN_CLASS_REFERENCE)\` і \`walk(s -> s.skip(...).findFirst())\`, пропустивши кадри самого валідатора.
 
-### Інформація про місце виклику
+### Тести
 
-* \`Violation\` містить поле \`origin\` — клас, метод і рядок коду, **звідки викликали** \`validate\`. Отримайте його через \`StackWalker.getInstance(RETAIN_CLASS_REFERENCE)\` і \`walk(s -> s.skip(...).findFirst())\`, пропустивши кадри самого валідатора. ❓ Чому це краще за \`new Throwable().getStackTrace()\`?
+Власний \`AnnotationsTest\`:
+
+| Тест | Що перевірити |
+| --- | --- |
+| \`retention()\` | анотація \`@Forgotten\` без \`@Retention\` на полі: \`field.getAnnotation(Forgotten.class)\` → \`null\` |
+| \`repeatable()\` | поле з двома \`@Pattern\`: \`getAnnotationsByType(Pattern.class)\` повертає 2, а \`getAnnotation(Pattern.class)\` — \`null\` |
+| \`composed()\` | \`Email.class.getAnnotation(NotBlank.class)\` не \`null\` |
+| \`inherited()\` | підклас класу з \`@Validated\` теж має \`@Validated\` |
+| \`origin()\` | \`origin\` порушення вказує на метод тесту |
 `
     },
     {
       title: "Етап 2: Рефлексія — Validator і ObjectDescriber (3 б.)",
       content: `
-### Validator
+### 2.1. Validator
 
-* \`List<Violation> validate(Object obj)\` для **класів** (усі поля, включно з \`private\` і **успадкованими** — обхід \`getSuperclass()\` до \`Object\`) і для **records** (через \`getRecordComponents()\` і accessor).
-* Вкладена валідація: поле, тип якого позначений \`@Validated\`, перевіряється рекурсивно; шлях порушення — \`address.city\`.
-* TYPE_USE: для \`List<@NotBlank String> tags\` отримайте \`field.getAnnotatedType()\`, приведіть до \`AnnotatedParameterizedType\`, візьміть \`getAnnotatedActualTypeArguments()[0]\` і перевірте кожен елемент. Шлях — \`tags[2]\`.
-* Параметри методів: \`validateParameters(Method m, Object[] args)\` для анотацій на параметрах (\`m.getParameters()\`, \`getParameterAnnotations()\`). ❓ Чому імена параметрів — \`arg0\`, \`arg1\`, і як отримати справжні (\`-parameters\`)?
-* \`record Violation(String path, String message, Object invalidValue, String origin)\`.
+\`List<Violation> validate(Object obj)\`, де \`record Violation(String path, String message, Object invalidValue, String origin)\`.
 
-### ObjectDescriber
+| Що | Як |
+| --- | --- |
+| **класи** | усі поля, включно з \`private\` і **успадкованими** — обхід \`getSuperclass()\` до \`Object\` |
+| **records** | \`getRecordComponents()\` і accessor |
+| вкладена валідація | поле, тип якого позначений \`@Validated\`, перевіряється рекурсивно; шлях — \`address.city\` |
+| TYPE_USE | \`List<@NotBlank String> tags\`: \`field.getAnnotatedType()\` → \`AnnotatedParameterizedType\` → \`getAnnotatedActualTypeArguments()[0]\`; шлях — \`tags[2]\` |
+| параметри методів | \`validateParameters(Method m, Object[] args)\` через \`m.getParameters()\`; шлях — ім'я параметра |
+
+Щоб ім'я параметра було \`email\`, а не \`arg0\`, увімкніть у \`pom.xml\` прапорець компілятора \`-parameters\` (\`<parameters>true</parameters>\` у \`maven-compiler-plugin\`).
+
+### 2.2. ObjectDescriber
 
 \`String describe(Class<?> type)\` друкує в стилі Java-оголошення, з модифікаторами (\`Modifier.toString\`):
 
@@ -118,8 +133,17 @@ public class pl.mini.app.service.UserRepository extends pl.mini.app.service.Repo
     ...
 \`\`\`
 
-* Узагальнені типи — через \`getGenericSuperclass()\`, \`getGenericType()\`, \`getGenericReturnType()\` (\`ParameterizedType.getActualTypeArguments()\`). ❓ Чому фактичні аргументи \`Repository<User, Long>\` доступні під час виконання, хоча generics стираються? Чи можна так само дізнатися \`T\` для \`new ArrayList<String>()\`?
-* Методи відсортовані за назвою; синтетичні й bridge-методи пропущені (\`isSynthetic\`, \`isBridge\`) — ❓ поясніть, звідки береться bridge-метод.
+* Узагальнені типи — через \`getGenericSuperclass()\`, \`getGenericType()\`, \`getGenericReturnType()\` (\`ParameterizedType.getActualTypeArguments()\`).
+* Методи відсортовані за назвою.
+* Синтетичні й bridge-методи пропущені (\`isSynthetic\`, \`isBridge\`).
+
+### Тести
+
+| Тест | Що перевірити |
+| --- | --- |
+| \`genericSuperclass()\` | для \`UserRepository\` аргументи \`Repository\` — \`User\` і \`Long\`; для \`new ArrayList<String>()\` — лише змінна типу \`E\`; для анонімного \`new ArrayList<String>() {}\` — \`String\` |
+| \`bridgeMethod()\` | у класі \`User implements Comparable<User>\` є метод \`compareTo(Object)\` з \`isBridge() == true\`; \`describe\` його не друкує |
+| \`parameterNames()\` | \`getParameters()[0].getName()\` методу \`register(String email, int age)\` — \`email\` |
 `
     },
     {
@@ -133,37 +157,91 @@ var c = new Container()
 UserService service = c.get(UserService.class);
 \`\`\`
 
+### 3.1. Створення об'єктів
+
 * \`@Component\` позначає класи, якими керує контейнер; кожен — **синглтон** у межах контейнера (кеш \`Map<Class<?>, Object>\`).
-* Конструктор для створення — єдиний конструктор з \`@Inject\` (або єдиний публічний). Аргументи розв'язуються рекурсивно; інтерфейс шукається через \`bind\`.
-* **Цикли**: \`A → B → A\` дає \`IllegalStateException("dependency cycle: A -> B -> A")\` (стек у \`LinkedHashSet\`).
-* \`@Value("db.url") private String url;\` — ін'єкція в поле з \`app.properties\` **через \`VarHandle\`**, з перетворенням \`String\` → \`int\`/\`long\`/\`boolean\`/\`Duration\` за типом поля.
-* Методи з \`@PostConstruct\` викликаються після ін'єкції **через \`MethodHandle\`** (\`lookup.unreflect(method)\`). ❓ Порівняйте швидкість 10 млн викликів через \`Method.invoke\`, через \`MethodHandle\` (збережений у \`static final\` полі) і напряму. Поясніть результати.
-* \`@Timed\` на інтерфейсі сервісу: \`c.get(UserService.class)\` повертає **динамічний проксі** (\`Proxy.newProxyInstance\`), який вимірює час кожного виклику й друкує \`UserService.register took 3 ms\`. Винятки з цільового методу розгортаються з \`InvocationTargetException\`.
-* ❓ Чому рефлексія створює проблеми для AOT-компіляції (GraalVM Native Image) і як фреймворки на кшталт Micronaut/Quarkus їх обходять?
+* Конструктор — єдиний з \`@Inject\` (або єдиний публічний).
+* Аргументи розв'язуються рекурсивно; інтерфейс шукається через \`bind\`.
+* **Цикли**: \`A → B → A\` → \`IllegalStateException("dependency cycle: A -> B -> A")\` (стек у \`LinkedHashSet\`).
+
+### 3.2. @Value і @PostConstruct
+
+| Анотація | Механізм | Вимоги |
+| --- | --- | --- |
+| \`@Value("db.url") private String url;\` | \`VarHandle\` | значення з \`app.properties\`; перетворення \`String\` → \`int\`/\`long\`/\`boolean\`/\`Duration\` за типом поля |
+| \`@PostConstruct\` | \`MethodHandle\` (\`lookup.unreflect(method)\`) | викликається після ін'єкції |
+
+### 3.3. @Timed — динамічний проксі
+
+\`@Timed\` на інтерфейсі сервісу: \`c.get(UserService.class)\` повертає **динамічний проксі** (\`Proxy.newProxyInstance\`):
+
+* вимірює час кожного виклику й друкує \`UserService.register took 3 ms\`;
+* винятки цільового методу розгортаються з \`InvocationTargetException\` — назовні летить оригінальний виняток.
+
+### 3.4. ReflectionBench
+
+Програма з \`main\`: 10 млн викликів одного методу трьома способами і таблиця часу:
+
+\`\`\`text
+direct:                    12 ms
+MethodHandle (static final): 15 ms
+Method.invoke:             180 ms
+\`\`\`
+
+Результат кожного виклику підсумовуйте й друкуйте, щоб JIT не викинув цикл.
 `
     },
     {
       title: "Етап 4: Ресурси, завантажувачі класів, модулі (2 б.)",
       content: `
-### ResourceBundle
+### 4.1. ResourceBundle
 
-* \`ValidationMessages.properties\` (англійська, за замовчуванням), \`ValidationMessages_uk.properties\`. Повідомлення з параметрами: \`range.out=має бути від {min} до {max}\` (\`MessageFormat\` або власна підстановка).
-* \`Validator\` приймає \`Locale\`; для \`Locale.FRENCH\` (немає файлу) — ❓ яка послідовність пошуку bundle і що буде використано?
-* Конфігурацію за замовчуванням читайте через \`getClass().getResourceAsStream("/app.properties")\`. ❓ Чим шлях з \`/\` на початку відрізняється від відносного? Чим \`Class.getResource\` відрізняється від \`ClassLoader.getResource\`?
+* \`ValidationMessages.properties\` (англійська, за замовчуванням) і \`ValidationMessages_uk.properties\`.
+* Параметри в повідомленнях: \`range.out=має бути від {min} до {max}\` (\`MessageFormat\` або власна підстановка).
+* \`Validator\` приймає \`Locale\`. Для \`Locale.FRENCH\` (файлу немає) повідомлення мають бути англійськими **незалежно від мови системи** — використайте \`ResourceBundle.Control.getNoFallbackControl(FORMAT_DEFAULT)\`.
+* Конфігурацію за замовчуванням читайте через \`getClass().getResourceAsStream("/app.properties")\`.
 
-### ServiceLoader
+### 4.2. ServiceLoader
 
-* \`interface ConstraintProvider { Class<? extends Annotation> annotation(); ConstraintCheck check(); }\`.
-* Окремий JAR \`iban-plugin\` реєструє \`IbanConstraintProvider\` у \`META-INF/services/pl.mini.validation.ConstraintProvider\` (і через \`provides ... with ...\` у \`module-info\`). Додавши JAR до classpath/module-path, \`@Iban\` починає працювати **без змін** у коді валідатора.
+\`\`\`java
+interface ConstraintProvider {
+    Class<? extends Annotation> annotation();
+    ConstraintCheck check();
+}
+\`\`\`
 
-### Ідентичність класів
+Окремий JAR \`iban-plugin\` реєструє \`IbanConstraintProvider\`:
 
-* Завантажте клас \`iban-plugin\` двома різними \`URLClassLoader\` (з \`parent = null\` або платформним). ❓ Покажіть, що \`c1 == c2\` — \`false\`, \`c1.getName().equals(c2.getName())\` — \`true\`, а приведення об'єкта з одного завантажувача до класу з іншого дає \`ClassCastException\`. Закрийте завантажувачі й поясніть, коли клас може бути вивантажений.
+* у \`META-INF/services/pl.mini.validation.ConstraintProvider\`;
+* і через \`provides ... with ...\` у \`module-info\`.
 
-### JPMS
+Додавши JAR до classpath/module-path, \`@Iban\` починає працювати **без змін** у коді валідатора.
 
-* Оформіть три модулі. \`pl.mini.app\` **не** відкриває \`pl.mini.app.model\` — запустіть і покажіть \`InaccessibleObjectException\` при \`setAccessible\`. Виправте через \`opens pl.mini.app.model to pl.mini.validation, pl.mini.di;\`.
-* ❓ Чим \`exports\` відрізняється від \`opens\`? Що таке \`open module\`? Чому глибока рефлексія в JDK-класи (\`String.value\`) заборонена без \`--add-opens\`?
+### 4.3. Ідентичність класів
+
+Завантажте клас з \`iban-plugin\` двома різними \`URLClassLoader\` (з \`parent = null\` або платформним) і перевірте в тесті:
+
+| Перевірка | Очікується |
+| --- | --- |
+| \`c1 == c2\` | \`false\` |
+| \`c1.getName().equals(c2.getName())\` | \`true\` |
+| \`c2.cast(c1.getDeclaredConstructor().newInstance())\` | \`ClassCastException\` |
+
+Закривайте завантажувачі через try-with-resources.
+
+### 4.4. JPMS
+
+1. Оформіть три модулі: \`pl.mini.app\`, \`pl.mini.validation\`, \`pl.mini.di\`.
+2. \`pl.mini.app\` **не** відкриває \`pl.mini.app.model\` — запустіть і отримайте \`InaccessibleObjectException\` при \`setAccessible\`.
+3. Виправте через \`opens pl.mini.app.model to pl.mini.validation, pl.mini.di;\`.
+
+### Тести
+
+| Тест | Що перевірити |
+| --- | --- |
+| \`resourcePaths()\` | \`getClass().getResource("/app.properties")\` — є; відносний \`getResource("app.properties")\` з класу в пакеті — \`null\`; \`getClassLoader().getResource("app.properties")\` — є |
+| \`frenchFallsBackToDefault()\` | повідомлення для \`Locale.FRENCH\` збігаються з англійськими |
+| \`ukrainianMessage()\` | \`@Range(min = 1, max = 5)\` → \`має бути від 1 до 5\` |
 
 Закомітьте, позначте тегом \`lab20\` і запуште.
 `

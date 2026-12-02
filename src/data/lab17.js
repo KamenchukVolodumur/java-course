@@ -14,7 +14,7 @@ export const lab17 = {
 \`\`\`text
 src/main/java/pl/mini/calc/
 ├── CalcDemo.java
-├── expr/      Expr (sealed), Num, Var, Neg, Bin, Call, Op, Printer, Simplifier
+├── expr/      Expr (sealed), Num, Var, Neg, Abs, Bin, Call, Op, Printer, Simplifier
 ├── eval/      Env, Evaluator, Functions, EvalException
 ├── parse/     Lexer, Parser, ParseException
 ├── events/    EvaluationEvent, EvaluationListener, Calculator
@@ -26,7 +26,7 @@ src/main/java/pl/mini/calc/
 ### Правила
 
 * JDK **21+**. Без сторонніх бібліотек.
-* \`null\` не повертає жоден публічний метод: відсутність значення — \`Optional\`, помилка — виняток.
+* \`null\` не повертає жоден публічний метод: відсутність значення — \`Optional\` або порожня колекція, помилка — виняток.
 * Кожен публічний тип і метод має Javadoc (етап 4).
 `
     },
@@ -63,17 +63,39 @@ try (var log = new HistoryLog(path); var calc = new Calculator()) {   // зак�
     {
       title: "Етап 1: Records і зіставлення зі зразком (3 б.)",
       content: `
-### Дерево виразу
+### 1.1. Дерево виразу
 
-* \`enum Op { ADD("+", 1), SUB("-", 1), MUL("*", 2), DIV("/", 2), POW("^", 3) }\` з символом, пріоритетом і методом \`double apply(double a, double b)\`. Ділення на нуль → \`EvalException("division by zero")\`.
-* Records \`Num\`, \`Var\` (ім'я — непорожній ідентифікатор, перевірка в компактному конструкторі), \`Neg\`, \`Bin\`, \`Call(String function, Expr argument)\`. Усі поля — non-null (\`Objects.requireNonNull\`).
-* Додатковий конструктор \`Num(int value)\` і статична фабрика \`Expr.parse(String)\` (делегує парсеру з етапу 2).
+**Op**
 
-### Printer
+\`enum Op { ADD("+", 1), SUB("-", 1), MUL("*", 2), DIV("/", 2), POW("^", 3) }\`:
 
-\`String print(Expr e)\` друкує вираз з **мінімальною** кількістю дужок з урахуванням пріоритету й асоціативності: \`Bin(MUL, Bin(ADD, x, 3), 2)\` → \`(x + 3) * 2\`; \`Bin(SUB, a, Bin(SUB, b, c))\` → \`a - (b - c)\`; \`Bin(ADD, a, Bin(ADD, b, c))\` → \`a + b + c\`.
+* поля — символ і пріоритет;
+* \`double apply(double a, double b)\`;
+* ділення на нуль → \`EvalException("division by zero")\`.
 
-### Simplifier
+**Records**
+
+| Record | Вимоги |
+| --- | --- |
+| \`Num(double value)\` | лише скінченні числа; додатковий конструктор \`Num(int value)\` |
+| \`Var(String name)\` | ім'я — непорожній ідентифікатор (перевірка в компактному конструкторі) |
+| \`Neg(Expr inner)\` | |
+| \`Bin(Op op, Expr left, Expr right)\` | |
+| \`Call(String function, Expr argument)\` | |
+
+Усі поля — non-null (\`Objects.requireNonNull\`). Статична фабрика \`Expr.parse(String)\` делегує парсеру з етапу 2.
+
+### 1.2. Printer
+
+\`String print(Expr e)\` друкує вираз з **мінімальною** кількістю дужок з урахуванням пріоритету й асоціативності:
+
+| Дерево | Результат |
+| --- | --- |
+| \`Bin(MUL, Bin(ADD, x, 3), 2)\` | \`(x + 3) * 2\` |
+| \`Bin(SUB, a, Bin(SUB, b, c))\` | \`a - (b - c)\` |
+| \`Bin(ADD, a, Bin(ADD, b, c))\` | \`a + b + c\` |
+
+### 1.3. Simplifier
 
 \`Expr simplify(Expr e)\` — рекурсивно, через \`switch\` з **вкладеними** record patterns і \`when\`:
 
@@ -85,32 +107,63 @@ try (var log = new HistoryLog(path); var calc = new Calculator()) {   // зак�
 | \`x - x\` → \`0\` (для однакових \`Var\`) | |
 | \`-(-x)\` → \`x\`, \`-(Num v)\` → \`Num(-v)\` | |
 
-❓ У \`NOTES.md\`:
+Для одночасного зіставлення двох операндів використайте **локальний record**:
 
-* Розташуйте гілку \`case Bin b -> ...\` **перед** \`case Bin(Op op, Num(var v), var r) when v == 0 -> ...\`. Що скаже компілятор (домінування)? А якщо перша гілка (\`case Bin b\`) матиме \`when\` — чи змінюється відповідь?
-* Додайте до \`Expr\` новий record \`Abs\`, не змінюючи \`eval\`. Що станеться і чому це перевага \`sealed\` + вичерпного \`switch\` над ланцюжком \`instanceof\`?
-* Поясніть, як \`case Num(var v)\` пов'язаний з accessor-методом \`value()\`. Чи викликається він?
-* У методі \`Simplifier\` використайте **локальний record** \`record Pair(Expr l, Expr r) {}\` для одночасного зіставлення двох операндів: \`switch (new Pair(l, r)) { case Pair(Num(var a), Num(var b)) -> ...}\`.
+\`\`\`java
+record Pair(Expr l, Expr r) {}
+switch (new Pair(l, r)) {
+    case Pair(Num(var a), Num(var b)) -> ...
+    ...
+}
+\`\`\`
+
+### 1.4. Новий вузол Abs
+
+1. Додайте \`record Abs(Expr inner)\` до \`permits\` інтерфейсу \`Expr\`.
+2. Скомпілюйте: компілятор сам покаже кожен \`switch\`, що перестав бути вичерпним.
+3. Доповніть \`eval\`, \`Printer\` (\`|x - 3|\`) і \`Simplifier\` (\`|Num v|\` → \`Num(|v|)\`, \`||x||\` → \`|x|\`).
+4. Парсер: \`abs(...)\` і далі розбирається як \`Call\`; \`Simplifier\` перетворює \`Call("abs", e)\` на \`Abs(e)\`.
 `
     },
     {
       title: "Етап 2: Розбір, винятки й Optional (2 б.)",
       content: `
-### Parser
+### 2.1. Parser — рекурсивний спуск
 
-Рекурсивний спуск: \`expr := term (('+'|'-') term)*\`, \`term := unary (('*'|'/') unary)*\`, \`unary := '-' unary | power\`, \`power := primary ('^' unary)?\`, \`primary := число | ідентифікатор | ідентифікатор '(' expr ')' | '(' expr ')'\`.
+\`\`\`text
+expr    := term (('+'|'-') term)*
+term    := unary (('*'|'/') unary)*
+unary   := '-' unary | power
+power   := primary ('^' unary)?
+primary := число | ідентифікатор | ідентифікатор '(' expr ')' | '(' expr ')'
+\`\`\`
 
-* \`ParseException extends Exception\` (**checked**) з полем \`position\` і повідомленням \`"expected ')' at position 10"\`. Методи парсера оголошують \`throws ParseException\`.
-* \`EvalException extends RuntimeException\` (**unchecked**) з конструкторами \`(String)\` і \`(String, Throwable cause)\`.
-* \`Functions.get(name)\` для невідомої функції кидає \`EvalException("unknown function: foo")\`, обгорнувши внутрішній \`NoSuchElementException\` як **причину** (\`cause\`). У \`CalcDemo\` надрукуйте ланцюжок причин через \`getCause()\`.
-* ❓ Поясніть, чому \`ParseException\` — checked, а \`EvalException\` — unchecked. Наведіть аргумент «за» і «проти» для кожного рішення.
+### 2.2. Винятки
 
-### Env і Optional
+| Клас | Тип | Вимоги |
+| --- | --- | --- |
+| \`ParseException extends Exception\` | **checked** | поле \`position\`; повідомлення \`"expected ')' at position 10"\`; методи парсера оголошують \`throws ParseException\` |
+| \`EvalException extends RuntimeException\` | **unchecked** | конструктори \`(String)\` і \`(String, Throwable cause)\` |
 
-* \`Env\` зберігає змінні в \`Map<String, Double>\`; \`Optional<Double> lookup(String name)\`, \`OptionalDouble lookupDouble(String)\`, \`Env with(String name, double value)\` — **новий** незмінний \`Env\`.
-* Ніде не використовуйте \`optional.get()\` без перевірки, \`Optional\` як поле чи параметр, і \`optional.isPresent() ? optional.get() : ...\` — замість цього \`orElse\`, \`orElseGet\`, \`orElseThrow\`, \`map\`, \`filter\`, \`ifPresentOrElse\`, \`or\`.
-* \`double sumDefined(List<Double> values)\` — підсумовує, пропускаючи \`null\`-елементи (відсутні значення для примітивів); \`Objects.requireNonNullElse\` для значень за замовчуванням.
-* ❓ Чому не варто писати \`Optional<List<Double>>\` і що повертати замість нього?
+\`Functions.get(name)\` для невідомої функції кидає \`EvalException("unknown function: foo")\`, обгорнувши внутрішній \`NoSuchElementException\` як **причину**. У \`CalcDemo\` надрукуйте ланцюжок причин через \`getCause()\`.
+
+### 2.3. Env і Optional
+
+| Метод | Вимоги |
+| --- | --- |
+| \`Optional<Double> lookup(String name)\` | змінні — у \`Map<String, Double>\` |
+| \`OptionalDouble lookupDouble(String name)\` | |
+| \`Env with(String name, double value)\` | **новий** незмінний \`Env\` |
+| \`double sumDefined(List<Double> values)\` | пропускає \`null\`-елементи; \`Objects.requireNonNullElse\` |
+| \`List<String> variables(Expr e)\` | імена змінних виразу в порядку появи; без змінних — **порожній список**, а не \`Optional\` |
+
+Заборонено:
+
+* \`optional.get()\` без перевірки;
+* \`Optional\` як поле чи параметр;
+* \`optional.isPresent() ? optional.get() : ...\`.
+
+Замість цього — \`orElse\`, \`orElseGet\`, \`orElseThrow\`, \`map\`, \`filter\`, \`ifPresentOrElse\`, \`or\`.
 
 ### Перевірка
 
@@ -122,53 +175,126 @@ try (var log = new HistoryLog(path); var calc = new Calculator()) {   // зак�
 | \`2 * (3 + 4\` | \`ParseException\`: \`expected ')' at position 10\` |
 | \`y + 1\` при порожньому \`Env\` | \`EvalException\`: \`unknown variable: y\` |
 | \`1 / (x - x)\` при \`x = 1\` | \`EvalException\`: \`division by zero\` |
+| \`variables(x * y + x)\` | \`[x, y]\` |
 `
     },
     {
       title: "Етап 3: Функціональні інтерфейси й події (2 б.)",
       content: `
-### Функції
+### 3.1. Functions — реєстр функцій
 
-* \`Functions\` — реєстр \`Map<String, DoubleUnaryOperator>\`: \`sqrt\`, \`abs\`, \`sin\`, \`cos\`, \`ln\` через **посилання на методи** (\`Math::sqrt\`, ...).
-* \`register(String name, DoubleUnaryOperator f)\` і \`compose(String newName, String first, String second)\` — нова функція як \`first.andThen(second)\`. Перевірка: \`compose("sqrtabs", "abs", "sqrt")\` → \`sqrtabs(-16) = 4\`.
-* Власний \`@FunctionalInterface interface DoubleTriOperator { double apply(double a, double b, double c); }\` для функції \`clamp(x, lo, hi)\`. ❓ Що станеться, якщо додати до інтерфейсу другий абстрактний метод?
-* \`Supplier<Env> defaults\`, \`Predicate<Expr> isConstant\`, \`Function<Expr, String> printer\`, \`BiFunction<Expr, Env, Double> evaluator\` — використайте кожен хоча б раз у \`CalcDemo\`.
-* ❓ Наведіть приклад лямбди, яка захоплює змінну циклу \`for (int i ...)\`, і поясніть помилку компіляції. Чим лямбда відрізняється від анонімного класу щодо \`this\`?
+\`Map<String, DoubleUnaryOperator>\` з \`sqrt\`, \`abs\`, \`sin\`, \`cos\`, \`ln\` через **посилання на методи** (\`Math::sqrt\`, ...).
 
-### Події
+| Метод | Вимоги |
+| --- | --- |
+| \`register(String name, DoubleUnaryOperator f)\` | |
+| \`compose(String newName, String first, String second)\` | нова функція \`first.andThen(second)\`; \`compose("sqrtabs", "abs", "sqrt")\` → \`sqrtabs(-16) = 4\` |
 
-* \`record EvaluationEvent(String input, double result, Duration elapsed)\`.
-* \`interface EvaluationListener { void onEvaluated(EvaluationEvent e); default void onError(String input, Exception ex) {} }\`.
-* \`Calculator\` (видавець): \`AutoCloseable subscribe(EvaluationListener l)\` повертає дескриптор, \`close()\` якого відписує слухача. Слухачі зберігаються в \`CopyOnWriteArrayList\`. Виняток одного слухача **не** зупиняє розсилку іншим.
-* Властивість \`precision\` (кількість знаків після коми) з \`PropertyChangeSupport\`: \`addPropertyChangeListener\`, подія \`"precision"\` зі старим і новим значенням.
-* ❓ Що станеться з об'єктом-слухачем, якщо він підписався і ніколи не відписався, а видавець живе довше? Як дескриптор \`AutoCloseable\` допомагає цього уникнути?
+Власний інтерфейс для функції \`clamp(x, lo, hi)\`:
+
+\`\`\`java
+@FunctionalInterface
+interface DoubleTriOperator { double apply(double a, double b, double c); }
+\`\`\`
+
+### 3.2. Стандартні функціональні інтерфейси
+
+Використайте кожен хоча б раз у \`CalcDemo\`:
+
+| Інтерфейс | Для чого |
+| --- | --- |
+| \`Supplier<Env>\` | змінні за замовчуванням |
+| \`Predicate<Expr>\` | \`isConstant\` |
+| \`Function<Expr, String>\` | \`printer\` |
+| \`BiFunction<Expr, Env, Double>\` | \`evaluator\` |
+
+### 3.3. Події
+
+\`\`\`java
+record EvaluationEvent(String input, double result, Duration elapsed) { }
+
+interface EvaluationListener {
+    void onEvaluated(EvaluationEvent e);
+    default void onError(String input, Exception ex) { }
+}
+\`\`\`
+
+\`Calculator\` — видавець:
+
+* \`AutoCloseable subscribe(EvaluationListener l)\` повертає дескриптор; його \`close()\` відписує слухача;
+* \`int listenerCount()\`;
+* слухачі — у \`CopyOnWriteArrayList\`;
+* виняток одного слухача **не** зупиняє розсилку іншим.
+
+### 3.4. Властивість precision
+
+Кількість знаків після коми, з \`PropertyChangeSupport\`: \`addPropertyChangeListener\`, подія \`"precision"\` зі старим і новим значенням.
+
+### Тести
+
+| Тест | Що перевірити |
+| --- | --- |
+| \`unsubscribe()\` | після \`try (var h = calc.subscribe(l)) { ... }\` \`listenerCount()\` повертається до 0, а наступне обчислення \`l\` не отримує |
+| \`failingListener()\` | перший слухач кидає виняток — другий усе одно отримує подію |
+| \`precisionEvent()\` | слухач отримує старе і нове значення |
 `
     },
     {
       title: "Етап 4: Ресурси, форматування, Javadoc (3 б.)",
       content: `
-### HistoryLog — AutoCloseable
+### 4.1. HistoryLog — AutoCloseable
 
-* \`HistoryLog(Path file)\` відкриває \`BufferedWriter\` у режимі дозапису і пише рядки \`2025-03-01 12:00:05 | 2 + 2 = 4\` (\`DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")\`, числа — \`Locale.ROOT\`).
-* \`close()\` ідемпотентний (повторний виклик нічого не робить), а запис після закриття → \`IllegalStateException\`.
-* **Cleaner** як страховка: якщо \`HistoryLog\` став недосяжним без \`close()\`, дія очищення друкує в stderr \`HistoryLog was not closed!\`. Дія не повинна посилатися на сам \`HistoryLog\` (інакше він ніколи не стане недосяжним) — винесіть стан у статичний вкладений клас.
-* Suppressed: напишіть тестовий ресурс, у якого і тіло \`try\`, і \`close()\` кидають винятки. Покажіть, що основний виняток — з тіла, а виняток \`close()\` доступний через \`getSuppressed()\`. ❓ Як компілятор розгортає try-with-resources (схематично) і чому старий \`try/finally\` з \`close()\` у \`finally\` губить основний виняток?
-* У \`finally\` (не try-with-resources) у \`CalcDemo\` надрукуйте загальний час роботи. ❓ Що буде, якщо \`finally\` містить \`return\`?
+* \`HistoryLog(Path file)\` відкриває \`BufferedWriter\` у режимі дозапису.
+* Формат рядка: \`2025-03-01 12:00:05 | 2 + 2 = 4\` (\`DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")\`, числа — \`Locale.ROOT\`).
+* \`close()\` ідемпотентний; запис після закриття → \`IllegalStateException\`.
 
-### ResultFormatter
+**Cleaner як страховка.** Якщо \`HistoryLog\` став недосяжним без \`close()\`, дія очищення друкує в stderr \`HistoryLog was not closed!\`. Дія не повинна посилатися на сам \`HistoryLog\` — винесіть стан у статичний вкладений клас.
 
-* \`String format(double v, Locale locale)\` через \`NumberFormat.getInstance(locale)\` з поточним \`precision\`: для \`1234567.891\` — \`1,234,567.891\` (en-US), \`1.234.567,891\` (de-DE), \`1 234 567,891\` (uk-UA). ❓ Перевірте код символу-роздільника для uk-UA — це звичайний пробіл?
-* \`String formatMachine(double v)\` — \`Locale.ROOT\`, без групування: для CSV/журналу.
-* \`DecimalFormat("#,##0.00")\` зі зміненими \`DecimalFormatSymbols\` (роздільник груп \`'\`) → \`1'234'567.89\`; науковий формат \`0.###E0\` → \`1.235E6\`; відсотки через \`getPercentInstance\`.
-* \`Num implements Formattable\`: \`String.format("%s", num)\` → \`3.5\`, \`String.format("%#s", num)\` (прапорець ALTERNATE) → \`Num[3.5]\`, ширина й вирівнювання (\`%-8s\`) поважаються.
-* Дата і час: \`ofLocalizedDateTime(FormatStyle.MEDIUM)\` для uk-UA і en-US, власний шаблон \`"EEEE, d MMMM yyyy"\` з локаллю.
+### 4.2. Suppressed-винятки
 
-### Javadoc
+1. Напишіть тестовий ресурс, у якого і тіло \`try\`, і \`close()\` кидають винятки.
+2. Тест \`tryWithResources()\`: основний виняток — з тіла, виняток \`close()\` — у \`getSuppressed()\`.
+3. Метод \`runManually(...)\`: те саме **без** try-with-resources, через \`try/catch/finally\` і \`addSuppressed\`. Тест \`manualEquivalent()\` перевіряє, що результат однаковий.
 
-* Задокументуйте всі публічні типи і методи: \`@param\`, \`@return\`, \`@throws\`, вбудовані \`{@code ...}\`, \`{@link Expr}\`, \`@see\`, приклад через \`{@snippet : ...}\`, спецсимволи \`&lt;\` і \`&amp;\`.
-* У \`Printer\` і \`Simplifier\` перевизначені методи інтерфейсу використовують \`{@inheritDoc}\`.
+У \`CalcDemo\` надрукуйте загальний час роботи у блоці \`finally\`.
+
+### 4.3. ResultFormatter
+
+| Метод / формат | Приклад |
+| --- | --- |
+| \`format(1234567.891, en-US)\` | \`1,234,567.891\` |
+| \`format(1234567.891, de-DE)\` | \`1.234.567,891\` |
+| \`format(1234567.891, uk-UA)\` | \`1 234 567,891\` |
+| \`formatMachine(v)\` — \`Locale.ROOT\`, без групування | \`1234567.891\` |
+| \`DecimalFormat("#,##0.00")\` з роздільником груп \`'\` | \`1'234'567.89\` |
+| науковий \`0.###E0\` | \`1.235E6\` |
+| відсотки — \`getPercentInstance\` | \`12%\` |
+
+\`format\` — через \`NumberFormat.getInstance(locale)\` з поточним \`precision\`.
+
+Тест \`ukrainianGroupingSeparator()\`: роздільник груп для uk-UA — **не** звичайний пробіл (код 32). Перевірте \`DecimalFormatSymbols.getInstance(Locale.forLanguageTag("uk-UA")).getGroupingSeparator()\`.
+
+### 4.4. Formattable
+
+\`Num implements Formattable\`:
+
+| Виклик | Результат |
+| --- | --- |
+| \`String.format("%s", num)\` | \`3.5\` |
+| \`String.format("%#s", num)\` (прапорець ALTERNATE) | \`Num[3.5]\` |
+| \`String.format("[%-8s]", num)\` | \`[3.5     ]\` |
+
+### 4.5. Дата і час
+
+* \`ofLocalizedDateTime(FormatStyle.MEDIUM)\` для uk-UA і en-US;
+* власний шаблон \`"EEEE, d MMMM yyyy"\` з локаллю.
+
+### 4.6. Javadoc
+
+* Усі публічні типи і методи: \`@param\`, \`@return\`, \`@throws\`, \`{@code ...}\`, \`{@link Expr}\`, \`@see\`, приклад через \`{@snippet : ...}\`, спецсимволи \`&lt;\` і \`&amp;\`.
+* Перевизначені методи в \`Printer\` і \`Simplifier\` — \`{@inheritDoc}\`.
 * \`package-info.java\` для кожного пакета.
-* Згенеруйте HTML: \`./mvnw javadoc:javadoc\` або \`javadoc -d docs -sourcepath src/main/java -subpackages pl.mini.calc\`. Збирання документації має проходити **без попереджень** (\`-Xdoclint:all\`).
+* Генерація: \`./mvnw javadoc:javadoc\` або \`javadoc -d docs -sourcepath src/main/java -subpackages pl.mini.calc\` — **без попереджень** (\`-Xdoclint:all\`).
 * Бонус (JDK 23+): перепишіть документацію одного класу Markdown-коментарями \`///\`.
 
 Закомітьте (без згенерованого \`docs/\`), позначте тегом \`lab17\` і запуште.

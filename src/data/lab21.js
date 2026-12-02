@@ -50,7 +50,7 @@ public final class SimulatedProvider implements FlightProvider {
 
 * Кожен пул потоків, створений вами, коректно завершується (\`shutdown\`/\`awaitTermination\` або try-with-resources для \`ExecutorService\` з Java 19+).
 * \`InterruptedException\` ніколи не «ковтається»: або прокидайте далі, або відновлюйте прапорець \`Thread.currentThread().interrupt()\`.
-* Потокам дайте осмислені імена — це допоможе у питаннях ❓.
+* Потокам дайте осмислені імена — їх видно в дампах потоків і логах.
 `
     },
     {
@@ -80,85 +80,180 @@ try (var exec = Executors.newVirtualThreadPerTaskExecutor()) {
     {
       title: "Етап 1: Потоки (2 б.)",
       content: `
-### ThreadedSearch
+### 1.1. ThreadedSearch
 
-* \`List<Offer> search(Query q, Duration timeout)\` створює **по одному \`Thread\` на постачальника**, результати складає в потокобезпечний список (\`Collections.synchronizedList\` або \`synchronized\`-блок), чекає завершення через \`join(залишок часу)\`.
-* Постачальників, які не встигли, переривайте (\`interrupt()\`), і переконайтеся, що потік справді завершився.
-* Встановіть \`UncaughtExceptionHandler\`, що друкує \`provider X failed: ...\` — збій одного постачальника не має впливати на інших.
+\`List<Offer> search(Query q, Duration timeout)\`:
 
-### Spinner — daemon-потік
+1. створює **по одному \`Thread\` на постачальника**;
+2. складає результати в потокобезпечний список (\`Collections.synchronizedList\` або \`synchronized\`-блок);
+3. чекає через \`join(залишок часу)\`;
+4. тих, хто не встиг, перериває (\`interrupt()\`) і переконується, що потік завершився.
 
-* Поки йде пошук, daemon-потік щосекунди друкує \`.\`; він не повинен заважати JVM завершитися. ❓ Що станеться, якщо зробити його звичайним (не daemon) і не зупинити?
+\`UncaughtExceptionHandler\` друкує \`provider X failed: ...\` — збій одного постачальника не впливає на інших.
 
-### Стани потоку
+### 1.2. Spinner — daemon-потік
 
-* ❓ Надрукуйте \`getState()\` одного потоку-постачальника до \`start()\`, одразу після, під час \`sleep\` і після \`join\`. Яким станом позначено потік, що чекає на \`synchronized\`-монітор, і яким — на \`join()\` без тайм-ауту?
-* ❓ Перепишіть додавання в список **без** синхронізації (звичайний \`ArrayList\`) і запустіть 100 разів. Що відбувається з кількістю пропозицій і чому інколи вилітає \`ArrayIndexOutOfBoundsException\`?
+Поки йде пошук, daemon-потік щосекунди друкує \`.\` і не заважає JVM завершитися.
+
+### 1.3. Демонстрації у FlightsDemo
+
+**Стани потоку.** Надрукуйте \`getState()\` потоку-постачальника в чотири моменти:
+
+\`\`\`text
+before start: NEW
+after start:  RUNNABLE
+in sleep:     TIMED_WAITING
+after join:   TERMINATED
+\`\`\`
+
+Додайте ще два потоки: один чекає на зайнятий \`synchronized\`-монітор (\`BLOCKED\`), другий — на \`join()\` без тайм-ауту (\`WAITING\`).
+
+**Гонитва.** Запустіть пошук 100 разів, додаючи результати у звичайний \`ArrayList\` без синхронізації, і надрукуйте статистику:
+
+\`\`\`text
+runs: 100, wrong count: 37, exceptions: 4 (ArrayIndexOutOfBoundsException)
+\`\`\`
+
+Потім той самий експеримент із синхронізованим списком — \`wrong count: 0\`.
 `
     },
     {
       title: "Етап 2: Виконавці й Future (2 б.)",
       content: `
-### ExecutorSearch
+### 2.1. ExecutorSearch
 
-* \`searchAll(Query q, Duration timeout)\` — \`invokeAll(tasks, timeout)\` на \`newFixedThreadPool\`; для кожного \`Future\` розрізніть: успіх, \`ExecutionException\` (розгорніть \`getCause()\`), \`CancellationException\` (не встиг).
-* \`searchFastest(Query q)\` — \`invokeAny\`: повертає результат першого постачальника, який відповів **успішно**. ❓ Що відбувається з рештою задач?
-* Скасування: запустіть повільного постачальника через \`submit\`, викличте \`cancel(true)\` через 300 мс і покажіть, що потік отримав переривання. ❓ Чим \`cancel(false)\` відрізняється від \`cancel(true)\`?
-* Завершення пулу — напишіть метод \`shutdownGracefully(ExecutorService, Duration)\` за класичним шаблоном \`shutdown\` → \`awaitTermination\` → \`shutdownNow\` → ще одне \`awaitTermination\`, з відновленням прапорця переривання.
-* ❓ Чим відрізняються \`newFixedThreadPool\`, \`newCachedThreadPool\`, \`newSingleThreadExecutor\`, \`newWorkStealingPool\` і \`ForkJoinPool.commonPool()\`? Для якої задачі агрегатора ви оберете кожен?
+| Метод | Вимоги |
+| --- | --- |
+| \`searchAll(Query q, Duration timeout)\` | \`invokeAll(tasks, timeout)\` на \`newFixedThreadPool\`; для кожного \`Future\` розрізніть успіх, \`ExecutionException\` (розгорніть \`getCause()\`) і \`CancellationException\` (не встиг) |
+| \`searchFastest(Query q)\` | \`invokeAny\`: результат першого постачальника, який відповів **успішно**; решта задач скасовується |
+| \`shutdownGracefully(ExecutorService, Duration)\` | \`shutdown\` → \`awaitTermination\` → \`shutdownNow\` → ще одне \`awaitTermination\`; прапорець переривання відновлюється |
 
-### PriceWatch — задачі за розкладом
+### 2.2. Скасування
 
-* \`ScheduledExecutorService\` щосекунди перевіряє ціну рейсу й друкує зміни. Зробіть варіанти \`scheduleAtFixedRate\` і \`scheduleWithFixedDelay\` з постачальником, який відповідає 700 мс. ❓ Як поводиться кожен варіант? Що станеться з періодичною задачею, якщо вона один раз кине виняток?
-* Довга задача (фонова переіндексація на 10 с) не повинна займати потік пулу — запустіть її в окремому іменованому потоці.
+Тест \`cancelInterrupts()\`:
+
+1. запустіть повільного постачальника через \`submit\`;
+2. через 300 мс викличте \`cancel(true)\`;
+3. перевірте, що потік задачі отримав переривання (постачальник виставляє прапорець \`AtomicBoolean interrupted\`).
+
+Тест \`cancelWithoutInterrupt()\`: те саме з \`cancel(false)\` — задача доходить до кінця, але \`future.isCancelled()\` — \`true\`.
+
+### 2.3. PriceWatch — задачі за розкладом
+
+\`ScheduledExecutorService\` щосекунди перевіряє ціну рейсу й друкує зміни. Постачальник відповідає 700 мс.
+
+| Варіант | Що надрукувати |
+| --- | --- |
+| \`scheduleAtFixedRate\` | час початку кожного з 5 запусків |
+| \`scheduleWithFixedDelay\` | те саме |
+
+Друк — у форматі \`run 3 at +2.0 s\`, щоб різниця між варіантами була видна.
+
+Тест \`periodicTaskStopsAfterException()\`: задача, що кидає виняток на третьому запуску, більше не запускається, а \`future.get()\` кидає \`ExecutionException\`.
+
+### 2.4. Довга задача
+
+Фонова переіндексація на 10 с не займає потік пулу — запустіть її в окремому іменованому потоці \`reindex\`.
 `
     },
     {
       title: "Етап 3: CompletableFuture і контекст виконання (3 б.)",
       content: `
-### AsyncSearch
+### 3.1. AsyncSearch
 
-* \`CompletableFuture<List<Offer>> search(Query q)\`:
-  * кожен постачальник — \`supplyAsync\` на **власному** виконавці \`io\` (не \`commonPool\`, бо задачі блокувальні);
-  * тайм-аут 1 с для кожного — \`completeOnTimeout(List.of(), ...)\`; збій — \`exceptionally\` з логом;
-  * усі разом — \`allOf(...).thenApply(...)\` → об'єднаний список, відсортований за ціною.
-* Конвертація валют: \`RateService.rate(Currency from, Currency to)\` повертає \`CompletableFuture<BigDecimal>\`. Переведіть усі ціни в PLN через \`thenCompose\` (не \`thenApply\`!). ❓ Що вийде з \`thenApply\`, якщо функція сама повертає \`CompletableFuture\`?
-* \`thenCombine\`: ціна першого рейсу + доступні місця з окремого запиту → \`record Quote(Offer offer, int seatsLeft)\`.
-* У порядку завершення: друкуйте відповідь кожного постачальника, щойно вона прийшла (\`thenAccept\` на кожному), а \`anyOf\` поверніть як «перша відповідь».
-* \`orTimeout(2, SECONDS)\` для всього пошуку; ❓ як \`handle\` і \`whenComplete\` відрізняються від \`exceptionally\`? Яким винятком обгорнуто помилку в \`join()\` і \`get()\`?
-* Скасування: \`cancel(true)\` на загальному \`CompletableFuture\` **не** перериває запущені задачі. ❓ Покажіть це і поясніть, як передати скасування постачальникам (наприклад, через збережені \`Future\` пулу).
+\`CompletableFuture<List<Offer>> search(Query q)\`:
 
-### Контекст виконання
+* кожен постачальник — \`supplyAsync\` на **власному** виконавці \`io\` (не \`commonPool\`, бо задачі блокувальні);
+* тайм-аут 1 с для кожного — \`completeOnTimeout(List.of(), ...)\`;
+* збій — \`exceptionally\` з логом;
+* усі разом — \`allOf(...).thenApply(...)\` → об'єднаний список, відсортований за ціною.
 
-* \`UiThread\` — однопотоковий виконавець з потоком \`ui\`. Усе «оновлення інтерфейсу» (друк результатів) виконується **лише** в ньому: \`thenAcceptAsync(..., ui)\`. Додайте перевірку \`assert Thread.currentThread().getName().equals("ui")\`.
-* ❓ У якому потоці виконується \`thenApply\`, якщо майбутнє вже завершене на момент виклику? А якщо ще ні?
-* \`EventLoop\` — власний цикл подій: \`BlockingQueue<Runnable>\`, метод \`post(Runnable)\`, цикл \`take()\`→\`run()\`, зупинка «отруйною пігулкою». Перепишіть \`UiThread\` на \`EventLoop\` як \`Executor\` (\`loop::post\`).
+### 3.2. Композиція
+
+| Задача | Оператор |
+| --- | --- |
+| перевести всі ціни в PLN через \`RateService.rate(from, to)\`, що повертає \`CompletableFuture<BigDecimal>\` | \`thenCompose\` |
+| ціна першого рейсу + доступні місця з окремого запиту → \`record Quote(Offer offer, int seatsLeft)\` | \`thenCombine\` |
+| друкувати відповідь кожного постачальника, щойно вона прийшла | \`thenAccept\` на кожному |
+| «перша відповідь» | \`anyOf\` |
+| тайм-аут усього пошуку | \`orTimeout(2, SECONDS)\` |
+
+### 3.3. Скасування
+
+\`cancel(true)\` на загальному \`CompletableFuture\` **не** перериває запущені задачі. Додайте метод \`cancelAll()\`, який зберігає \`Future\` пулу \`io\` і скасовує саме їх.
+
+### 3.4. Контекст виконання
+
+* \`UiThread\` — однопотоковий виконавець з потоком \`ui\`. Друк результатів — **лише** в ньому: \`thenAcceptAsync(..., ui)\`.
+* \`EventLoop\` — власний цикл подій: \`BlockingQueue<Runnable>\`, \`post(Runnable)\`, цикл \`take()\` → \`run()\`, зупинка «отруйною пігулкою».
+* Перепишіть \`UiThread\` на \`EventLoop\` як \`Executor\` (\`loop::post\`).
+
+### Тести
+
+| Тест | Що перевірити |
+| --- | --- |
+| \`thenComposeVsThenApply()\` | \`thenApply\` з функцією, що повертає \`CompletableFuture\`, дає \`CompletableFuture<CompletableFuture<...>>\`; \`thenCompose\` — плаский результат |
+| \`exceptionWrapping()\` | \`join()\` кидає \`CompletionException\`, \`get()\` — \`ExecutionException\`; \`getCause()\` в обох — оригінальний виняток |
+| \`handleVsExceptionally()\` | \`handle\` викликається і при успіху, і при помилці; \`whenComplete\` не змінює результат |
+| \`cancelDoesNotInterrupt()\` | після \`cancel(true)\` задача в пулі продовжує працювати; після \`cancelAll()\` — перервана |
+| \`uiThread()\` | код у \`thenAcceptAsync(..., ui)\` бачить \`Thread.currentThread().getName()\` = \`ui\` |
+| \`completedFutureRunsInCaller()\` | \`thenApply\` на вже завершеному майбутньому виконується в потоці, що викликає |
 `
     },
     {
       title: "Етап 4: Віртуальні потоки, паралелізм, асинхронні послідовності (3 б.)",
       content: `
-### LoadTest — віртуальні потоки
+### 4.1. LoadTest — віртуальні потоки
 
-* 10 000 пошуків (кожен ~200 мс «очікування») через \`newFixedThreadPool(200)\` і через \`newVirtualThreadPerTaskExecutor()\`. ❓ Заповніть таблицю часу й максимальної кількості платформних потоків (\`ThreadMXBean.getPeakThreadCount()\`).
-* Постачальник витримує не більше 50 одночасних запитів — обмежте конкурентність \`Semaphore(50)\`, а **не** пулом віртуальних потоків. ❓ Чому віртуальні потоки не об'єднують у пули?
-* Закріплення: виконайте \`Thread.sleep\` всередині \`synchronized\`-блоку у віртуальному потоці і перевірте через JFR-подію \`jdk.VirtualThreadPinned\` (або \`-Djdk.tracePinnedThreads=full\` на JDK 21–23). Замініть \`synchronized\` на \`ReentrantLock\`. ❓ Що змінилося в JDK 24 (JEP 491)?
-* \`requestId\` для логів передавайте через \`ScopedValue\` (JDK 25; на 21–24 — preview з \`--enable-preview\`) замість \`ThreadLocal\`. ❓ Чому \`ThreadLocal\` погано поєднується з мільйоном віртуальних потоків?
-* Бонус (preview): перепишіть \`AsyncSearch\` на \`StructuredTaskScope\` — «усі або нічого» і «перший успішний».
+10 000 пошуків (кожен ~200 мс «очікування») двома способами. Програма друкує таблицю:
 
-### Паралельні обчислення
+\`\`\`text
+executor                       time      peak platform threads
+newFixedThreadPool(200)        10.4 s    215
+newVirtualThreadPerTaskExecutor 0.4 s    25
+\`\`\`
 
-* \`OfferStats\` — 5 млн згенерованих пропозицій: середня ціна, мінімум, гістограма за постачальником. Порівняйте \`stream()\` і \`parallelStream()\`. ❓ Коли паралельний потік **повільніший** (малий обсяг, \`LinkedList\`, \`sorted\`, \`forEachOrdered\`, блокування)?
-* \`MinPriceTask extends RecursiveTask<Offer>\` — пошук мінімуму в масиві з порогом 10 000; запуск у \`ForkJoinPool\`. ❓ Як \`fork()\`/\`join()\` використовують work-stealing?
-* Ранній вихід: знайдіть **будь-яку** пропозицію дешевше 100 PLN через \`parallelStream().filter(...).findAny()\` і поясніть різницю з \`findFirst()\`.
-* ❓ Чому \`reduce(BigDecimal.ZERO, (a, b) -> a.add(b).divide(TWO))\` дає різні результати в паралельному режимі? Що таке асоціативність і чому вона обов'язкова?
+Пікову кількість потоків беріть з \`ThreadMXBean.getPeakThreadCount()\` (\`resetPeakThreadCount()\` між запусками).
 
-### Асинхронні послідовності
+### 4.2. Обмеження конкурентності
 
-* Виробник-споживач: постачальники кладуть пропозиції в \`ArrayBlockingQueue<Offer>(100)\`, два споживачі обробляють; завершення — «отруйна пігулка» на кожного споживача.
-* Flow API: \`OfferPublisher\` на основі \`SubmissionPublisher<Offer>\` публікує пропозиції в міру надходження. \`PrintingSubscriber\` запитує по 5 елементів (\`request(5)\`), обробляє з затримкою (повільний споживач) і **скасовує** підписку після 20 пропозицій (\`subscription.cancel()\`).
-* ❓ Що робить \`SubmissionPublisher.submit\`, коли буфер підписника заповнений? Чим \`offer(..., timeout, onDrop)\` відрізняється? Що таке зворотний тиск (backpressure) і навіщо він?
-* Бонус: напишіть власний \`Flow.Publisher<LocalTime>\`, що генерує час відправлень, коректно дотримуючись \`request(n)\`.
+Постачальник витримує не більше 50 одночасних запитів — обмежте \`Semaphore(50)\`, а **не** пулом віртуальних потоків. Постачальник рахує максимальну кількість одночасних запитів; LoadTest друкує \`max concurrent: 50\`.
+
+### 4.3. Закріплення (pinning)
+
+1. Виконайте \`Thread.sleep\` всередині \`synchronized\`-блоку у віртуальному потоці.
+2. Зафіксуйте закріплення через JFR-подію \`jdk.VirtualThreadPinned\` (або \`-Djdk.tracePinnedThreads=full\` на JDK 21–23).
+3. Замініть \`synchronized\` на \`ReentrantLock\` — подій закріплення більше немає (на JDK 24+ їх немає в обох варіантах).
+
+### 4.4. ScopedValue
+
+\`requestId\` для логів передавайте через \`ScopedValue\` (JDK 25; на 21–24 — preview з \`--enable-preview\`) замість \`ThreadLocal\`.
+
+Бонус (preview): перепишіть \`AsyncSearch\` на \`StructuredTaskScope\` — «усі або нічого» і «перший успішний».
+
+### 4.5. Паралельні обчислення
+
+| Задача | Вимоги |
+| --- | --- |
+| \`OfferStats\` | 5 млн згенерованих пропозицій: середня ціна, мінімум, гістограма за постачальником; друк часу \`stream()\` і \`parallelStream()\` |
+| \`MinPriceTask extends RecursiveTask<Offer>\` | мінімум у масиві з порогом 10 000; запуск у \`ForkJoinPool\` |
+| ранній вихід | **будь-яка** пропозиція дешевше 100 PLN через \`parallelStream().filter(...).findAny()\` |
+
+Додайте до \`OfferStats\` рядки з **повільнішим** паралельним потоком: 1000 елементів і \`LinkedList\` на 5 млн елементів.
+
+Тест \`nonAssociativeReduce()\`: \`reduce(BigDecimal.ZERO, (a, b) -> a.add(b).divide(TWO))\` дає різні результати послідовно і паралельно, а асоціативна \`reduce(ZERO, BigDecimal::add)\` — однакові.
+
+### 4.6. Виробник-споживач
+
+Постачальники кладуть пропозиції в \`ArrayBlockingQueue<Offer>(100)\`, два споживачі обробляють. Завершення — «отруйна пігулка» на кожного споживача. Перевірка: кількість оброблених = кількості надісланих.
+
+### 4.7. Flow API
+
+* \`OfferPublisher\` на основі \`SubmissionPublisher<Offer>\` публікує пропозиції в міру надходження.
+* \`PrintingSubscriber\` запитує по 5 елементів (\`request(5)\`), обробляє з затримкою (повільний споживач) і **скасовує** підписку після 20 пропозицій (\`subscription.cancel()\`).
+* Повільний підписник з буфером 4: публікація через \`offer(item, 100, MILLISECONDS, onDrop)\`; \`onDrop\` рахує відкинуті елементи, програма друкує \`dropped: N\`.
+
+Бонус: власний \`Flow.Publisher<LocalTime>\`, що генерує час відправлень і коректно дотримується \`request(n)\`.
 
 Закомітьте, позначте тегом \`lab21\` і запуште.
 `

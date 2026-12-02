@@ -8,12 +8,12 @@ description: An expression tree of sealed records with compact constructors and 
 > [!NOTE]
 > **Lectures:** 05.1 "Functional Interfaces and Lambdas", 05.2 "Events", 05.3 "Resource Management", 05.4 "Javadoc", 05.5 "Formatting", 05.6 "null and Optional", 05.7 "Records", 05.8 "Exceptions", 05.9 "Pattern Matching" · **Time:** 3 h · **Points:** 10
 
-You will write a calculator that parses a string such as `2 * (x + 3) - sqrt(16)`, builds an expression tree, simplifies and evaluates it, notifies listeners about results, keeps a log and formats numbers for different locales.
+You will write a calculator that parses a string such as `2 * (x + 3) - sqrt(16)`, builds an expression tree, simplifies and evaluates it, notifies listeners about the results, keeps a log and formats numbers for different locales.
 
 ```text
 src/main/java/pl/mini/calc/
 ├── CalcDemo.java
-├── expr/      Expr (sealed), Num, Var, Neg, Bin, Call, Op, Printer, Simplifier
+├── expr/      Expr (sealed), Num, Var, Neg, Abs, Bin, Call, Op, Printer, Simplifier
 ├── eval/      Env, Evaluator, Functions, EvalException
 ├── parse/     Lexer, Parser, ParseException
 ├── events/    EvaluationEvent, EvaluationListener, Calculator
@@ -25,7 +25,7 @@ src/main/java/pl/mini/calc/
 ### Rules
 
 * JDK **21+**. No third-party libraries.
-* No public method returns `null`: a missing value is an `Optional`, an error is an exception.
+* No public method returns `null`: a missing value is an `Optional` or an empty collection, an error is an exception.
 * Every public type and method has Javadoc (stage 4).
 
 ## A Quick Theory Recap
@@ -36,7 +36,7 @@ record Num(double value) implements Expr {
     Num { if (!Double.isFinite(value)) throw new IllegalArgumentException("not finite: " + value); }
 }
 record Bin(Op op, Expr left, Expr right) implements Expr {
-    Bin withLeft(Expr l) { return new Bin(op, l, right); }        // wither
+    Bin withLeft(Expr l) { return new Bin(op, l, right); }        // a wither
 }
 
 static double eval(Expr e, Env env) {
@@ -58,52 +58,105 @@ try (var log = new HistoryLog(path); var calc = new Calculator()) {   // closed 
 
 ## Stage 1: Records and Pattern Matching (3 pts)
 
-### The Expression Tree
+### 1.1. The Expression Tree
 
-* `enum Op { ADD("+", 1), SUB("-", 1), MUL("*", 2), DIV("/", 2), POW("^", 3) }` with a symbol, a precedence and a method `double apply(double a, double b)`. Division by zero → `EvalException("division by zero")`.
-* Records `Num`, `Var` (the name is a non-empty identifier, checked in the compact constructor), `Neg`, `Bin`, `Call(String function, Expr argument)`. All fields are non-null (`Objects.requireNonNull`).
-* An additional constructor `Num(int value)` and a static factory `Expr.parse(String)` (delegates to the parser from stage 2).
+**Op**
 
-### Printer
+`enum Op { ADD("+", 1), SUB("-", 1), MUL("*", 2), DIV("/", 2), POW("^", 3) }`:
 
-`String print(Expr e)` prints an expression with the **minimal** number of parentheses, taking precedence and associativity into account: `Bin(MUL, Bin(ADD, x, 3), 2)` → `(x + 3) * 2`; `Bin(SUB, a, Bin(SUB, b, c))` → `a - (b - c)`; `Bin(ADD, a, Bin(ADD, b, c))` → `a + b + c`.
+* fields — the symbol and the precedence;
+* `double apply(double a, double b)`;
+* division by zero → `EvalException("division by zero")`.
 
-### Simplifier
+**Records**
 
-`Expr simplify(Expr e)` — recursively, with a `switch` using **nested** record patterns and `when`:
+| Record | Requirements |
+| --- | --- |
+| `Num(double value)` | finite numbers only; an extra constructor `Num(int value)` |
+| `Var(String name)` | the name is a non-empty identifier (checked in the compact constructor) |
+| `Neg(Expr inner)` | |
+| `Bin(Op op, Expr left, Expr right)` | |
+| `Call(String function, Expr argument)` | |
+
+All fields are non-null (`Objects.requireNonNull`). A static factory `Expr.parse(String)` delegates to the stage 2 parser.
+
+### 1.2. Printer
+
+`String print(Expr e)` prints an expression with the **minimum** number of parentheses, respecting precedence and associativity:
+
+| Tree | Result |
+| --- | --- |
+| `Bin(MUL, Bin(ADD, x, 3), 2)` | `(x + 3) * 2` |
+| `Bin(SUB, a, Bin(SUB, b, c))` | `a - (b - c)` |
+| `Bin(ADD, a, Bin(ADD, b, c))` | `a + b + c` |
+
+### 1.3. Simplifier
+
+`Expr simplify(Expr e)` — recursively, with a `switch` over **nested** record patterns and `when`:
 
 | Rule | Example |
 | --- | --- |
 | constant folding | `2 + 3` → `5` |
 | `x * 1`, `1 * x`, `x + 0`, `0 + x`, `x - 0`, `x / 1`, `x ^ 1` → `x` | `y * 1 + 0` → `y` |
 | `x * 0`, `0 * x` → `0` | |
-| `x - x` → `0` (for identical `Var`s) | |
+| `x - x` → `0` (for equal `Var`s) | |
 | `-(-x)` → `x`, `-(Num v)` → `Num(-v)` | |
 
-❓ In `NOTES.md`:
+To match both operands at once, use a **local record**:
 
-* Put the branch `case Bin b -> ...` **before** `case Bin(Op op, Num(var v), var r) when v == 0 -> ...`. What does the compiler say (dominance)? And if the first branch had a `when` — does the answer change?
-* Add a new record `Abs` to `Expr` without changing `eval`. What happens and why is this an advantage of `sealed` + an exhaustive `switch` over a chain of `instanceof`?
-* Explain how `case Num(var v)` relates to the accessor method `value()`. Is it called?
-* In `Simplifier`, use a **local record** `record Pair(Expr l, Expr r) {}` to match both operands at once: `switch (new Pair(l, r)) { case Pair(Num(var a), Num(var b)) -> ...}`.
+```java
+record Pair(Expr l, Expr r) {}
+switch (new Pair(l, r)) {
+    case Pair(Num(var a), Num(var b)) -> ...
+    ...
+}
+```
+
+### 1.4. A New Abs Node
+
+1. Add `record Abs(Expr inner)` to the `permits` clause of `Expr`.
+2. Compile: the compiler itself points at every `switch` that is no longer exhaustive.
+3. Complete `eval`, `Printer` (`|x - 3|`) and `Simplifier` (`|Num v|` → `Num(|v|)`, `||x||` → `|x|`).
+4. Parser: `abs(...)` is still parsed as a `Call`; `Simplifier` turns `Call("abs", e)` into `Abs(e)`.
 
 ## Stage 2: Parsing, Exceptions and Optional (2 pts)
 
-### Parser
+### 2.1. Parser — Recursive Descent
 
-Recursive descent: `expr := term (('+'|'-') term)*`, `term := unary (('*'|'/') unary)*`, `unary := '-' unary | power`, `power := primary ('^' unary)?`, `primary := number | identifier | identifier '(' expr ')' | '(' expr ')'`.
+```text
+expr    := term (('+'|'-') term)*
+term    := unary (('*'|'/') unary)*
+unary   := '-' unary | power
+power   := primary ('^' unary)?
+primary := number | identifier | identifier '(' expr ')' | '(' expr ')'
+```
 
-* `ParseException extends Exception` (**checked**) with a `position` field and the message `"expected ')' at position 10"`. The parser methods declare `throws ParseException`.
-* `EvalException extends RuntimeException` (**unchecked**) with constructors `(String)` and `(String, Throwable cause)`.
-* `Functions.get(name)` throws `EvalException("unknown function: foo")` for an unknown function, wrapping the internal `NoSuchElementException` as its **cause**. In `CalcDemo`, print the chain of causes with `getCause()`.
-* ❓ Explain why `ParseException` is checked and `EvalException` unchecked. Give one argument for and one against each decision.
+### 2.2. Exceptions
 
-### Env and Optional
+| Class | Kind | Requirements |
+| --- | --- | --- |
+| `ParseException extends Exception` | **checked** | a `position` field; the message `"expected ')' at position 10"`; parser methods declare `throws ParseException` |
+| `EvalException extends RuntimeException` | **unchecked** | constructors `(String)` and `(String, Throwable cause)` |
 
-* `Env` keeps variables in a `Map<String, Double>`; `Optional<Double> lookup(String name)`, `OptionalDouble lookupDouble(String)`, `Env with(String name, double value)` — a **new** immutable `Env`.
-* Nowhere use `optional.get()` without a check, `Optional` as a field or a parameter, or `optional.isPresent() ? optional.get() : ...` — use `orElse`, `orElseGet`, `orElseThrow`, `map`, `filter`, `ifPresentOrElse`, `or` instead.
-* `double sumDefined(List<Double> values)` — sums the values, skipping `null` elements (missing values for primitives); `Objects.requireNonNullElse` for defaults.
-* ❓ Why should you not write `Optional<List<Double>>` and what should you return instead?
+`Functions.get(name)` throws `EvalException("unknown function: foo")` for an unknown function, wrapping the inner `NoSuchElementException` as the **cause**. In `CalcDemo` print the cause chain via `getCause()`.
+
+### 2.3. Env and Optional
+
+| Method | Requirements |
+| --- | --- |
+| `Optional<Double> lookup(String name)` | variables live in a `Map<String, Double>` |
+| `OptionalDouble lookupDouble(String name)` | |
+| `Env with(String name, double value)` | a **new** immutable `Env` |
+| `double sumDefined(List<Double> values)` | skips `null` elements; `Objects.requireNonNullElse` |
+| `List<String> variables(Expr e)` | the expression's variable names in order of appearance; none — an **empty list**, not an `Optional` |
+
+Forbidden:
+
+* `optional.get()` without a check;
+* `Optional` as a field or a parameter;
+* `optional.isPresent() ? optional.get() : ...`.
+
+Use `orElse`, `orElseGet`, `orElseThrow`, `map`, `filter`, `ifPresentOrElse`, `or` instead.
 
 ### Check
 
@@ -115,49 +168,122 @@ Recursive descent: `expr := term (('+'|'-') term)*`, `term := unary (('*'|'/') u
 | `2 * (3 + 4` | `ParseException`: `expected ')' at position 10` |
 | `y + 1` with an empty `Env` | `EvalException`: `unknown variable: y` |
 | `1 / (x - x)` with `x = 1` | `EvalException`: `division by zero` |
+| `variables(x * y + x)` | `[x, y]` |
 
 ## Stage 3: Functional Interfaces and Events (2 pts)
 
-### Functions
+### 3.1. Functions — a Function Registry
 
-* `Functions` is a registry `Map<String, DoubleUnaryOperator>`: `sqrt`, `abs`, `sin`, `cos`, `ln` via **method references** (`Math::sqrt`, ...).
-* `register(String name, DoubleUnaryOperator f)` and `compose(String newName, String first, String second)` — a new function as `first.andThen(second)`. Check: `compose("sqrtabs", "abs", "sqrt")` → `sqrtabs(-16) = 4`.
-* Your own `@FunctionalInterface interface DoubleTriOperator { double apply(double a, double b, double c); }` for the function `clamp(x, lo, hi)`. ❓ What happens if you add a second abstract method to the interface?
-* `Supplier<Env> defaults`, `Predicate<Expr> isConstant`, `Function<Expr, String> printer`, `BiFunction<Expr, Env, Double> evaluator` — use each at least once in `CalcDemo`.
-* ❓ Give an example of a lambda capturing the loop variable of `for (int i ...)` and explain the compile error. How does a lambda differ from an anonymous class regarding `this`?
+A `Map<String, DoubleUnaryOperator>` with `sqrt`, `abs`, `sin`, `cos`, `ln` via **method references** (`Math::sqrt`, ...).
 
-### Events
+| Method | Requirements |
+| --- | --- |
+| `register(String name, DoubleUnaryOperator f)` | |
+| `compose(String newName, String first, String second)` | a new function `first.andThen(second)`; `compose("sqrtabs", "abs", "sqrt")` → `sqrtabs(-16) = 4` |
 
-* `record EvaluationEvent(String input, double result, Duration elapsed)`.
-* `interface EvaluationListener { void onEvaluated(EvaluationEvent e); default void onError(String input, Exception ex) {} }`.
-* `Calculator` (the publisher): `AutoCloseable subscribe(EvaluationListener l)` returns a handle whose `close()` unsubscribes the listener. Listeners are stored in a `CopyOnWriteArrayList`. An exception in one listener does **not** stop delivery to the others.
-* A `precision` property (digits after the decimal point) with `PropertyChangeSupport`: `addPropertyChangeListener`, a `"precision"` event with the old and new values.
-* ❓ What happens to a listener object that subscribed and never unsubscribed while the publisher lives longer? How does the `AutoCloseable` handle help avoid it?
+Your own interface for a `clamp(x, lo, hi)` function:
+
+```java
+@FunctionalInterface
+interface DoubleTriOperator { double apply(double a, double b, double c); }
+```
+
+### 3.2. Standard Functional Interfaces
+
+Use each at least once in `CalcDemo`:
+
+| Interface | What for |
+| --- | --- |
+| `Supplier<Env>` | default variables |
+| `Predicate<Expr>` | `isConstant` |
+| `Function<Expr, String>` | `printer` |
+| `BiFunction<Expr, Env, Double>` | `evaluator` |
+
+### 3.3. Events
+
+```java
+record EvaluationEvent(String input, double result, Duration elapsed) { }
+
+interface EvaluationListener {
+    void onEvaluated(EvaluationEvent e);
+    default void onError(String input, Exception ex) { }
+}
+```
+
+`Calculator` — the publisher:
+
+* `AutoCloseable subscribe(EvaluationListener l)` returns a handle; its `close()` unsubscribes the listener;
+* `int listenerCount()`;
+* listeners live in a `CopyOnWriteArrayList`;
+* an exception from one listener does **not** stop delivery to the others.
+
+### 3.4. The precision Property
+
+The number of decimal places, with `PropertyChangeSupport`: `addPropertyChangeListener`, a `"precision"` event with the old and new value.
+
+### Tests
+
+| Test | What to check |
+| --- | --- |
+| `unsubscribe()` | after `try (var h = calc.subscribe(l)) { ... }` `listenerCount()` is back to 0 and the next evaluation does not reach `l` |
+| `failingListener()` | the first listener throws — the second one still receives the event |
+| `precisionEvent()` | the listener receives the old and the new value |
 
 ## Stage 4: Resources, Formatting, Javadoc (3 pts)
 
-### HistoryLog — AutoCloseable
+### 4.1. HistoryLog — AutoCloseable
 
-* `HistoryLog(Path file)` opens a `BufferedWriter` in append mode and writes lines like `2025-03-01 12:00:05 | 2 + 2 = 4` (`DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")`, numbers in `Locale.ROOT`).
-* `close()` is idempotent (a second call does nothing), and writing after closing → `IllegalStateException`.
-* A **Cleaner** as a safety net: if a `HistoryLog` becomes unreachable without `close()`, the cleaning action prints `HistoryLog was not closed!` to stderr. The action must not reference the `HistoryLog` itself (otherwise it never becomes unreachable) — move the state into a static nested class.
-* Suppressed: write a test resource whose `try` body and `close()` both throw. Show that the primary exception comes from the body and the `close()` exception is available via `getSuppressed()`. ❓ How does the compiler expand try-with-resources (schematically) and why does the old `try/finally` with `close()` in `finally` lose the primary exception?
-* In a `finally` block (not try-with-resources) in `CalcDemo`, print the total running time. ❓ What happens if `finally` contains `return`?
+* `HistoryLog(Path file)` opens a `BufferedWriter` in append mode.
+* Line format: `2025-03-01 12:00:05 | 2 + 2 = 4` (`DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")`, numbers in `Locale.ROOT`).
+* `close()` is idempotent; writing after close → `IllegalStateException`.
 
-### ResultFormatter
+**A Cleaner as a safety net.** If a `HistoryLog` becomes unreachable without `close()`, the cleaning action prints `HistoryLog was not closed!` to stderr. The action must not reference the `HistoryLog` itself — move the state into a static nested class.
 
-* `String format(double v, Locale locale)` via `NumberFormat.getInstance(locale)` with the current `precision`: for `1234567.891` — `1,234,567.891` (en-US), `1.234.567,891` (de-DE), `1 234 567,891` (uk-UA). ❓ Check the code of the separator character for uk-UA — is it a regular space?
-* `String formatMachine(double v)` — `Locale.ROOT`, no grouping: for CSV/the log.
-* `DecimalFormat("#,##0.00")` with modified `DecimalFormatSymbols` (grouping separator `'`) → `1'234'567.89`; the scientific format `0.###E0` → `1.235E6`; percentages via `getPercentInstance`.
-* `Num implements Formattable`: `String.format("%s", num)` → `3.5`, `String.format("%#s", num)` (the ALTERNATE flag) → `Num[3.5]`, width and alignment (`%-8s`) are respected.
-* Date and time: `ofLocalizedDateTime(FormatStyle.MEDIUM)` for uk-UA and en-US, a custom pattern `"EEEE, d MMMM yyyy"` with a locale.
+### 4.2. Suppressed Exceptions
 
-### Javadoc
+1. Write a test resource where both the `try` body and `close()` throw.
+2. A `tryWithResources()` test: the primary exception comes from the body, the `close()` exception is in `getSuppressed()`.
+3. A `runManually(...)` method: the same **without** try-with-resources, using `try/catch/finally` and `addSuppressed`. A `manualEquivalent()` test checks that the result is the same.
 
-* Document all public types and methods: `@param`, `@return`, `@throws`, inline `{@code ...}`, `{@link Expr}`, `@see`, an example via `{@snippet : ...}`, the special characters `&lt;` and `&amp;`.
-* In `Printer` and `Simplifier`, overridden interface methods use `{@inheritDoc}`.
+In `CalcDemo` print the total running time in a `finally` block.
+
+### 4.3. ResultFormatter
+
+| Method / format | Example |
+| --- | --- |
+| `format(1234567.891, en-US)` | `1,234,567.891` |
+| `format(1234567.891, de-DE)` | `1.234.567,891` |
+| `format(1234567.891, uk-UA)` | `1 234 567,891` |
+| `formatMachine(v)` — `Locale.ROOT`, no grouping | `1234567.891` |
+| `DecimalFormat("#,##0.00")` with `'` as the grouping separator | `1'234'567.89` |
+| scientific `0.###E0` | `1.235E6` |
+| percent — `getPercentInstance` | `12%` |
+
+`format` uses `NumberFormat.getInstance(locale)` with the current `precision`.
+
+A `ukrainianGroupingSeparator()` test: the uk-UA grouping separator is **not** a regular space (code 32). Check `DecimalFormatSymbols.getInstance(Locale.forLanguageTag("uk-UA")).getGroupingSeparator()`.
+
+### 4.4. Formattable
+
+`Num implements Formattable`:
+
+| Call | Result |
+| --- | --- |
+| `String.format("%s", num)` | `3.5` |
+| `String.format("%#s", num)` (the ALTERNATE flag) | `Num[3.5]` |
+| `String.format("[%-8s]", num)` | `[3.5     ]` |
+
+### 4.5. Date and Time
+
+* `ofLocalizedDateTime(FormatStyle.MEDIUM)` for uk-UA and en-US;
+* a custom pattern `"EEEE, d MMMM yyyy"` with a locale.
+
+### 4.6. Javadoc
+
+* All public types and methods: `@param`, `@return`, `@throws`, `{@code ...}`, `{@link Expr}`, `@see`, an example via `{@snippet : ...}`, the special characters `&lt;` and `&amp;`.
+* Overridden methods in `Printer` and `Simplifier` — `{@inheritDoc}`.
 * A `package-info.java` for every package.
-* Generate HTML: `./mvnw javadoc:javadoc` or `javadoc -d docs -sourcepath src/main/java -subpackages pl.mini.calc`. The documentation build must pass **without warnings** (`-Xdoclint:all`).
-* Bonus (JDK 23+): rewrite the documentation of one class with `///` Markdown comments.
+* Generation: `./mvnw javadoc:javadoc` or `javadoc -d docs -sourcepath src/main/java -subpackages pl.mini.calc` — **without warnings** (`-Xdoclint:all`).
+* Bonus (JDK 23+): rewrite one class's documentation with `///` Markdown comments.
 
 Commit (without the generated `docs/`), tag it `lab17` and push.

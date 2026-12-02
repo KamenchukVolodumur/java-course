@@ -62,35 +62,71 @@ try (var socket = new MulticastSocket(4446)) {
     {
       title: "Етап 1: Процеси й канали (2 б.)",
       content: `
-### Workers — дитина з тієї ж програми
+### 1.1. Workers — дитина з тієї ж програми
 
-* \`kvd --worker\` — режим, у якому процес читає рядки зі stdin (\`HASH <текст>\`) і відповідає в stdout (\`<sha-256 hex>\`) — «важкі» обчислення в окремому процесі.
-* Батько запускає дитину **тією самою** командою JVM: \`ProcessHandle.current().info().command()\` + \`-cp\` з \`System.getProperty("java.class.path")\`. Пише запити в \`getOutputStream()\`, читає відповіді з \`getInputStream()\`, stderr дитини перенаправляє у файл (\`redirectError\`).
-* ❓ Відтворіть **взаємне блокування**: дитина пише в stderr 1 МБ, а батько читає лише stdout. Поясніть, чому обидва зависають (розмір буфера каналу), і виправте двома способами: окремим потоком для stderr і \`redirectError(Redirect.DISCARD)\`/у файл.
-* ❓ Що станеться, якщо батько не закриє stdin дитини, а дитина читає до кінця потоку?
+\`kvd --worker\` — режим «важких» обчислень в окремому процесі:
 
-### Pipelines і ProcessHandle
+| Вхід (stdin) | Вихід (stdout) |
+| --- | --- |
+| \`HASH <текст>\` | \`<sha-256 hex>\` |
 
-* \`ProcessBuilder.startPipeline(...)\` з трьох процесів: (Linux/macOS) \`cat access.log | grep GET | wc -l\`; (Windows) три копії вашої програми в режимах \`--emit\`, \`--filter\`, \`--count\`. Отримайте код завершення останнього.
-* \`ProcInfo\` друкує PID, команду, час старту, CPU-час поточного процесу і всіх нащадків (\`descendants()\`), а \`onExit().thenAccept(...)\` повідомляє про завершення дитини.
-* Бонус: іменований канал (\`mkfifo\` на Linux або \`\\\\.\\pipe\\kv\` на Windows через \`RandomAccessFile\`).
+Батьківський процес:
+
+1. запускає дитину **тією самою** командою JVM: \`ProcessHandle.current().info().command()\` + \`-cp\` з \`System.getProperty("java.class.path")\`;
+2. пише запити в \`getOutputStream()\`, читає відповіді з \`getInputStream()\`;
+3. stderr дитини перенаправляє у файл (\`redirectError\`);
+4. після останнього запиту закриває stdin дитини і чекає \`waitFor()\`.
+
+### 1.2. Взаємне блокування і його виправлення
+
+1. Додайте режим \`kvd --worker --noisy\`: дитина перед кожною відповіддю пише в stderr 1 МБ.
+2. Батько без \`redirectError\` читає лише stdout — обидва процеси зависають. Тест \`deadlock()\` фіксує це через \`waitFor(3, SECONDS) == false\` і примусово знищує дитину.
+3. Виправте двома способами — тест на кожен:
+   * окремий потік, що вичитує stderr;
+   * \`redirectError(Redirect.DISCARD)\` або у файл.
+
+### 1.3. Pipelines і ProcessHandle
+
+* \`ProcessBuilder.startPipeline(...)\` з трьох процесів: (Linux/macOS) \`cat access.log | grep GET | wc -l\`; (Windows) три копії вашої програми в режимах \`--emit\`, \`--filter\`, \`--count\`. Надрукуйте код завершення останнього.
+* \`ProcInfo\` друкує PID, команду, час старту, CPU-час поточного процесу і всіх нащадків (\`descendants()\`).
+* \`onExit().thenAccept(...)\` повідомляє про завершення дитини.
+
+Бонус: іменований канал (\`mkfifo\` на Linux або \`\\\\.\\pipe\\kv\` на Windows через \`RandomAccessFile\`).
 `
     },
     {
       title: "Етап 2: Мережа (1 б.)",
       content: `
-\`NetInfo\` — діагностична утиліта:
+\`NetInfo\` — діагностична утиліта. Друкує:
 
-* \`InetAddress.getAllByName("localhost")\`, \`getByName("example.com")\` (DNS, усі IPv4/IPv6-адреси), зворотний пошук \`getCanonicalHostName()\`; час розв'язання першого і повторного запиту — ❓ чому другий швидший (кеш DNS у JVM)?
-* Відмінності \`getLoopbackAddress()\`, \`getLocalHost()\` і адреси \`0.0.0.0\` (wildcard) для серверного сокета.
-* Перелік мережевих інтерфейсів (\`NetworkInterface.networkInterfaces()\`): ім'я, \`isUp\`, \`isLoopback\`, \`supportsMulticast\`, MTU, адреси.
-* URI: розберіть \`kv://admin@localhost:7000/db/0?timeout=5s#main\` на частини; \`resolve\`/\`relativize\`; кодування значень параметрів через \`URLEncoder.encode(v, UTF_8)\`. ❓ Чим URI відрізняється від URL і чому конструктор \`new URL(String)\` застарів?
+| Розділ | Що |
+| --- | --- |
+| DNS | \`InetAddress.getAllByName("localhost")\`, \`getByName("example.com")\` (усі IPv4/IPv6-адреси), \`getCanonicalHostName()\` |
+| час DNS | час першого і повторного розв'язання того самого імені (\`System.nanoTime()\`) |
+| особливі адреси | \`getLoopbackAddress()\`, \`getLocalHost()\`, \`0.0.0.0\` |
+| інтерфейси | \`NetworkInterface.networkInterfaces()\`: ім'я, \`isUp\`, \`isLoopback\`, \`supportsMulticast\`, MTU, адреси |
+
+### URI
+
+Розберіть \`kv://admin@localhost:7000/db/0?timeout=5s#main\` і надрукуйте кожну частину:
+
+\`\`\`text
+scheme=kv userInfo=admin host=localhost port=7000 path=/db/0 query=timeout=5s fragment=main
+\`\`\`
+
+Також:
+
+* \`resolve\` і \`relativize\` на двох URI;
+* значення параметрів кодуйте через \`URLEncoder.encode(v, UTF_8)\`;
+* URL отримуйте лише через \`URI.toURL()\`, без застарілого \`new URL(String)\`.
 `
     },
     {
       title: "Етап 3: TCP (3 б.)",
       content: `
-### Протокол
+### 3.1. Протокол
+
+Кадр: \`int\` довжина + \`byte\` type + payload.
 
 | type | Команда / відповідь | payload |
 | --- | --- | --- |
@@ -102,53 +138,99 @@ try (var socket = new MulticastSocket(4446)) {
 | 101 | \`NOT_FOUND\` | — |
 | 102 | \`ERROR\` | повідомлення |
 
-* \`FrameCodec\` читає кадр з \`DataInputStream\` (\`readInt\` + \`readFully\`) і з \`ByteBuffer\` (для NIO). Максимальна довжина кадру — 1 МБ; більше → \`ProtocolException\` і закриття з'єднання. ❓ Чому без цього обмеження сервер вразливий?
+\`FrameCodec\` читає кадр з \`DataInputStream\` (\`readInt\` + \`readFully\`) і з \`ByteBuffer\` (для NIO). Кадр понад 1 МБ → \`ProtocolException\` і закриття з'єднання.
 
-### BlockingServer
+### 3.2. BlockingServer
 
-* \`ServerSocket\` з \`backlog = 50\`, \`setReuseAddress(true)\`, потік (віртуальний) на клієнта. \`Store\` — \`ConcurrentHashMap<String, byte[]>\`.
-* Опції клієнтського сокета: \`setTcpNoDelay(true)\` (❓ що таке алгоритм Нейгла і чому він шкодить протоколу «запит-відповідь»?), \`setSoTimeout(30_000)\` — неактивних клієнтів відключаємо, \`setKeepAlive(true)\`.
-* Коректне завершення: \`kvd\` за Ctrl+C (shutdown hook) закриває \`ServerSocket\`, що розблоковує \`accept()\`.
+* \`ServerSocket\` з \`backlog = 50\`, \`setReuseAddress(true)\`; віртуальний потік на клієнта.
+* \`Store\` — \`ConcurrentHashMap<String, byte[]>\`.
+* Опції клієнтського сокета: \`setTcpNoDelay(true)\`, \`setSoTimeout(30_000)\` (неактивних відключаємо), \`setKeepAlive(true)\`.
+* Ctrl+C: shutdown hook закриває \`ServerSocket\`, що розблоковує \`accept()\`.
 
-### NioServer
+### 3.3. NioServer
 
-* Той самий протокол на **одному** потоці: \`ServerSocketChannel\` + \`Selector\`, \`OP_ACCEPT\`/\`OP_READ\`/\`OP_WRITE\`. До кожного ключа прикріплений стан з'єднання: буфер читання, що накопичує неповні кадри, і черга буферів на запис.
-* **Тест часткових читань:** клієнт надсилає кадр по одному байту з паузою 10 мс, а потім два кадри одним \`write\`. Сервер мусить відповісти коректно в обох випадках.
-* ❓ Порівняйте: 1 000 одночасних клієнтів на \`BlockingServer\` (платформні потоки), на \`BlockingServer\` (віртуальні потоки) і на \`NioServer\`. Що з цього ви обрали б сьогодні і чому?
+Той самий протокол на **одному** потоці: \`ServerSocketChannel\` + \`Selector\`, \`OP_ACCEPT\`/\`OP_READ\`/\`OP_WRITE\`.
 
-### KvClient
+До кожного ключа прикріплений стан з'єднання:
 
-* \`Optional<byte[]> get(String key)\`, \`void put(String key, byte[] value)\`, \`boolean delete(String)\`, \`List<String> keys(String prefix)\` — синхронні, через один сокет. Обрив з'єднання → одна автоматична спроба перепідключення.
+* буфер читання, що накопичує неповні кадри;
+* черга буферів на запис.
+
+### 3.4. KvClient
+
+| Метод | |
+| --- | --- |
+| \`Optional<byte[]> get(String key)\` | |
+| \`void put(String key, byte[] value)\` | |
+| \`boolean delete(String key)\` | |
+| \`List<String> keys(String prefix)\` | |
+
+Синхронні, через один сокет. Обрив з'єднання → одна автоматична спроба перепідключення.
+
+### Тести і вимірювання
+
+| Тест / програма | Що перевірити |
+| --- | --- |
+| \`oversizedFrame()\` | кадр з довжиною 2 МБ → сервер закриває з'єднання, сам продовжує працювати |
+| \`partialReads()\` | клієнт надсилає кадр по одному байту з паузою 10 мс, а потім два кадри одним \`write\` — обидва сервери відповідають коректно |
+| \`reconnect()\` | після перезапуску сервера наступний \`get\` клієнта успішний |
+| \`ServerBench\` (\`main\`) | 1 000 одночасних клієнтів по 100 запитів: таблиця часу і кількості потоків для \`BlockingServer\` на платформних потоках, на віртуальних і для \`NioServer\` |
 `
     },
     {
       title: "Етап 4: UDP, пам'ять, серіалізація (4 б.)",
       content: `
-### Виявлення через UDP
+### 4.1. Виявлення через UDP
 
-* \`Announcer\`: сервер кожні 2 с надсилає на multicast-групу \`230.0.0.1:4446\` датаграму \`KVD 1 <host> <tcp-port>\`; також відповідає на broadcast-запит \`WHO_IS_KVD\` на порті 4447.
-* \`Discovery\` у клієнті: слухає групу до 5 с (\`MulticastSocket.joinGroup\`, \`setSoTimeout\`) і повертає перший знайдений сервер; запасний варіант — broadcast на \`255.255.255.255:4447\`.
-* \`PingService\` на \`DatagramChannel\`: \`PING <id>\` → \`PONG <id>\`. Клієнт робить 3 спроби з тайм-аутом 300 мс і ігнорує відповіді з чужим \`id\` (запізнілі дублікати).
-* ❓ Пастки UDP: що буде з датаграмою 70 КБ? Що станеться, якщо буфер \`DatagramPacket\` менший за датаграму? Чому порядок і доставка не гарантовані і чому для \`kv\` все одно обрано TCP?
+| Компонент | Вимоги |
+| --- | --- |
+| \`Announcer\` (сервер) | кожні 2 с — датаграма \`KVD 1 <host> <tcp-port>\` на multicast \`230.0.0.1:4446\`; відповідає на broadcast \`WHO_IS_KVD\` на порті 4447 |
+| \`Discovery\` (клієнт) | слухає групу до 5 с (\`MulticastSocket.joinGroup\`, \`setSoTimeout\`), повертає перший сервер; запасний варіант — broadcast на \`255.255.255.255:4447\` |
+| \`PingService\` | \`DatagramChannel\`: \`PING <id>\` → \`PONG <id>\`; клієнт — 3 спроби з тайм-аутом 300 мс, відповіді з чужим \`id\` ігноруються |
 
-### MappedLog — журнал у файлі, відображеному в пам'ять
+Тест \`truncatedDatagram()\`: датаграма 1000 байтів у \`DatagramPacket\` з буфером 100 — \`getLength()\` дорівнює \`100\`, решта втрачена.
 
-* Кожна операція \`PUT\`/\`DEL\` дописується в \`data/kv.log\` формату \`[int len][byte op][key][value]\`. Файл відображається через \`FileChannel.map(READ_WRITE, 0, size)\`; при заповненні — розширюється вдвічі й відображається заново.
+### 4.2. MappedLog — журнал, відображений у пам'ять
+
+* Кожна операція \`PUT\`/\`DEL\` дописується в \`data/kv.log\` у форматі \`[int len][byte op][key][value]\`.
+* Файл відображається через \`FileChannel.map(READ_WRITE, 0, size)\`; при заповненні — розширюється вдвічі й відображається заново.
+* Після кожного запису — \`force()\`.
 * При старті сервер відтворює стан, читаючи журнал до першого нульового \`len\`.
-* Варіант на \`MemorySegment\`: \`channel.map(READ_WRITE, 0, size, arena)\` у \`Arena.ofShared()\` — запис через \`segment.set(ValueLayout.JAVA_INT_UNALIGNED, offset, v)\`. ❓ Чим \`MemorySegment\` кращий за \`MappedByteBuffer\` (розмір > 2 ГБ, детерміноване звільнення)?
-* ❓ Що гарантує \`force()\` і що втратиться при раптовому вимкненні живлення без нього?
+* Варіант на \`MemorySegment\`: \`channel.map(READ_WRITE, 0, size, arena)\` в \`Arena.ofShared()\`, запис через \`segment.set(ValueLayout.JAVA_INT_UNALIGNED, offset, v)\`.
 
-### SharedCounter — спільна пам'ять
+Тест \`replay()\`: записати 1000 операцій, закрити, відкрити заново — стан однаковий.
 
-* Два **процеси** відображають той самий файл \`stats.bin\` на 16 байтів: сервер збільшує лічильник запитів, а утиліта \`kvstat\` раз на секунду читає й друкує його. Для атомарності використайте \`VarHandle\` над \`MemorySegment\` (\`getAndAdd\`) або \`ByteBuffer\` + \`FileLock\`. ❓ Чому звичайні \`getInt\`/\`putInt\` з двох процесів можуть загубити оновлення?
+### 4.3. SharedCounter — спільна пам'ять
 
-### Серіалізація
+Два **процеси** відображають той самий файл \`stats.bin\` на 16 байтів:
 
-* Значення — JSON: \`sealed interface Value permits Text, Num, ListValue\` з Jackson-анотаціями \`@JsonTypeInfo(use = NAME, property = "type")\` і \`@JsonSubTypes\`. \`{"type":"text","value":"Ann"}\` ↔ \`new Text("Ann")\`.
-* \`Snapshots.save/load\` — знімок усього сховища в \`snapshot.json\` через \`ObjectMapper\` з \`INDENT_OUTPUT\`, дати як ISO-рядки (\`JavaTimeModule\`, вимкнений \`WRITE_DATES_AS_TIMESTAMPS\`). Великий знімок пишіть **потоково** через \`JsonGenerator\`, не будуючи дерево в пам'яті.
-* \`Config\` читається з \`kvd.json\`; невідоме поле → помилка (\`FAIL_ON_UNKNOWN_PROPERTIES = true\`), відсутнє обов'язкове → \`@JsonProperty(required = true)\`.
-* Зробіть те саме для \`Value\` через **Gson** (з \`RuntimeTypeAdapterFactory\` або власним \`TypeAdapter\`) і порівняйте обсяг коду.
-* Вбудована серіалізація Java: \`Store\` має метод \`exportBinary\` через \`ObjectOutputStream\`; поле кешу — \`transient\`, \`serialVersionUID\` задано явно. Увімкніть \`ObjectInputFilter\` (дозволені лише ваші класи і \`java.lang.*\`). ❓ Чому вбудована десеріалізація даних з мережі небезпечна і чому сучасні застосунки обирають JSON/Protobuf?
+* сервер збільшує лічильник запитів;
+* утиліта \`kvstat\` раз на секунду читає й друкує його.
+
+Атомарність — \`VarHandle\` над \`MemorySegment\` (\`getAndAdd\`) або \`ByteBuffer\` + \`FileLock\`.
+
+Перевірка \`SharedCounterCheck\` (\`main\`): запускає 2 дочірні процеси по 100 000 інкрементів і друкує підсумок — двічі, з наївними \`getInt\`/\`putInt\` і з атомарним варіантом:
+
+\`\`\`text
+naive:  131072 (expected 200000)
+atomic: 200000 (expected 200000)
+\`\`\`
+
+### 4.4. JSON через Jackson
+
+* \`sealed interface Value permits Text, Num, ListValue\` з \`@JsonTypeInfo(use = NAME, property = "type")\` і \`@JsonSubTypes\`: \`{"type":"text","value":"Ann"}\` ↔ \`new Text("Ann")\`.
+* \`Snapshots.save/load\` — знімок сховища в \`snapshot.json\`: \`INDENT_OUTPUT\`, дати як ISO-рядки (\`JavaTimeModule\`, вимкнений \`WRITE_DATES_AS_TIMESTAMPS\`). Великий знімок пишіть **потоково** через \`JsonGenerator\`.
+* \`Config\` з \`kvd.json\`: невідоме поле → помилка (\`FAIL_ON_UNKNOWN_PROPERTIES = true\`), відсутнє обов'язкове → \`@JsonProperty(required = true)\`.
+
+### 4.5. JSON через Gson
+
+Те саме для \`Value\` — через \`RuntimeTypeAdapterFactory\` або власний \`TypeAdapter\`. Тест: обидві бібліотеки дають однаковий JSON для одного й того самого значення.
+
+### 4.6. Вбудована серіалізація Java
+
+* \`Store.exportBinary\` через \`ObjectOutputStream\`; поле кешу — \`transient\`, \`serialVersionUID\` — явно.
+* \`ObjectInputFilter\`: дозволені лише ваші класи і \`java.lang.*\`.
+* Тест \`filterRejectsForeignClass()\`: потік із серіалізованим \`java.util.Date\` → \`InvalidClassException\`.
 
 Закомітьте, позначте тегом \`lab22\` і запуште.
 `

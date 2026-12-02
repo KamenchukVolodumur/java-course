@@ -9,34 +9,26 @@ export const lab15 = {
 > [!NOTE]
 > **Лекції:** 03.1 «Система типів», 03.2 «Примітивні типи», 03.3 «Рядки», 03.4 «Масиви», 03.5 «Клас Object», 03.6 «Інструкції», 03.7 «Змінні», 03.8 «Параметри методів», 03.9 «Пакети та import» · **Час:** 3 год · **Бали:** 10
 
-Ви напишете невелику бібліотеку утиліт **TextKit**: кожен метод — маленька задача на конкретну тему розділу «Основи мови». Частина етапів містить питання ❓ «передбачте результат»: спочатку запишіть відповідь у \`NOTES.md\`, **потім** перевірте запуском і поясніть розбіжності.
+Ви напишете невелику бібліотеку утиліт **TextKit**: кожен метод — маленька задача на конкретну тему розділу «Основи мови». Крім методів бібліотеки, ви пишете власний тест \`PitfallsTest\`: у ньому кожна «пастка» мови зафіксована як \`assertEquals\`/\`assertThrows\` з правильним очікуваним значенням.
 
 \`\`\`text
 src/main/java/pl/mini/textkit/
 ├── TextKitDemo.java          ← main: викликає все й друкує результати
-├── numbers/
-│   ├── Numbers.java
-│   └── package-info.java
-├── text/
-│   ├── Strings.java
-│   └── package-info.java
-├── arrays/
-│   ├── ArrayTools.java
-│   ├── Point.java
-│   ├── Polygon.java
-│   └── package-info.java
-└── lang/
-    ├── Describer.java
-    ├── Params.java
-    └── package-info.java
-NOTES.md
+├── numbers/   Numbers.java, package-info.java
+├── text/      Strings.java, package-info.java
+├── arrays/    ArrayTools.java, Point.java, Polygon.java, package-info.java
+└── lang/      Describer.java, Params.java, package-info.java
+src/test/java/pl/mini/textkit/
+├── TextKitTest.java          ← надано
+└── PitfallsTest.java         ← ваш
 \`\`\`
 
 ### Правила
 
 * Класи-утиліти — \`final\` з приватним конструктором і лише \`static\`-методами.
 * Без Stream API (крім \`String.codePoints()\`/\`chars()\` на етапі 1) і без сторонніх бібліотек.
-* Кожен метод перевірте в \`TextKitDemo\` на прикладах із таблиць «Перевірка». Бажано — ще й JUnit-тестами (не оцінюється).
+* Кожен метод перевірте в \`TextKitDemo\` на прикладах із таблиць «Перевірка».
+* \`PitfallsTest\`: спочатку впишіть очікуване значення, **потім** запустіть тест. Якщо впав — розберіться і виправте очікування.
 `
     },
     {
@@ -75,19 +67,33 @@ String r = switch (o) {                          // зіставлення зі 
     {
       title: "Етап 1: Числа, перетворення і Unicode (2 б.)",
       content: `
-Клас \`pl.mini.textkit.numbers.Numbers\`. Використайте \`import static java.lang.Math.*;\` — і поясніть у \`package-info.java\`, чому статичний імпорт тут доречний, а \`import static\` усього підряд у великих класах — ні.
+### Numbers
+
+Клас \`pl.mini.textkit.numbers.Numbers\`. Використайте \`import static java.lang.Math.*;\`.
+
+**Цілі числа і переповнення**
 
 | Метод | Вимоги |
 | --- | --- |
-| \`int saturatedAdd(int a, int b)\` | сума, яка при переповненні «прилипає» до \`Integer.MAX_VALUE\`/\`MIN_VALUE\`. Без \`addExact\`: обчисліть у \`long\` і порівняйте |
-| \`byte toByteExact(int v)\` | \`ArithmeticException("out of byte range: 200")\`, якщо значення не вміщується в \`byte\` |
+| \`int saturatedAdd(int a, int b)\` | при переповненні «прилипає» до \`Integer.MAX_VALUE\`/\`MIN_VALUE\`; без \`addExact\` — обчисліть у \`long\` |
+| \`byte toByteExact(int v)\` | не вміщується в \`byte\` → \`ArithmeticException("out of byte range: 200")\` |
 | \`int unsignedByte(byte b)\` | значення байта як беззнакове (0..255) |
-| \`double average(int... values)\` | середнє; для порожнього списку — \`Double.NaN\`. Суму рахуйте в \`long\` |
-| \`long factorialExact(int n)\` | через \`multiplyExact\`; при переповненні — \`ArithmeticException\` |
+| \`long factorialExact(int n)\` | через \`multiplyExact\`; переповнення → \`ArithmeticException\` |
 | \`BigInteger factorial(int n)\` | без обмежень розміру |
-| \`BigDecimal[] splitBill(BigDecimal total, int people)\` | частки з точністю до копійок, сума часток **точно** дорівнює \`total\`, «зайві» копійки отримують перші учасники |
-| \`int parseOrDefault(String s, int def)\` | \`Integer.parseInt(s.strip())\`; для \`null\` або некоректного рядка — \`def\` |
-| \`int parseBinary(String bits)\` і \`String toBinary(int v)\` | через \`Integer.parseInt(s, 2)\` і \`Integer.toBinaryString\` |
+
+**Дробові числа і гроші**
+
+| Метод | Вимоги |
+| --- | --- |
+| \`double average(int... values)\` | суму рахуйте в \`long\`; порожній список → \`Double.NaN\` |
+| \`BigDecimal[] splitBill(BigDecimal total, int people)\` | частки до копійок; сума часток **точно** дорівнює \`total\`; «зайві» копійки — першим учасникам |
+
+**Розбір і порівняння**
+
+| Метод | Вимоги |
+| --- | --- |
+| \`int parseOrDefault(String s, int def)\` | \`Integer.parseInt(s.strip())\`; \`null\` або некоректний рядок → \`def\` |
+| \`int parseBinary(String bits)\` / \`String toBinary(int v)\` | \`Integer.parseInt(s, 2)\` / \`Integer.toBinaryString\` |
 | \`boolean sameValue(Integer a, Integer b)\` | порівняння значень, безпечне для \`null\` (обидва \`null\` → \`true\`) |
 | \`int countLetters(String s)\` | кількість **кодових точок**-літер (\`codePoints()\` + \`Character.isLetter\`) |
 
@@ -107,32 +113,42 @@ String r = switch (o) {                          // зіставлення зі 
 | \`sameValue(128, 128)\` | \`true\` (а \`==\` дало б \`false\`) |
 | \`countLetters("Їжак 🦔!")\` | \`4\` |
 
-❓ Передбачте і перевірте (запишіть у \`NOTES.md\` результат і пояснення):
+### PitfallsTest: числа
+
+Створіть \`PitfallsTest\` з методом \`@Test void numbers()\`. Для кожного виразу — \`assertEquals(<очікуване>, <вираз>)\`:
 
 \`\`\`java
-(byte) 200;   (int) 3.99e10;   (int) -0.9;   (char) 65;   (int) 'я';
-Math.round(-2.5);   Math.round(2.5);   -7 / 2;   Math.floorDiv(-7, 2);   -7 % 3;   Math.floorMod(-7, 3);
-0.1 + 0.2 == 0.3;   1.0 / 0;   0.0 / 0;   Double.NaN == Double.NaN;   Double.compare(0.0, -0.0);
-new BigDecimal(0.1);   new BigDecimal("2.50").equals(new BigDecimal("2.5"));
-Integer n = null; int m = n;    // що станеться і чому?
+(byte) 200            (int) 3.99e10         (int) -0.9            (char) 65            (int) 'я'
+Math.round(-2.5)      Math.round(2.5)       -7 / 2                Math.floorDiv(-7, 2)
+-7 % 3                Math.floorMod(-7, 3)  0.1 + 0.2 == 0.3      1.0 / 0              0.0 / 0
+Double.NaN == Double.NaN                    Double.compare(0.0, -0.0)
+new BigDecimal("2.50").equals(new BigDecimal("2.5"))
 \`\`\`
+
+Додайте ще два:
+
+* \`assertThrows(NullPointerException.class, ...)\` — автоматичне розпакування \`Integer n = null; int m = n;\`.
+* \`assertNotEquals(new BigDecimal("0.1"), new BigDecimal(0.1))\`.
 `
     },
     {
       title: "Етап 2: Рядки (3 б.)",
       content: `
+### Strings
+
 Клас \`pl.mini.textkit.text.Strings\`.
 
 | Метод | Вимоги |
 | --- | --- |
 | \`boolean isPalindrome(String s)\` | ігнорує регістр і все, крім літер і цифр; \`StringBuilder.reverse\` |
-| \`String capitalizeWords(String s)\` | зайві пробіли прибираються, кожне слово — з великої літери, решта — малі |
-| \`String compress(String s)\` / \`String decompress(String s)\` | RLE: \`"aaabccdddd"\` ↔ \`"a3bc2d4"\`; лічильник може бути багатоцифровим; цифри у вхідному рядку \`compress\` → \`IllegalArgumentException\` |
-| \`String caesar(String s, int shift)\` | зсув латинських літер зі збереженням регістру; решта символів без змін; будь-який \`shift\` (від'ємний, > 26) через \`Math.floorMod\` |
+| \`String capitalizeWords(String s)\` | прибирає зайві пробіли; кожне слово — з великої літери, решта — малі |
+| \`String compress(String s)\` | RLE: \`"aaabccdddd"\` → \`"a3bc2d4"\`; цифри у вхідному рядку → \`IllegalArgumentException\` |
+| \`String decompress(String s)\` | зворотне до \`compress\`; лічильник може бути багатоцифровим |
+| \`String caesar(String s, int shift)\` | зсув латинських літер зі збереженням регістру; решта без змін; будь-який \`shift\` через \`Math.floorMod\` |
 | \`int countOccurrences(String text, String word)\` | з перекриттям, через \`indexOf(word, from)\` |
-| \`String escapeJson(String s)\` | екранує \`"\`, \`\\\`, перенос рядка, табуляцію як \`\\"\`, \`\\\\\`, \`\\n\`, \`\\t\` |
-| \`String table(String[] headers, String[][] rows)\` | текстова таблиця; ширина стовпця — максимальна довжина значення; без пробілів у кінці рядків (\`stripTrailing\`) |
-| \`String receipt(String customer, String[] names, double[] prices)\` | чек за шаблоном — **текстовим блоком** з \`String.format(Locale.ROOT, ...)\` |
+| \`String escapeJson(String s)\` | \`"\` → \`\\"\`, \`\\\` → \`\\\\\`, перенос рядка → \`\\n\`, табуляція → \`\\t\` |
+| \`String table(String[] headers, String[][] rows)\` | ширина стовпця — максимальна довжина значення; без пробілів у кінці рядків (\`stripTrailing\`) |
+| \`String receipt(String customer, String[] names, double[] prices)\` | **текстовий блок** + \`String.format(Locale.ROOT, ...)\` |
 
 ### Перевірка
 
@@ -141,7 +157,9 @@ Integer n = null; int m = n;    // що станеться і чому?
 | \`isPalindrome("А роза упала на лапу Азора")\` | \`true\` |
 | \`capitalizeWords("  hello   wORLD of java ")\` | \`"Hello World Of Java"\` |
 | \`decompress("x12")\` | дванадцять \`x\` |
-| \`caesar("Hello, World!", 3)\` / \`(…, 29)\` / \`(…, -3)\` після шифрування | \`"Khoor, Zruog!"\` / те саме / початковий текст |
+| \`caesar("Hello, World!", 3)\` | \`"Khoor, Zruog!"\` |
+| \`caesar("Hello, World!", 29)\` | \`"Khoor, Zruog!"\` |
+| \`caesar(caesar(s, 3), -3)\` | \`s\` |
 | \`countOccurrences("aaaa", "aa")\` | \`3\` |
 
 \`table(new String[]{"Name", "Qty"}, new String[][]{{"Milk", "2"}, {"Bread", "10"}})\`:
@@ -153,7 +171,7 @@ Milk  | 2
 Bread | 10
 \`\`\`
 
-\`receipt("Ann", new String[]{"Milk", "Bread"}, new double[]{3.5, 12})\` — рядки товарів і підсумку у форматі \`%-10s%7.2f\`:
+\`receipt("Ann", new String[]{"Milk", "Bread"}, new double[]{3.5, 12})\` — товари й підсумок у форматі \`%-10s%7.2f\`:
 
 \`\`\`text
 === RECEIPT ===
@@ -163,7 +181,9 @@ Bread       12.00
 Total:      15.50
 \`\`\`
 
-❓ String Pool. Передбачте результати \`==\` і поясніть кожен:
+### PitfallsTest: рядки
+
+**\`@Test void stringPool()\`** — для кожної пари \`assertSame\` або \`assertNotSame\`:
 
 \`\`\`java
 String a = "java";
@@ -173,19 +193,25 @@ String c = part + "va";
 String d = new String("java");
 final String fpart = "ja";
 String e = fpart + "va";
-// a == b, a == c, a == d, a == c.intern(), a == e, a.equals(d)
+// пари: (a, b), (a, c), (a, d), (a, c.intern()), (a, e)
 \`\`\`
 
-❓ Пастки методів String. Передбачте і поясніть:
+**\`@Test void stringMethods()\`** — \`assertEquals\` для кожного виразу:
 
 \`\`\`java
-"1.2.3".split(".").length;          "a,b,,".split(",").length;          "a,b,,".split(",", -1).length;
-"a.b".replace(".", "!");            "a.b".replaceAll(".", "!");
-" x ".trim().length();    " x ".strip().length();
-"apple".compareTo("banana") < 0;    "Ab".equalsIgnoreCase("aB");   " ".isEmpty();   " ".isBlank();
+"1.2.3".split(".").length          "a,b,,".split(",").length         "a,b,,".split(",", -1).length
+"a.b".replace(".", "!")            "a.b".replaceAll(".", "!")
+" x ".trim().length()              " x ".strip().length()
+"apple".compareTo("banana") < 0    "Ab".equalsIgnoreCase("aB")       " ".isEmpty()       " ".isBlank()
 \`\`\`
 
-❓ Виміряйте час склеювання 100 000 рядків \`"x"\` через \`s += "x"\` і через \`StringBuilder\`. Поясніть різницю, згадавши незмінність \`String\`.
+### Вимір у TextKitDemo
+
+Склейте 100 000 рядків \`"x"\` двома способами — \`s += "x"\` і \`StringBuilder\` — і надрукуйте:
+
+\`\`\`text
+concat +=: 1234 ms, StringBuilder: 2 ms
+\`\`\`
 `
     },
     {
@@ -199,55 +225,134 @@ String e = fpart + "va";
 | \`int[][] rotateRight(int[][] m)\` | поворот на 90° за годинниковою стрілкою; рваний або порожній масив → \`IllegalArgumentException\` |
 | \`int[] topK(int[] a, int k)\` | k найбільших за спаданням; **не змінює** вхідний масив (\`copyOf\`, \`sort\`, \`copyOfRange\`) |
 | \`boolean containsSorted(int[] sorted, int key)\` | \`Arrays.binarySearch\` |
+| \`int insertionPoint(int[] sorted, int key)\` | індекс, куди треба вставити \`key\`, щоб масив лишився відсортованим; з результату \`binarySearch\` |
 | \`int max(int first, int... rest)\` | хоча б один аргумент гарантовано на етапі компіляції |
-| \`void fillAll(Object[] target, Object value)\` | \`Arrays.fill\`; продемонструйте в \`TextKitDemo\` \`ArrayStoreException\` для \`fillAll(new String[2], 42)\` і поясніть, чому з \`List<Object>\` така помилка неможлива на етапі виконання |
+| \`void fillAll(Object[] target, Object value)\` | \`Arrays.fill\` |
 
-Перевірка: \`Arrays.deepToString(pascal(5))\` → \`[[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]\`; \`rotateRight({{1,2,3},{4,5,6}})\` → \`[[4, 1], [5, 2], [6, 3]]\`; \`topK({5,1,9,3,7}, 3)\` → \`[9, 7, 5]\`.
+### Перевірка
 
-### Point і Polygon
+| Виклик | Результат |
+| --- | --- |
+| \`Arrays.deepToString(pascal(5))\` | \`[[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]\` |
+| \`rotateRight({{1,2,3},{4,5,6}})\` | \`[[4, 1], [5, 2], [6, 3]]\` |
+| \`topK({5,1,9,3,7}, 3)\` | \`[9, 7, 5]\` |
+| \`insertionPoint({1, 3, 5, 7}, 4)\` / \`(…, 5)\` / \`(…, 9)\` | \`2\` / \`2\` / \`4\` |
+| \`fillAll(new String[2], 42)\` | \`ArrayStoreException\` |
 
-* \`final class Point\` з полями \`final int x, y\` (**не** record — усе пишемо вручну): \`toString()\` → \`(1, 2)\`, \`equals\` через \`getClass()\`, \`hashCode\` через \`Objects.hash\`, узгоджений з \`equals\`.
-* \`class Polygon implements Cloneable\` зберігає \`Point[] vertices\` і має \`void move(int index, Point p)\`. \`clone()\` повертає \`Polygon\` (коваріантний тип повернення), не кидає checked-винятку і копіює **масив** — інакше копія і оригінал ділитимуть вершини.
+### Point
 
-❓ Поясніть:
+\`final class Point\` з полями \`final int x, y\` — **не** record, усе пишемо вручну:
 
-* Чому \`Point\` можна не клонувати глибоко, а масив — треба?
-* Що надрукують \`int[].class.getName()\` і \`String[].class.getName()\`? Чим \`p.getClass()\` відрізняється від \`Point.class\`?
-* Чим \`Arrays.equals(a, b)\` відрізняється від \`a.equals(b)\` для масивів? А \`Arrays.asList(arr).add(1)\`?
-* Що повертає \`Arrays.binarySearch(new int[]{1, 3, 5, 7}, 4)\` і як з цього отримати точку вставки?
+* \`toString()\` → \`(1, 2)\`;
+* \`equals\` через \`getClass()\`;
+* \`hashCode\` через \`Objects.hash\`, узгоджений з \`equals\`.
+
+### Polygon
+
+\`class Polygon implements Cloneable\`:
+
+* зберігає \`Point[] vertices\`, має \`void move(int index, Point p)\`;
+* \`clone()\` повертає \`Polygon\` (коваріантний тип), не кидає checked-винятку;
+* \`clone()\` копіює **масив**: після \`copy.move(0, ...)\` оригінал не змінюється. \`Point\` незмінний, тож самі точки копіювати не треба.
+
+### PitfallsTest: масиви
+
+**\`@Test void arrays()\`**:
+
+| Що перевірити | Як |
+| --- | --- |
+| \`int[].class.getName()\`, \`String[].class.getName()\` | \`assertEquals\` |
+| \`Arrays.equals(a, b)\` і \`a.equals(b)\` для двох однакових \`int[]\` | \`assertTrue\` / \`assertFalse\` |
+| \`Arrays.asList(arr).add(1)\` | \`assertThrows(UnsupportedOperationException.class, ...)\` |
+| \`Arrays.binarySearch(new int[]{1, 3, 5, 7}, 4)\` | \`assertEquals\` |
+| \`copy.move(0, ...)\` після \`clone()\` | вершина оригіналу не змінилась |
 `
     },
     {
       title: "Етап 4: Інструкції, змінні, параметри й пакети (3 б.)",
       content: `
-### Describer — усі форми switch
+### Describer: describe — switch зі зразками
 
-* \`String describe(Object o)\` — **switch-вираз зі зразками**: \`null\` → \`"null"\`; від'ємний \`Integer\` (guard \`when\`) → \`"negative int -5"\`; інший \`Integer\` → \`"int 7"\`; порожній/пробільний \`String\` → \`"blank string"\`; інший \`String\` → \`"string of length 5"\`; \`int[]\` → \`"int array of 3"\`; \`Point p\` → \`"point (1, 2)"\`; решта → \`"other: " + назва класу\`. ❓ Переставте гілки \`Integer n\` і \`Integer n when n < 0\` — що скаже компілятор?
-* \`int daysIn(String month, int year)\` — switch-вираз зі стрілками і кількома мітками (\`case "APR", "JUN", "SEP", "NOV" -> 30;\`), для лютого — блок з \`yield\` і перевіркою високосного року; регістр не важливий; невідомий місяць → \`IllegalArgumentException\`.
-* \`String perks(int level)\` — **класичний** switch з навмисним fall-through: рівень 3 отримує \`"gold silver bronze"\`, 2 — \`"silver bronze"\`, 1 — \`"bronze"\`, інше → виняток.
-* \`record Cell(int row, int col)\` і \`Cell find(int[][] m, int target)\` — пошук з **міткою** і \`break outer;\` (повертає \`null\`, якщо не знайдено); \`int rowsWithoutNegatives(int[][] m)\` — з \`continue outer;\`.
+\`String describe(Object o)\` — **switch-вираз зі зразками**:
 
-### Params — передавання параметрів і перевантаження
+| Вхід | Результат |
+| --- | --- |
+| \`null\` | \`"null"\` |
+| від'ємний \`Integer\` (guard \`when\`) | \`"negative int -5"\` |
+| інший \`Integer\` | \`"int 7"\` |
+| порожній або пробільний \`String\` | \`"blank string"\` |
+| інший \`String\` | \`"string of length 5"\` |
+| \`int[]\` | \`"int array of 3"\` |
+| \`Point p\` | \`"point (1, 2)"\` |
+| решта | \`"other: " + назва класу\` |
 
-* \`record MinMax(int min, int max)\` і \`MinMax minMax(int first, int... rest)\` — повернення кількох значень.
-* \`void swap(int a, int b)\`, \`void swap(int[] arr, int i, int j)\`, \`void reset(StringBuilder sb)\` (робить \`sb = new StringBuilder()\`), \`void clear(StringBuilder sb)\` (робить \`sb.setLength(0)\`). ❓ Які з них змінюють дані того, хто викликає, і чому Java завжди передає параметри за значенням?
-* Значення за замовчуванням через перевантаження: \`greet(String name)\` → \`greet(name, "Hello")\`.
-* ❓ Перевантаження. Для методів \`f(int)\`, \`f(long)\`, \`f(Integer)\`, \`f(Object)\`, \`f(int...)\` передбачте, що оберуть виклики \`f(5)\`, \`f(5L)\`, \`f('a')\`, \`f((short) 1)\`, \`f(Integer.valueOf(5))\`, \`f("s")\`, \`f()\`, \`f(null)\`. Один із них не компілюється — поясніть чому.
+### Describer: daysIn — стрілки й yield
+
+\`int daysIn(String month, int year)\`:
+
+* switch-вираз зі стрілками і кількома мітками: \`case "APR", "JUN", "SEP", "NOV" -> 30;\`;
+* для лютого — блок з \`yield\` і перевіркою високосного року;
+* регістр не важливий; невідомий місяць → \`IllegalArgumentException\`.
+
+### Describer: perks — класичний switch
+
+\`String perks(int level)\` — **класичний** switch з навмисним fall-through:
+
+| level | Результат |
+| --- | --- |
+| 3 | \`"gold silver bronze"\` |
+| 2 | \`"silver bronze"\` |
+| 1 | \`"bronze"\` |
+| інше | виняток |
+
+### Describer: мітки
+
+* \`record Cell(int row, int col)\` і \`Cell find(int[][] m, int target)\` — пошук з \`break outer;\`; не знайдено → \`null\`.
+* \`int rowsWithoutNegatives(int[][] m)\` — з \`continue outer;\`.
+
+### Params
+
+| Метод | Що робить |
+| --- | --- |
+| \`MinMax minMax(int first, int... rest)\` | повертає кілька значень через \`record MinMax(int min, int max)\` |
+| \`void swap(int a, int b)\` | міняє місцями параметри |
+| \`void swap(int[] arr, int i, int j)\` | міняє місцями елементи масиву |
+| \`void reset(StringBuilder sb)\` | \`sb = new StringBuilder()\` |
+| \`void clear(StringBuilder sb)\` | \`sb.setLength(0)\` |
+| \`greet(String name)\` | значення за замовчуванням через перевантаження: \`greet(name, "Hello")\` |
+
+### PitfallsTest: параметри і перевантаження
+
+**\`@Test void passByValue()\`** — після кожного виклику перевірте дані того, хто викликає:
+
+| Виклик | Що перевірити |
+| --- | --- |
+| \`swap(x, y)\` | \`x\` і \`y\` не змінились |
+| \`swap(arr, 0, 1)\` | елементи помінялись |
+| \`reset(sb)\` | вміст \`sb\` не змінився |
+| \`clear(sb)\` | \`sb\` порожній |
+
+**\`@Test void overloading()\`** — у тесті оголосіть вкладений клас з методами \`f(int)\`, \`f(long)\`, \`f(Integer)\`, \`f(Object)\`, \`f(int...)\`. Кожен повертає свою назву: \`"int"\`, \`"long"\`, … Перевірте \`assertEquals\`, який метод обирається для:
+
+\`\`\`java
+f(5)   f(5L)   f('a')   f((short) 1)   f(Integer.valueOf(5))   f("s")   f()
+\`\`\`
+
+\`f(null)\` не компілюється — залиште його закоментованим.
+
+**\`@Test void defaults()\`** — клас з полями \`int\`, \`boolean\`, \`char\`, \`double\`, \`String\` без ініціалізації; перевірте їхні значення за замовчуванням.
 
 ### Змінні
 
-❓ У \`NOTES.md\`:
-
-* Перепишіть 5 оголошень з \`TextKitDemo\` через \`var\` і назвіть щонайменше 4 місця, де \`var\` використати **не можна**.
-* Наведіть приклад лямбди, яка не компілюється через зміну захопленої змінної, і виправте його (effectively final).
-* Чому локальну змінну треба ініціалізувати до використання, а поле — ні? Яке значення за замовчуванням у полів \`int\`, \`boolean\`, \`char\`, \`double\`, \`String\`?
+* У \`TextKitDemo\` перепишіть щонайменше 5 оголошень через \`var\`.
+* Додайте лямбду, що захоплює лічильник циклу. Прямо так вона не компілюється — виправте через effectively final копію.
 
 ### Пакети
 
 * Кожен пакет має \`package-info.java\` з Javadoc-описом.
-* Допоміжний метод \`Strings.isAsciiLetter(char)\` — **package-private**; переконайтеся, що з \`TextKitDemo\` він недоступний.
-* У \`TextKitDemo\` одночасно використайте \`java.util.List\` і \`java.awt.List\` — розв'яжіть конфлікт імен повним іменем класу.
-* Константу \`TextKitDemo.VERSION\` оголосіть як \`public static final String\` і використайте з іншого пакета через статичний імпорт.
+* \`Strings.isAsciiLetter(char)\` — **package-private**: з \`TextKitDemo\` він недоступний.
+* У \`TextKitDemo\` одночасно використайте \`java.util.List\` і \`java.awt.List\` — конфлікт імен розв'яжіть повним іменем класу.
+* \`TextKitDemo.VERSION\` — \`public static final String\`; використайте його з іншого пакета через статичний імпорт.
 
 Закомітьте, позначте тегом \`lab15\` і запуште.
 `

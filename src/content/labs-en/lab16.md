@@ -8,24 +8,28 @@ description: Classes, initialization order, Builder and immutable types; value o
 > [!NOTE]
 > **Lectures:** 04.1 "Classes", 04.2 "Inheritance", 04.3 "Value Objects", 04.4 "Access Modifiers", 04.5 "Interfaces", 04.6 "Enums", 04.7 "Nested Types", 04.8 "Generics" · **Time:** 3 h · **Points:** 10
 
-You will model the core of a hotel booking system. There are no tricky algorithms here: what is graded is the **type design** — which members are `private` and which are `protected`, where a record fits and where a class does, where an interface is right and where an abstract class is, and whether the generics are declared correctly.
+You will model the core of a hotel booking system. There are no complex algorithms here: what is graded is **type design** — which members are `private` and which `protected`, where a record fits and where a class, where an interface and where an abstract class, and whether the generics are declared correctly.
 
 ```text
 src/main/java/pl/mini/hotel/
 ├── HotelDemo.java
 ├── model/        Money, Guest, DateRange, Stay
 ├── rooms/        Room, SingleRoom, DoubleRoom, Suite
-│   └── family/   FamilyRoom   (another package — to check protected)
-├── pricing/      Season, Amenity, Billable, Discountable, PricingRule
+│   └── family/   FamilyRoom   (another package — to exercise protected)
+├── pricing/      Season, Amenity, Billable, Discountable, PricingRule, Refundable
 ├── booking/      Hotel (with nested types), Booking
 └── util/         Interval, Repository, Identifiable, Entity
+src/test/java/pl/mini/hotel/
+├── HotelTest.java            ← given
+└── DesignTest.java           ← yours
 ```
 
 ### Rules
 
-* All fields are `private` (or `protected` if justified in a comment).
-* There are no setters at all: objects are either immutable or change only through domain methods (`checkIn`, `cancel`, ...).
-* `HotelDemo` demonstrates every requirement; ❓ questions go into `NOTES.md`.
+* All fields are `private` (or `protected` if a comment justifies it).
+* No setters at all: objects are either immutable or change only through domain methods (`checkIn`, `cancel`, ...).
+* `HotelDemo` demonstrates every requirement.
+* Pin down behavior that is easy to break (equality, hiding, the constructor trap, type erasure) with tests in `DesignTest`.
 
 ## A Quick Theory Recap
 
@@ -41,7 +45,7 @@ public record Money(long cents, String currency) {
 
 ```java
 public sealed abstract class Room permits SingleRoom, DoubleRoom, Suite { ... }
-public non-sealed class DoubleRoom extends Room { ... }       // may be extended further
+public non-sealed class DoubleRoom extends Room { ... }       // can be extended further
 public final class Suite extends Room { ... }
 ```
 
@@ -53,83 +57,222 @@ static <T> void copy(List<? super T> dst, List<? extends T> src) { ... }   // PE
 
 ## Stage 1: Classes and Value Objects (2 pts)
 
-### Money and DateRange — records
+### Money — a Record
 
-* `Money(long cents, String currency)` — validation in the compact constructor, a factory `Money.of("12.50", "PLN")` (via `BigDecimal`, no `double`), `plus`, `minus` (a result < 0 → exception), `times(double factor)` with `HALF_EVEN` rounding, `toString()` → `12.50 PLN`. Different currencies → `IllegalArgumentException`.
-* `DateRange(LocalDate from, LocalDate to)` — `from < to`, `long nights()`, `boolean overlaps(DateRange other)`.
+| Member | Requirements |
+| --- | --- |
+| compact constructor | `cents < 0` or `currency == null` → an exception |
+| `static Money of(String amount, String currency)` | via `BigDecimal`, no `double`: `Money.of("12.50", "PLN")` |
+| `plus`, `minus` | different currencies → `IllegalArgumentException`; a `minus` result < 0 → an exception |
+| `times(double factor)` | `HALF_EVEN` rounding |
+| `toString()` | `12.50 PLN` |
 
-❓ Explain why `Money.of("10.00", "PLN").equals(Money.of("10", "PLN"))` is `true` while `==` between them is `false`, and why value equality matters for `Money`. Which JDK classes are value-based (`LocalDate`, `Integer`, `Optional`, ...) and why must they not be used with `synchronized` or compared with `==`?
+### DateRange — a Record
+
+* `DateRange(LocalDate from, LocalDate to)`, requires `from < to`;
+* `long nights()`;
+* `boolean overlaps(DateRange other)`.
 
 ### Guest — a Class with a Builder
 
-A guest has the required `firstName`, `lastName`, `email` and the optional `phone`, `nationality`, `vip`, `notes` (a list of strings).
+| Fields | |
+| --- | --- |
+| required | `firstName`, `lastName`, `email` |
+| optional | `phone`, `nationality`, `vip`, `notes` (a list of strings) |
 
-* A private constructor, a static nested class `Guest.Builder` with fluent methods and `build()`, which checks the required fields (`IllegalStateException("missing: email")`).
-* The class is immutable: `final` fields, `List.copyOf(notes)` (a defensive copy), getters without setters.
+* A private constructor + a static nested `Guest.Builder` with fluent methods.
+* `build()` checks the required fields: `IllegalStateException("missing: email")`.
+* The class is immutable: `final` fields, `List.copyOf(notes)`, getters and no setters.
 * Every guest gets a unique `id` from a **static** counter.
 
 ### Initialization Order
 
-Add to `Guest` a static block, an instance initializer block, a field initializer and a constructor, each printing a line (`static block`, `field init`, `instance block`, `constructor`). ❓ Predict the output for creating two guests and check it. Then remove these lines from the final version.
+Create a separate `InitOrder` class (not `Guest`) with a static block, a field initializer, an instance block and a constructor. Each appends its label to `static List<String> LOG`: `static block`, `field init`, `instance block`, `constructor`.
 
-❓ Why must `finalize()` not be used to release resources and what replaces it (one sentence, details in Lab 17)?
+### DesignTest: Values
+
+| Test | What to check |
+| --- | --- |
+| `moneyIsAValue()` | `Money.of("10.00", "PLN")` and `Money.of("10", "PLN")` — `assertEquals` and `assertNotSame`; the same `hashCode` |
+| `moneyAsMapKey()` | a `HashMap<Money, String>`: `put` with one instance, `get` with another, equal one |
+| `guestIsImmutable()` | changing the list passed to `notes(...)` does not affect the guest; `g.notes().add(...)` → `UnsupportedOperationException` |
+| `initOrder()` | after two `new InitOrder()` calls `LOG` equals `[static block, field init, instance block, constructor, field init, instance block, constructor]` |
 
 ## Stage 2: Inheritance and a Sealed Hierarchy (3 pts)
 
 ```text
 Room (sealed, abstract)
 ├── SingleRoom (final)
-├── DoubleRoom (non-sealed) ── FamilyRoom
+├── DoubleRoom (non-sealed) ── FamilyRoom   (package rooms.family)
 └── Suite (final)
 ```
 
-* `Room` has `private final String number`, `private final int capacity` and `protected Room(String number, int capacity)` with validation.
-* An abstract `protected abstract Money baseNightlyPrice()` and a **template method** `public final Money priceFor(DateRange range, Season season)` = base price × nights × season multiplier.
-* A `protected` method `Room.describeExtras()` (returns `""`) is overridden by subclasses. `FamilyRoom` lives in **another** package (`rooms.family`) — that is allowed because `DoubleRoom` is `non-sealed`. ❓ Show that `FamilyRoom` may call `super.describeExtras()` and `this.describeExtras()`, but **not** `someOtherRoom.describeExtras()` on an arbitrary `Room`, and that `HotelDemo` cannot call it at all. Explain this `protected` rule.
-* `Suite` overrides the method `Room copyWithNumber(String number)` with the **covariant** return type `Suite`.
-* ❓ Overriding rules: try (and comment out with an explanation) in a subclass to (a) narrow the visibility `public` → `protected`, (b) add `throws Exception` to a method without `throws`, (c) override a `static` method. What does the compiler say in each case?
-* Hiding: declare `public static String kind()` in both `Room` and `Suite`, and a field `protected String label = "room"` in both. Show that for `Room r = new Suite(...)` the call `r.kind()` and `r.label` use the `Room` version, while `r.toString()` uses the `Suite` one.
-* The constructor trap: if `Room`'s constructor calls the overridable `describeExtras()` and `FamilyRoom` uses its own field there — what gets printed? ❓ Demonstrate the `null`/`0` and fix it (make the method `final`/`private` or call it after construction).
-* `String summary(Room r)` in `HotelDemo` — with a pattern `instanceof` (`if (r instanceof Suite s && s.hasButler())`) and with an exhaustive `switch` **without** `default` (thanks to `sealed`).
+### 2.1. Room
+
+* Fields `private final String number`, `private final int capacity`.
+* A `protected Room(String number, int capacity)` constructor with validation.
+* `protected abstract Money baseNightlyPrice()`.
+* A **template method** `public final Money priceFor(DateRange range, Season season)` = base price × nights × the season multiplier.
+
+### 2.2. protected Across Packages
+
+* `protected String describeExtras()` in `Room` returns `""`; subclasses override it.
+* `FamilyRoom` lives in the `rooms.family` package — allowed because `DoubleRoom` is `non-sealed`.
+* In `FamilyRoom.describeExtras()` call `super.describeExtras()` and append `"cots: 2"`.
+
+### 2.3. A Covariant Return Type
+
+`Room copyWithNumber(String number)` in `Room`; `Suite` overrides it with the return type `Suite`. Check: `Suite s2 = suite.copyWithNumber("502");` compiles without a cast.
+
+### 2.4. Hiding
+
+* `public static String kind()` — in `Room` (`"room"`) and in `Suite` (`"suite"`).
+* A `protected String label` field — in both classes.
+* `toString()` — overridden in `Suite`.
+
+### 2.5. The Constructor Trap
+
+1. Let the `Room` constructor store `describeExtras()` in an `extrasAtCreation` field, while `FamilyRoom.describeExtras()` uses its own `cots` field.
+2. Write a test showing that `extrasAtCreation` contains `cots: 0`, not `cots: 2`.
+3. Fix it: the `Room` constructor calls no overridable methods, and `extrasAtCreation` becomes a method.
+4. Update the test to the correct behavior.
+
+### 2.6. summary(Room)
+
+`String summary(Room r)` in `HotelDemo` — in two ways:
+
+* `instanceof` with a pattern: `if (r instanceof Suite s && s.hasButler())`;
+* an exhaustive `switch` **without** `default` (thanks to `sealed`).
+
+### DesignTest: Inheritance
+
+| Test | What to check |
+| --- | --- |
+| `hiding()` | for `Room r = new Suite(...)`: `Room.kind()` and `r.label` are the `Room` versions; `r.toString()` is the `Suite` version |
+| `constructorTrap()` | from step 2.5 |
+| `summaryIsExhaustive()` | `summary` for each of the four room types |
 
 ## Stage 3: Interfaces and Enums (2 pts)
 
-### enum
+### 3.1. Season
 
-* `enum Season { LOW(0.8), MID(1.0), HIGH(1.35); }` — a `multiplier` field, a constructor, a static method `Season of(LocalDate date)` (June–August and 20.12–10.01 are HIGH, November and March are LOW, the rest MID).
-* `enum Amenity { WIFI, PARKING, BREAKFAST { ... }, SPA { ... } }` — an abstract method `Money dailyCost()`, every constant implements it **in its own body** (WIFI — 0, BREAKFAST — 45 PLN, etc.).
-* A room has an `EnumSet<Amenity> amenities`. Show `EnumSet.of`, `EnumSet.range`, `EnumSet.complementOf` ("what the room lacks"), `EnumSet.noneOf`.
-* `Hotel` tracks occupancy in an `EnumMap<Season, Integer>`. ❓ Why are `EnumSet` and `EnumMap` more efficient than `HashSet`/`HashMap` with the same keys?
-* Use `values()`, `valueOf("SPA")`, `ordinal()`, `name()`, and explain why `ordinal()` must not be stored in a database.
+`enum Season { LOW(0.8), MID(1.0), HIGH(1.35); }` — a `multiplier` field, a constructor and `static Season of(LocalDate date)`:
 
-### Interfaces
+| Period | Season |
+| --- | --- |
+| June–August, 20.12–10.01 | `HIGH` |
+| November, March | `LOW` |
+| the rest | `MID` |
 
-* `interface Billable { Money total(); default String describe() { return "total " + total(); } static Billable of(Money m) { ... } }` — with a **static** factory and a `private` formatting helper.
-* `interface Discountable { int discountPercent(); default String describe() { ... } }`.
-* `Booking implements Billable, Discountable` — a conflict of two `describe()` methods: resolve it by combining both through `Billable.super.describe()` and `Discountable.super.describe()`.
-* `@FunctionalInterface interface PricingRule { Money apply(Money price, Booking b); default PricingRule andThen(PricingRule next) { ... } }` — rules like "−10% for VIPs" and "−15% for 7+ nights" are composed into a chain.
-* A marker interface `Refundable` for bookings that can be cancelled for free. ❓ How is it better or worse than an annotation `@Refundable`? When would you choose an abstract class instead of an interface?
+### 3.2. Amenity
+
+`enum Amenity { WIFI, PARKING, BREAKFAST, SPA }` with an abstract `Money dailyCost()`. Each constant implements it **in its own body** (WIFI — 0, BREAKFAST — 45 PLN, etc.).
+
+A room has `EnumSet<Amenity> amenities`. Add to `Room`:
+
+| Method | Via |
+| --- | --- |
+| `EnumSet<Amenity> missingAmenities()` | `EnumSet.complementOf` |
+| `static EnumSet<Amenity> paidAmenities()` | `EnumSet.range(PARKING, SPA)` |
+| an empty set for a room without amenities | `EnumSet.noneOf` |
+
+### 3.3. Occupancy
+
+`Hotel` counts occupancy in an `EnumMap<Season, Integer>`: `Map<Season, Integer> occupancy()`.
+
+### 3.4. The Billable and Discountable Interfaces
+
+```java
+interface Billable {
+    Money total();
+    default String describe() { return "total " + total(); }
+    static Billable of(Money m) { ... }
+    private ... // a formatting helper
+}
+interface Discountable {
+    int discountPercent();
+    default String describe() { ... }
+}
+```
+
+`Booking implements Billable, Discountable` — two `describe()` methods clash. Resolve it by combining both via `Billable.super.describe()` and `Discountable.super.describe()`.
+
+### 3.5. PricingRule
+
+```java
+@FunctionalInterface
+interface PricingRule {
+    Money apply(Money price, Booking b);
+    default PricingRule andThen(PricingRule next) { ... }
+}
+```
+
+The rules "−10% for VIPs" and "−15% for 7+ nights" are composed into a chain.
+
+### 3.6. Refundable
+
+A marker interface `Refundable`. `Booking.cancel()` returns the full amount only for bookings that implement it; 50% for the rest.
+
+### DesignTest: Enums
+
+| Test | What to check |
+| --- | --- |
+| `enumBasics()` | `Amenity.valueOf("SPA")`, `values().length`, `SPA.name()`, `SPA.ordinal()`; `valueOf("spa")` → `IllegalArgumentException` |
+| `enumSets()` | `missingAmenities()` and `paidAmenities()` for a concrete room |
+| `describeConflict()` | `booking.describe()` contains both parts |
+| `refund()` | the full and the partial cancellation amount |
 
 ## Stage 4: Nested Types and Generics (3 pts)
 
-### Hotel — Four Kinds of Nested Classes
+### 4.1. Hotel — Four Kinds of Nested Classes
 
-* A **static nested** `Hotel.Floor(int number, List<Room> rooms)` — a record that does not need a `Hotel` instance.
-* An **inner** class `Hotel.Reservation` — has access to the hotel's private fields (`Hotel.this.name` in `toString`). It is created inside `Hotel.book(...)`; from the outside — ❓ show the syntax `hotel.new Reservation(...)` and explain why an inner class can cause a memory leak.
-* A **local** class inside `List<Room> findAvailable(DateRange range, int guests)` — `class Candidate implements Comparable<Candidate>` for sorting by price; it captures the effectively final parameter `range`.
-* An **anonymous** class `Comparator<Room>` by room number — then replace it with a lambda and `Comparator.comparing`. ❓ What can an anonymous class do that a lambda cannot (its own fields, `this`)?
+| Kind | Class | Requirements |
+| --- | --- | --- |
+| static nested | `Hotel.Floor(int number, List<Room> rooms)` | a record, needs no `Hotel` instance |
+| inner | `Hotel.Reservation` | `toString` uses `Hotel.this.name`; created in `Hotel.book(...)` |
+| local | `class Candidate implements Comparable<Candidate>` in `findAvailable(DateRange range, int guests)` | sorts by price; captures the effectively final `range` |
+| anonymous | a `Comparator<Room>` by room number | then replace it with `Comparator.comparing` |
 
-### Generics
+In `HotelDemo` create a `Reservation` from outside with `hotel.new Reservation(...)`.
 
-* `interface Identifiable<ID extends Comparable<ID>> { ID id(); }`.
-* `class Repository<ID extends Comparable<ID>, T extends Identifiable<ID>>` — `save(T)`, `Optional<T> findById(ID)`, `List<T> findAll(Predicate<? super T> filter)`, `List<T> sorted()` (by `id`). Use it for guests (`Long`) and rooms (`String`).
-* `record Interval<T extends Comparable<? super T>>(T from, T to)` with `contains(T)` and `overlaps(Interval<T>)`. ❓ Change the bound to `T extends Comparable<T>` and try to create an `Interval<LocalDate>` — explain the error.
-* A generic method `static <T extends Comparable<? super T>> T max(Collection<? extends T> items)`.
-* PECS: `static <T> void transfer(Collection<? super T> dst, Collection<? extends T> src)`. Show that a `List<Suite>` can be moved into a `List<Room>` and into a `List<Object>`, but not the other way round.
-* A recursive bound: `abstract class Entity<SELF extends Entity<SELF>>` with a method `SELF withNote(String note)`, so that `guestEntity.withNote("x").withNote("y")` returns the concrete type without casts.
-* ❓ Type erasure and raw types: explain why `new T[10]`, `x instanceof List<String>` and overloading `void f(List<String>)` + `void f(List<Integer>)` do not compile. Create a raw `List raw = new ArrayList<String>(); raw.add(42);` — where and with which exception does it "blow up"?
+### 4.2. Repository
 
-### Access Modifiers at the Module Level (bonus, no points)
+```java
+interface Identifiable<ID extends Comparable<ID>> { ID id(); }
+
+class Repository<ID extends Comparable<ID>, T extends Identifiable<ID>> {
+    void save(T item);
+    Optional<T> findById(ID id);
+    List<T> findAll(Predicate<? super T> filter);
+    List<T> sorted();                       // by id
+}
+```
+
+Use it for guests (`Long`) and rooms (`String`).
+
+### 4.3. Interval and Generic Methods
+
+| Declaration | Requirements |
+| --- | --- |
+| `record Interval<T extends Comparable<? super T>>(T from, T to)` | `contains(T)`, `overlaps(Interval<T>)`; must work with `LocalDate` |
+| `static <T extends Comparable<? super T>> T max(Collection<? extends T> items)` | an empty collection → `NoSuchElementException` |
+| `static <T> void transfer(Collection<? super T> dst, Collection<? extends T> src)` | PECS |
+
+### 4.4. A Recursive Bound
+
+`abstract class Entity<SELF extends Entity<SELF>>` with a `SELF withNote(String note)` method. The chain `guestEntity.withNote("x").withNote("y")` returns the concrete type without casts.
+
+### DesignTest: Generics
+
+| Test | What to check |
+| --- | --- |
+| `intervalOfDates()` | `Interval<LocalDate>`: `contains`, `overlaps` |
+| `transferPecs()` | `List<Suite>` → `List<Room>` and → `List<Object>` |
+| `selfType()` | `withNote(...).withNote(...)` returns the concrete subtype |
+| `rawTypeHeapPollution()` | `List raw = new ArrayList<String>(); raw.add(42);` — the add succeeds, while `String s = strings.get(0)` throws `ClassCastException` |
+| `erasure()` | `new ArrayList<String>().getClass() == new ArrayList<Integer>().getClass()` |
+
+### 4.5. Modules (Bonus, No Points)
 
 Add a `module-info.java` that exports only `pl.mini.hotel.booking` and `pl.mini.hotel.model`. Make sure another module cannot see the `public` classes of `pl.mini.hotel.rooms`.
 

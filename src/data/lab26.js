@@ -64,30 +64,72 @@ try (PreparedStatement ps = c.prepareStatement("SELECT * FROM links WHERE code =
     {
       title: "Етап 1: Домен, SOLID і патерни (2 б.)",
       content: `
-* \`ShortLink\` — record (\`id\`, \`code\`, \`url\`, \`createdAt\`, \`expiresAt\`, \`clicks\`); \`boolean isExpired(Clock clock)\`. Час завжди береться з інжектованого \`Clock\` — ❓ чому не \`LocalDateTime.now()\`?
-* \`ShortenRequest\` — **Builder** з обов'язковим \`url\` і необов'язковими \`alias\`, \`ttl\`, \`owner\`. Валідація: URL з \`http\`/\`https\` (через \`URI\`), \`alias\` — \`[A-Za-z0-9_-]{3,32}\`.
-* **Strategy** \`CodeGenerator\`: \`RandomCodeGenerator\` (7 символів base62, \`SecureRandom\`), \`SequentialCodeGenerator\` (лічильник → base62), \`HashCodeGenerator\` (перші символи SHA-256 від URL). **Factory** \`CodeGenerators.fromConfig(String name)\`.
-* **ISP**: замість одного «товстого» репозиторію — \`LinkReader\` (\`findByCode\`), \`LinkWriter\` (\`save\`, \`delete\`), \`ClickRepository\`. **DIP**: \`LinkService\` залежить лише від інтерфейсів, отриманих через конструктор.
-* **Decorator** \`CachingLinkReader implements LinkReader\` — обгортає будь-який \`LinkReader\` і кешує результати (LRU на 1000 записів); \`LinkService\` не знає про кеш.
-* **Observer**: після кожного переходу \`LinkService\` сповіщає \`ClickListener\`-и (\`StatsListener\` рахує в пам'яті, \`ClickRecorder\` пише в \`ClickRepository\`); збій слухача не ламає редирект.
-* ❓ У \`NOTES.md\` для кожного принципу SOLID вкажіть конкретний клас вашого проєкту, який його ілюструє, і приклад порушення, якого ви уникли. Поясніть, чому \`CodeGenerators\` не має бути Singleton зі змінюваним станом, і де в проєкті була б «over-engineering», якби ви додали ще один шар абстракції.
+### 1.1. Домен
+
+| Тип | Вимоги |
+| --- | --- |
+| \`ShortLink\` | record: \`id\`, \`code\`, \`url\`, \`createdAt\`, \`expiresAt\`, \`clicks\`; \`boolean isExpired(Clock clock)\` |
+| \`ShortenRequest\` | **Builder**: обов'язковий \`url\`, необов'язкові \`alias\`, \`ttl\`, \`owner\` |
+
+Валідація \`ShortenRequest\`:
+
+* URL — лише \`http\`/\`https\` (через \`URI\`);
+* \`alias\` — \`[A-Za-z0-9_-]{3,32}\`.
+
+Час завжди береться з інжектованого \`Clock\`, ніде немає \`LocalDateTime.now()\` без аргументів.
+
+### 1.2. Патерни
+
+| Патерн | Класи | Вимоги |
+| --- | --- | --- |
+| **Strategy** | \`CodeGenerator\`: \`RandomCodeGenerator\`, \`SequentialCodeGenerator\`, \`HashCodeGenerator\` | 7 символів base62 через \`SecureRandom\` / лічильник → base62 / перші символи SHA-256 від URL |
+| **Factory** | \`CodeGenerators.fromConfig(String name)\` | невідома назва → \`IllegalArgumentException\` |
+| **Decorator** | \`CachingLinkReader implements LinkReader\` | обгортає будь-який \`LinkReader\`, LRU-кеш на 1000 записів; \`LinkService\` не знає про кеш |
+| **Observer** | \`ClickListener\`: \`StatsListener\`, \`ClickRecorder\` | після кожного переходу \`LinkService\` сповіщає слухачів; збій слухача не ламає редирект |
+
+### 1.3. SOLID
+
+* **ISP**: замість одного «товстого» репозиторію — \`LinkReader\` (\`findByCode\`), \`LinkWriter\` (\`save\`, \`delete\`), \`ClickRepository\`.
+* **DIP**: \`LinkService\` залежить лише від інтерфейсів, отриманих через конструктор.
+* \`CodeGenerators\` не зберігає змінюваного стану між викликами \`fromConfig\`.
 `
     },
     {
       title: "Етап 2: Тести (2 б.)",
       content: `
-* **Base62** (алфавіт \`0-9A-Za-z\`) — \`@ParameterizedTest\` з \`@CsvSource\` (кодування і декодування, граничні значення \`0\`, \`Long.MAX_VALUE\`), \`assertThrows\` для некоректних символів.
-* **LinkService** з **Mockito** (\`@ExtendWith(MockitoExtension.class)\`, \`@Mock\`, \`@InjectMocks\`):
-  * \`when(...).thenReturn(...)\`, \`thenThrow(...)\` — для \`findByCode\`, конфлікту alias і збою БД;
-  * \`verify(writer).save(any())\`, \`verify(writer, never()).save(any())\` для невалідного запиту, \`verifyNoMoreInteractions\`;
-  * \`ArgumentCaptor<ShortLink>\` — перевірка, що збережене посилання має правильні \`code\`, \`expiresAt\` (з фіксованим \`Clock.fixed(...)\`);
-  * \`spy\` на \`StatsListener\` — перевірка, що його викликано рівно один раз за перехід.
-* ❓ Що ви свідомо **не** мокаєте (records, \`Clock\` — береться справжній \`Clock.fixed\`, \`Base62\`) і чому мок value-об'єктів — поганий знак?
-* \`@Nested\` класи для сценаріїв (\`WhenAliasIsTaken\`, \`WhenLinkExpired\`), \`@DisplayName\`, назви тестів у стилі \`resolve_returns_410_when_link_expired\`.
-* \`@TempDir\` — тест імпорту посилань з CSV-файлу; \`assertTimeout\` — генерування 100 000 кодів < 1 с.
+### 2.1. Base62
+
+\`@ParameterizedTest\` з \`@CsvSource\`:
+
+* кодування і декодування;
+* граничні значення \`0\` і \`Long.MAX_VALUE\`;
+* \`assertThrows\` для некоректних символів.
+
+### 2.2. LinkService з Mockito
+
+\`@ExtendWith(MockitoExtension.class)\`, \`@Mock\`, \`@InjectMocks\`:
+
+| Інструмент | Для чого |
+| --- | --- |
+| \`when(...).thenReturn(...)\`, \`thenThrow(...)\` | \`findByCode\`, конфлікт alias, збій БД |
+| \`verify(writer).save(any())\`, \`verify(writer, never()).save(any())\`, \`verifyNoMoreInteractions\` | невалідний запит нічого не зберігає |
+| \`ArgumentCaptor<ShortLink>\` | збережене посилання має правильні \`code\` і \`expiresAt\` (з \`Clock.fixed(...)\`) |
+| \`spy\` на \`StatsListener\` | викликаний рівно один раз за перехід |
+
+Records, \`Clock\` і \`Base62\` **не** мокайте — беріть справжні (\`Clock.fixed\`).
+
+### 2.3. Структура тестів
+
+* \`@Nested\` класи для сценаріїв: \`WhenAliasIsTaken\`, \`WhenLinkExpired\`.
+* \`@DisplayName\`; назви тестів у стилі \`resolve_returns_410_when_link_expired\`.
+* \`@TempDir\` — імпорт посилань з CSV-файлу.
+* \`assertTimeout\` — генерування 100 000 кодів < 1 с.
 * AssertJ: \`extracting\`, \`containsExactly\`, \`satisfies\`, \`hasMessageContaining\`.
-* JaCoCo: звіт \`target/site/jacoco/index.html\`, правило \`check\` — **≥ 80 %** рядків для пакета \`service\`; збирання падає, якщо менше.
-* ❓ Перевірте свої тести на FIRST. Який із них найповільніший і чому?
+
+### 2.4. JaCoCo
+
+* Звіт \`target/site/jacoco/index.html\`.
+* Правило \`check\`: **≥ 80 %** рядків для пакета \`service\`; менше — збирання падає.
 `
     },
     {
@@ -111,26 +153,61 @@ CREATE TABLE clicks (
 CREATE INDEX idx_clicks_link_at ON clicks(link_id, at);
 \`\`\`
 
-* \`JdbcLinkRepository implements LinkReader, LinkWriter\` — лише \`PreparedStatement\`, згенерований \`id\` через \`RETURN_GENERATED_KEYS\`, \`Optional\` для пошуку, порушення \`UNIQUE\` → доменний \`AliasTakenException\` (за \`SQLState\` \`23505\`).
-* **SQL-ін'єкція**: інтеграційний тест шукає код \`x' OR '1'='1\` — результат порожній. ❓ Покажіть (у тесті з окремою «поганою» реалізацією), що з конкатенацією рядків цей запит повернув би всі посилання.
-* **Транзакція** \`recordClick(code, referrer)\`: вставка в \`clicks\` + \`UPDATE links SET clicks = clicks + 1\` атомарно (\`setAutoCommit(false)\`, \`commit\`, \`rollback\` у \`catch\`). Тест: якщо друга операція падає — у \`clicks\` нічого не з'являється.
-* **Пакетна вставка**: \`importCsv(Path)\` додає 10 000 посилань через \`addBatch\`/\`executeBatch\` у одній транзакції. ❓ Порівняйте час з поштучними вставками з \`autoCommit = true\`.
-* **Звіт**: топ-10 посилань за переходами за останні 7 днів — \`JOIN\` + \`GROUP BY\` + \`ORDER BY\` + \`LIMIT\`, і кількість переходів по днях для одного посилання.
-* **Пул з'єднань** HikariCP (\`maximumPoolSize = 10\`); \`DataSource\` інжектується в репозиторії. Інтеграційні тести — на H2 в режимі PostgreSQL (або Testcontainers з PostgreSQL — за бажанням).
-* ❓ Коротко: що дали б JPA/Hibernate для цього проєкту і чим би ви заплатили? Яку проблему N+1 ви б отримали на звіті?
+### 3.1. JdbcLinkRepository
+
+\`JdbcLinkRepository implements LinkReader, LinkWriter\`:
+
+* лише \`PreparedStatement\`;
+* згенерований \`id\` — через \`RETURN_GENERATED_KEYS\`;
+* пошук повертає \`Optional\`;
+* порушення \`UNIQUE\` (\`SQLState\` \`23505\`) → доменний \`AliasTakenException\`.
+
+### 3.2. SQL-ін'єкція
+
+Інтеграційний тест шукає код \`x' OR '1'='1\`:
+
+| Реалізація | Результат |
+| --- | --- |
+| \`JdbcLinkRepository\` (\`PreparedStatement\`) | порожньо |
+| тестова \`UnsafeLinkReader\` з конкатенацією рядків | **усі** посилання |
+
+### 3.3. Транзакція recordClick
+
+\`recordClick(code, referrer)\` атомарно:
+
+1. вставка в \`clicks\`;
+2. \`UPDATE links SET clicks = clicks + 1\`.
+
+\`setAutoCommit(false)\`, \`commit\`, \`rollback\` у \`catch\`. Тест: друга операція падає → у \`clicks\` нічого не з'являється.
+
+### 3.4. Пакетна вставка
+
+\`importCsv(Path)\` додає 10 000 посилань через \`addBatch\`/\`executeBatch\` в одній транзакції.
+
+\`ImportBench\` (\`main\`) друкує час пакетної вставки і поштучної з \`autoCommit = true\`.
+
+### 3.5. Звіти
+
+* топ-10 посилань за переходами за останні 7 днів — \`JOIN\` + \`GROUP BY\` + \`ORDER BY\` + \`LIMIT\`;
+* кількість переходів по днях для одного посилання.
+
+### 3.6. Пул з'єднань
+
+* HikariCP, \`maximumPoolSize = 10\`; \`DataSource\` інжектується в репозиторії.
+* Інтеграційні тести — на H2 в режимі PostgreSQL (або Testcontainers з PostgreSQL — за бажанням).
 `
     },
     {
       title: "Етап 4: HTTP, логування, Docker (3 б.)",
       content: `
-### REST API
+### 4.1. REST API
 
-* \`HttpApi\` на \`com.sun.net.httpserver.HttpServer\` з виконавцем на віртуальних потоках. JSON — Jackson (records, \`JavaTimeModule\`).
+\`HttpApi\` на \`com.sun.net.httpserver.HttpServer\` з виконавцем на віртуальних потоках. JSON — Jackson (records, \`JavaTimeModule\`).
 
 | Ситуація | Код |
 | --- | --- |
 | посилання створено | \`201\` + заголовок \`Location\` |
-| редирект | \`302\` + \`Location\` (або \`301\` для «постійних» посилань — поясніть різницю для кешування) |
+| редирект | \`302\` + \`Location\` (\`301\` — для «постійних» посилань) |
 | невалідне тіло / URL | \`400\` |
 | код не існує | \`404\` |
 | посилання прострочене | \`410 Gone\` |
@@ -138,23 +215,77 @@ CREATE INDEX idx_clicks_link_at ON clicks(link_id, at);
 | не \`application/json\` | \`415\` |
 | неочікувана помилка | \`500\` без стек-трейсу в тілі |
 
-* Єдиний формат помилки: \`{"error": "ALIAS_TAKEN", "message": "...", "requestId": "..."}\`.
-* Наскрізний **e2e-тест** через \`java.net.http.HttpClient\` з \`followRedirects(Redirect.NEVER)\`: створити → перейти (перевірити \`302\` і \`Location\`) → отримати статистику → видалити → \`404\`.
-* \`LinkChecker\` перед створенням перевіряє доступність цільового URL запитом \`HEAD\` з тайм-аутом 2 с і **повторними спробами** з експоненційною затримкою (100, 200, 400 мс) для \`429\`/\`503\`/тайм-аутів; \`Retry-After\` поважається.
+Єдиний формат помилки:
 
-### Логування
+\`\`\`json
+{"error": "ALIAS_TAKEN", "message": "...", "requestId": "..."}
+\`\`\`
 
-* SLF4J + Logback, \`logback.xml\` з консольним appender-ом і шаблоном з \`%X{requestId}\`.
-* \`RequestIdFilter\` бере \`X-Request-Id\` з запиту або генерує новий, кладе в **MDC**, повертає в заголовку відповіді й **очищає MDC у \`finally\`** (❓ чому це критично з пулом/віртуальними потоками?).
-* Рівні: \`INFO\` — створення й видалення посилань; \`DEBUG\` — кеш hit/miss; \`WARN\` — недоступний цільовий URL; \`ERROR\` — лише неочікувані винятки з об'єктом винятку останнім аргументом.
-* **Не логуйте** повні URL з параметрами запиту (там бувають токени) — маскуйте query-рядок: \`https://example.com/path?***\`. ❓ Що ще не можна писати в логи?
+### 4.2. e2e-тест
 
-### Docker
+Через \`java.net.http.HttpClient\` з \`followRedirects(Redirect.NEVER)\`:
 
-* **Багатоетапний** \`Dockerfile\`: етап \`build\` на \`maven:3.9-eclipse-temurin-21\` (спочатку \`COPY pom.xml\` + \`dependency:go-offline\` для кешування шару залежностей, потім \`COPY src\`), етап \`runtime\` на \`eclipse-temurin:21-jre\` з непривілейованим користувачем і \`ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]\`.
-* ❓ Змініть один рядок коду й перезберіть образ — які шари взяті з кешу? Порівняйте розмір образу з одноетапним.
-* \`docker-compose.yml\`: сервіси \`db\` (\`postgres:16\` з томом і \`healthcheck\` на \`pg_isready\`) і \`app\` (\`depends_on: db: condition: service_healthy\`, змінні \`DB_URL\`, \`DB_USER\`, \`DB_PASSWORD\`, \`CODE_GENERATOR\`, порт \`8080:8080\`). Паролі — у \`.env\` (не в репозиторії; закомітьте \`.env.example\`).
-* \`docker compose up --build\` → e2e-сценарій з \`curl\` працює; \`docker compose down -v\` прибирає все.
+1. створити посилання;
+2. перейти — \`302\` і правильний \`Location\`;
+3. отримати статистику;
+4. видалити;
+5. перейти ще раз — \`404\`.
+
+### 4.3. LinkChecker
+
+Перед створенням перевіряє доступність цільового URL запитом \`HEAD\`:
+
+* тайм-аут 2 с;
+* **повторні спроби** з експоненційною затримкою 100, 200, 400 мс для \`429\`/\`503\`/тайм-аутів;
+* заголовок \`Retry-After\` поважається.
+
+### 4.4. Логування
+
+SLF4J + Logback, \`logback.xml\` з консольним appender-ом і шаблоном з \`%X{requestId}\`.
+
+\`RequestIdFilter\`:
+
+* бере \`X-Request-Id\` з запиту або генерує новий;
+* кладе в **MDC** і повертає в заголовку відповіді;
+* **очищає MDC у \`finally\`**.
+
+| Рівень | Що логувати |
+| --- | --- |
+| \`INFO\` | створення й видалення посилань |
+| \`DEBUG\` | кеш hit/miss |
+| \`WARN\` | недоступний цільовий URL |
+| \`ERROR\` | лише неочікувані винятки, об'єкт винятку — останнім аргументом |
+
+URL логуйте з замаскованим query-рядком: \`https://example.com/path?***\`.
+
+Тести:
+
+| Тест | Що перевірити |
+| --- | --- |
+| \`mdcIsCleared()\` | після обробки запиту \`MDC.get("requestId")\` у потоці обробника — \`null\` |
+| \`queryIsMasked()\` | \`mask("https://a.com/p?token=1")\` → \`https://a.com/p?***\` |
+
+### 4.5. Docker
+
+**Багатоетапний \`Dockerfile\`:**
+
+| Етап | Образ | Кроки |
+| --- | --- | --- |
+| \`build\` | \`maven:3.9-eclipse-temurin-21\` | \`COPY pom.xml\` + \`dependency:go-offline\` (шар залежностей), потім \`COPY src\` і збирання |
+| \`runtime\` | \`eclipse-temurin:21-jre\` | непривілейований користувач; \`ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]\` |
+
+Перевірка: змініть один рядок коду і перезберіть — крок \`dependency:go-offline\` позначений \`CACHED\`.
+
+**\`docker-compose.yml\`:**
+
+| Сервіс | Вимоги |
+| --- | --- |
+| \`db\` | \`postgres:16\` з томом і \`healthcheck\` на \`pg_isready\` |
+| \`app\` | \`depends_on: db: condition: service_healthy\`; змінні \`DB_URL\`, \`DB_USER\`, \`DB_PASSWORD\`, \`CODE_GENERATOR\`; порт \`8080:8080\` |
+
+* Паролі — у \`.env\` (не в репозиторії); закомітьте \`.env.example\`.
+* \`docker compose up --build\` → e2e-сценарій з \`curl\` працює.
+* \`docker compose down -v\` прибирає все.
 
 Закомітьте, позначте тегом \`lab26\` і запуште.
 `

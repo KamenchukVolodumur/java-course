@@ -24,6 +24,11 @@ public final class ArrayTools {
         throw new UnsupportedOperationException("TODO");
     }
 
+    /** Where key must be inserted to keep the array sorted (its index if present); from Arrays.binarySearch. */
+    public static int insertionPoint(int[] sorted, int key) {
+        throw new UnsupportedOperationException("TODO");
+    }
+
     /** At least one argument is guaranteed at compile time. */
     public static int max(int first, int... rest) {
         throw new UnsupportedOperationException("TODO");

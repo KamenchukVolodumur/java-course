@@ -23,7 +23,8 @@ src/main/java/pl/mini/airport/
 
 ### Правила
 
-* Кожен експеримент запускайте кілька разів: помилки конкурентності недетерміновані. У \`NOTES.md\` — результати і пояснення до кожного ❓.
+* Кожен експеримент запускайте кілька разів: помилки конкурентності недетерміновані.
+* Кожен «зламаний» варіант лишається в коді поруч із виправленим: демонстрація друкує, що саме пішло не так.
 * Для вимірювань — щонайменше 5 повторів, береться медіана. Ще краще — JMH (не обов'язково).
 * Жодних \`Thread.sleep\` для «синхронізації» — лише для імітації роботи.
 `
@@ -56,96 +57,180 @@ synchronized (this) {
     {
       title: "Етап 1: Модель пам'яті й атомарні операції (2 б.)",
       content: `
-### VisibilityBug
+### 1.1. VisibilityBug
 
-* Головний потік через 1 с ставить \`stop = true\`, а робочий крутить \`while (!stop) counter++;\`. Запустіть **без** \`volatile\`. ❓ Чи завершується програма? Поясніть через JIT (винесення читання з циклу) і відношення happens-before. Виправте \`volatile\` і, альтернативно, \`AtomicBoolean\`.
-* ❓ Які ще дії створюють happens-before (старт/\`join\` потоку, вихід із \`synchronized\`, запис у \`volatile\`, \`final\`-поля після конструктора)?
+Головний потік через 1 с ставить \`stop = true\`, робочий крутить \`while (!stop) counter++;\`.
 
-### Counters
-
-8 потоків × 10 млн інкрементів спільного лічильника:
-
-| Варіант | Результат | Час |
+| Варіант | Як запустити | Очікується |
 | --- | --- | --- |
-| \`int count++\` без синхронізації | | |
-| \`volatile int count++\` | | |
-| \`synchronized\` | | |
-| \`AtomicLong.incrementAndGet()\` | | |
-| \`LongAdder.increment()\` | | |
-| \`VarHandle.getAndAdd\` над полем \`long\` | | |
+| без \`volatile\` | у робочому потоці, \`join(3000)\` | потік **не** завершився — друк \`still running after 3 s\` |
+| \`volatile boolean stop\` | те саме | \`stopped after ~1 s\` |
+| \`AtomicBoolean stop\` | те саме | \`stopped after ~1 s\` |
 
-❓ Чому \`volatile\` не рятує \`count++\`? Чому \`LongAdder\` швидший за \`AtomicLong\` при високій конкуренції і коли він гірший (часте читання \`sum()\`)?
+Перший варіант запускайте без \`-Xint\`: зависання з'являється, коли JIT виносить читання \`stop\` з циклу.
 
-### TicketIds — CAS
+### 1.2. Counters
 
-* Генератор номерів квитків \`LO-0001\`, \`LO-0002\`, ... з **обнуленням щодоби**: стан — \`AtomicReference<State>\` з record \`State(LocalDate day, int seq)\`; оновлення через \`compareAndSet\` у циклі (або \`updateAndGet\`). ❓ Чому тут не обійтися одним \`AtomicInteger\`?
+8 потоків × 10 млн інкрементів спільного лічильника. Програма друкує таблицю (медіана 5 запусків):
 
-### LockFreeStack
+\`\`\`text
+variant                 result      expected    time
+int count++             31457280    80000000    120 ms
+volatile int count++    ...
+synchronized            80000000    80000000    ...
+AtomicLong              ...
+LongAdder               ...
+VarHandle.getAndAdd     ...
+\`\`\`
 
-* Стек Трайбера \`LockFreeStack<T>\` на \`AtomicReference<Node<T>>\`: \`push\`, \`pop\` (повертає \`Optional<T>\`), без жодного замка. Перевірте: 4 потоки по 1 млн \`push\`, потім 4 потоки \`pop\` — жоден елемент не загублений і не продубльований. ❓ Що таке проблема ABA і чому в Java зі збиранням сміття вона тут не виникає?
+Додайте рядок \`LongAdder + sum() after each increment\`, де після кожного інкременту читається \`sum()\`, — він має бути помітно повільнішим.
+
+### 1.3. TicketIds — CAS
+
+Генератор номерів квитків \`LO-0001\`, \`LO-0002\`, ... з **обнуленням щодоби**:
+
+* стан — \`AtomicReference<State>\`, \`record State(LocalDate day, int seq)\`;
+* оновлення через \`compareAndSet\` у циклі (або \`updateAndGet\`);
+* дату передає \`Clock\`, щоб тест міг «перегорнути» добу.
+
+Тест: 8 потоків × 10 000 номерів → усі унікальні; після зміни дня нумерація знову з \`0001\`.
+
+### 1.4. LockFreeStack
+
+Стек Трайбера \`LockFreeStack<T>\` на \`AtomicReference<Node<T>>\`: \`push\`, \`pop\` (повертає \`Optional<T>\`), без жодного замка.
+
+Тест: 4 потоки по 1 млн \`push\`, потім 4 потоки \`pop\` — жоден елемент не загублений і не продубльований.
 `
     },
     {
       title: "Етап 2: Ексклюзивне блокування (3 б.)",
       content: `
-### Gate і Transfers — взаємне блокування
+### 2.1. Gate і Transfers — взаємне блокування
 
-* \`Gate\` має \`id\` і кількість пасажирів. \`Transfers.move(Gate from, Gate to, int pax)\` наївно: \`synchronized (from) { synchronized (to) { ... } }\`.
-* Два потоки одночасно переводять \`A → B\` і \`B → A\` у циклі. ❓ Відтворіть взаємне блокування, знімок потоків — \`jstack <pid>\` або \`jcmd <pid> Thread.print\` — додайте в \`NOTES.md\`.
-* Програмне виявлення: потік-«сторож» раз на секунду викликає \`ManagementFactory.getThreadMXBean().findDeadlockedThreads()\` і друкує учасників.
-* Виправлення 1: **впорядкування замків** за \`id\`. Виправлення 2: \`ReentrantLock.tryLock(timeout)\` для обох гейтів з відкатом і випадковою паузою. ❓ Що таке livelock і як випадкова пауза його запобігає?
-* Інваріант: загальна кількість пасажирів на всіх гейтах після 1 млн переведень не змінилась.
+\`Gate\` має \`id\` і кількість пасажирів. \`Transfers.move(Gate from, Gate to, int pax)\`.
 
-### Вибір замка й реентерабельність
+1. **Наївно:** \`synchronized (from) { synchronized (to) { ... } }\`. Два потоки одночасно переводять \`A → B\` і \`B → A\` у циклі — програма зависає.
+2. **Сторож:** потік раз на секунду викликає \`ManagementFactory.getThreadMXBean().findDeadlockedThreads()\` і друкує учасників і замки, яких вони чекають.
+3. **Виправлення 1:** впорядкування замків за \`id\`.
+4. **Виправлення 2:** \`ReentrantLock.tryLock(timeout)\` для обох гейтів з відкатом і випадковою паузою перед повтором.
 
-* ❓ Чому не можна синхронізуватися на \`String\`-літералі, на \`Integer\` і на \`this\` у публічному класі? Перепишіть \`Gate\` на приватний \`final Object lock\`.
-* Покажіть реентерабельність: \`synchronized\`-метод викликає інший \`synchronized\`-метод того ж об'єкта; для \`ReentrantLock\` надрукуйте \`getHoldCount()\`.
-* Справедливий \`new ReentrantLock(true)\` проти несправедливого: ❓ порівняйте пропускну здатність і максимальний час очікування потоку.
+Інваріант (тест для обох виправлень): загальна кількість пасажирів на всіх гейтах після 1 млн переведень не змінилась.
 
-### SpinLock і активне очікування
+### 2.2. Приватний замок і реентерабельність
 
-* \`SpinLock\` на \`AtomicBoolean\` з \`Thread.onSpinWait()\`. ❓ Порівняйте з \`ReentrantLock\` для дуже коротких (інкремент) і довгих (1 мс) критичних секцій. Коли активне очікування виправдане?
+* \`Gate\` синхронізується на приватному \`final Object lock\`, а не на \`this\`.
+* \`synchronized\`-метод викликає інший \`synchronized\`-метод того ж об'єкта — без зависання.
+* Для \`ReentrantLock\` надрукуйте \`getHoldCount()\` на кожному рівні вкладеності.
 
-### DispatcherLock — блокування між процесами
+### 2.3. LockBench
 
-* Диспетчерська може працювати лише в **одному** екземплярі: при старті \`FileChannel.tryLock()\` на \`airport.lock\`. Другий запуск програми друкує \`another dispatcher is running\` і завершується. ❓ Чому \`FileLock\` не захищає від потоків тієї ж JVM?
+Програма з \`main\` друкує таблицю для 8 потоків:
+
+| Замок | Критична секція | Що виміряти |
+| --- | --- | --- |
+| \`ReentrantLock(false)\` / \`ReentrantLock(true)\` | інкремент | операцій/с і максимальний час очікування одного потоку |
+| \`SpinLock\` / \`ReentrantLock\` | інкремент | операцій/с |
+| \`SpinLock\` / \`ReentrantLock\` | 1 мс роботи | операцій/с і завантаження CPU (\`OperatingSystemMXBean.getProcessCpuLoad()\`) |
+
+\`SpinLock\` — на \`AtomicBoolean\` з \`Thread.onSpinWait()\`.
+
+### 2.4. DispatcherLock — блокування між процесами
+
+Диспетчерська працює лише в **одному** екземплярі:
+
+* при старті — \`FileChannel.tryLock()\` на \`airport.lock\`;
+* другий запуск друкує \`another dispatcher is running\` і завершується з кодом 1;
+* замок звільняється при завершенні (try-with-resources).
 `
     },
     {
       title: "Етап 3: Неексклюзивне блокування (2 б.)",
       content: `
-### Runways — Semaphore
+### 3.1. Runways — Semaphore
 
-* 3 злітно-посадкові смуги, 20 літаків-потоків. Посадка — \`tryAcquire(2, SECONDS)\`; якщо смуги немає — літак іде «на друге коло» (друкує \`holding\`) і пробує знову. Смуга звільняється у \`finally\`.
-* ❓ Чим семафор з 1 дозволом відрізняється від замка (хто може викликати \`release\`)? Що станеться, якщо забути \`release\` при винятку?
+3 злітно-посадкові смуги, 20 літаків-потоків:
 
-### DepartureBoard — читачі й записувачі
+* посадка — \`tryAcquire(2, SECONDS)\`;
+* смуги немає → літак іде «на друге коло» (друкує \`holding\`) і пробує знову;
+* смуга звільняється у \`finally\`.
 
-* Табло: \`Map<String, Flight>\`; 16 потоків-читачів (пасажири дивляться табло) і 1 записувач (диспетчер змінює статуси).
-* Три реалізації: \`synchronized\`, \`ReentrantReadWriteLock\`, \`StampedLock\` з **оптимістичним читанням** (\`tryOptimisticRead\` → читання → \`validate\`, інакше — \`readLock\`). ❓ Таблиця пропускної здатності читачів; чому оптимістичне читання дешевше і чому \`StampedLock\` не реентерабельний?
-* ❓ Чи можна в \`ReentrantReadWriteLock\` підвищити read-замок до write-замка? А понизити write до read?
+Тести:
+
+| Тест | Що перевірити |
+| --- | --- |
+| \`atMostThree()\` | максимальна кількість літаків на смугах одночасно — 3 |
+| \`releaseOnException()\` | літак, посадка якого кидає виняток, усе одно звільняє смугу: після всіх посадок \`availablePermits() == 3\` |
+| \`releaseFromAnotherThread()\` | \`release()\` з потоку, який не викликав \`acquire\`, дозволений (на відміну від \`unlock\` чужого \`ReentrantLock\` → \`IllegalMonitorStateException\`) |
+
+### 3.2. DepartureBoard — читачі й записувачі
+
+Табло \`Map<String, Flight>\`: 16 потоків-читачів і 1 записувач (диспетчер змінює статуси).
+
+Три реалізації:
+
+1. \`synchronized\`;
+2. \`ReentrantReadWriteLock\`;
+3. \`StampedLock\` з **оптимістичним читанням**: \`tryOptimisticRead\` → читання → \`validate\`, інакше — \`readLock\`.
+
+\`BoardBench\` (\`main\`) друкує пропускну здатність читачів і записувача для кожної реалізації.
+
+Тест \`noUpgrade()\`: у \`ReentrantReadWriteLock\` спроба взяти write-замок, тримаючи read-замок, не вдається (\`tryLock(100, MILLISECONDS) == false\`); а пониження write → read (взяти read, потім відпустити write) працює.
 `
     },
     {
       title: "Етап 4: Сигналізація і потокобезпечні колекції (3 б.)",
       content: `
-### Сигналізація
+### 4.1. BaggageBelt — обмежений буфер
 
-* \`BaggageBelt\` — обмежений буфер на 10 валіз на \`wait\`/\`notifyAll\` (без \`java.util.concurrent\`): 3 вантажники кладуть, 5 пасажирів забирають. ❓ Замініть \`while\` на \`if\` і \`notifyAll\` на \`notify\` — продемонструйте, що може зламатися. Потім перепишіть на \`ReentrantLock\` з двома \`Condition\` (\`notFull\`, \`notEmpty\`) і порівняйте з \`ArrayBlockingQueue\`.
-* \`PreFlight\` — \`CountDownLatch(3)\`: заправка, кейтеринг і прибирання (три потоки) мають завершитися, перш ніж посадка почнеться. Тайм-аут \`await(5, SECONDS)\` → затримка рейсу.
-* \`Boarding\` — \`CyclicBarrier(10, action)\`: пасажири проходять групами по 10; бар'єрна дія друкує \`group N boarded\`. ❓ Що станеться з усіма учасниками, якщо один потік буде перерваний на бар'єрі (\`BrokenBarrierException\`)?
-* \`FlightPhases\` — \`Phaser\`: фази \`BOARDING → TAXI → TAKEOFF → CRUISE\`. Пасажири реєструються динамічно (\`register\`), а пасажир, що зійшов з борту до вильоту, — \`arriveAndDeregister\`. Перевизначте \`onAdvance\`, щоб друкувати назву фази й завершити фазер після \`CRUISE\`.
-* \`CrewHandover\` — \`Exchanger<Logbook>\`: екіпаж, що здає зміну, і той, що приймає, обмінюються журналами.
-* \`Parker\` — простий «будильник» на \`LockSupport.park()\`/\`unpark(thread)\`. ❓ Чому \`unpark\` до \`park\` не губиться, а \`notify\` до \`wait\` — губиться?
+Буфер на 10 валіз: 3 вантажники кладуть, 5 пасажирів забирають.
 
-### Потокобезпечні колекції
+| Версія | Механізм |
+| --- | --- |
+| 1 | \`wait\`/\`notifyAll\` у циклі \`while\`, без \`java.util.concurrent\` |
+| 2 | \`ReentrantLock\` з двома \`Condition\`: \`notFull\`, \`notEmpty\` |
+| 3 | \`ArrayBlockingQueue\` |
 
-* \`PassengerStats\`: \`ConcurrentHashMap<String, LongAdder>\` пасажирів за напрямком — \`computeIfAbsent(dest, k -> new LongAdder()).increment()\`; топ-5 напрямків через \`forEach\`/\`reduce\` з порогом паралелізму. ❓ Чому \`if (!map.containsKey(k)) map.put(k, ...)\` — помилка навіть на \`ConcurrentHashMap\`, і чим його замінити?
-* ❓ \`Collections.synchronizedMap\` + ітерування без зовнішнього \`synchronized\` — продемонструйте \`ConcurrentModificationException\` і поясніть, чому ітератори \`ConcurrentHashMap\` (слабко узгоджені) його не кидають.
-* \`Listeners\` — підписники табло в \`CopyOnWriteArrayList\`; ❓ коли ця колекція доречна, а коли катастрофічно повільна?
-* \`Departures\` — \`DelayQueue<ScheduledDeparture>\` (\`Delayed\`): потік-диспетчер \`take()\`-ає рейси рівно в час вильоту (симульований прискорений час).
-* \`LinkedTransferQueue.transfer(...)\`: передача пілоту дозволу на зліт блокується, доки пілот не **прийме** його. ❓ Чим \`transfer\` відрізняється від \`put\`?
-* ❓ Чим незмінні колекції (\`List.of\`, \`Map.copyOf\`) кращі за потокобезпечні, коли дані не змінюються після публікації? Що гарантує безпечна публікація через \`final\`-поле?
+Тест для кожної версії: 10 000 валіз — кожна забрана рівно один раз, у буфері ніколи не більше 10.
+
+### 4.2. Координація підготовки рейсу
+
+| Клас | Примітив | Поведінка |
+| --- | --- | --- |
+| \`PreFlight\` | \`CountDownLatch(3)\` | заправка, кейтеринг і прибирання завершуються до посадки; \`await(5, SECONDS)\` не дочекався → \`flight delayed\` |
+| \`Boarding\` | \`CyclicBarrier(10, action)\` | пасажири проходять групами по 10; бар'єрна дія друкує \`group N boarded\` |
+| \`FlightPhases\` | \`Phaser\` | фази \`BOARDING → TAXI → TAKEOFF → CRUISE\`; пасажири реєструються динамічно (\`register\`), той, що зійшов до вильоту, — \`arriveAndDeregister\`; \`onAdvance\` друкує фазу і завершує фазер після \`CRUISE\` |
+| \`CrewHandover\` | \`Exchanger<Logbook>\` | екіпажі обмінюються журналами |
+| \`Parker\` | \`LockSupport.park()\`/\`unpark(thread)\` | простий «будильник» |
+
+Тести:
+
+| Тест | Що перевірити |
+| --- | --- |
+| \`brokenBarrier()\` | переривання одного учасника → решта отримує \`BrokenBarrierException\` |
+| \`unparkBeforePark()\` | \`unpark(t)\` до \`park()\` — потік не блокується |
+| \`phaserDeregister()\` | пасажир, що зійшов, не затримує перехід до \`TAXI\` |
+
+### 4.3. Потокобезпечні колекції
+
+| Клас | Вимоги |
+| --- | --- |
+| \`PassengerStats\` | \`ConcurrentHashMap<String, LongAdder>\` пасажирів за напрямком: \`computeIfAbsent(dest, k -> new LongAdder()).increment()\`; топ-5 через \`forEach\`/\`reduce\` з порогом паралелізму |
+| \`Listeners\` | підписники табло в \`CopyOnWriteArrayList\` |
+| \`Departures\` | \`DelayQueue<ScheduledDeparture>\` (\`Delayed\`): диспетчер \`take()\`-ає рейси рівно в час вильоту (прискорений час) |
+| дозвіл на зліт | \`LinkedTransferQueue.transfer(...)\` блокується, доки пілот не **прийме** дозвіл |
+
+Тести:
+
+| Тест | Що перевірити |
+| --- | --- |
+| \`computeIfAbsentIsAtomic()\` | 8 потоків × 100 000 інкрементів по 10 ключах через \`computeIfAbsent\` — сума точна |
+| \`synchronizedMapIteration()\` | ітерування \`Collections.synchronizedMap\` під час запису з іншого потоку → \`ConcurrentModificationException\`; \`ConcurrentHashMap\` — без винятку |
+| \`transferWaits()\` | \`transfer\` не повертається, доки споживач не викликав \`take\`; \`put\` повертається одразу |
+| \`delayOrder()\` | рейси виходять з \`DelayQueue\` у порядку часу вильоту |
+
+\`CheckThenAct\` (\`main\`): те саме через \`if (!map.containsKey(k)) map.put(k, new LongAdder())\`, 20 повторів — друкує, скільки інкрементів загублено в кожному.
+
+\`ListenersBench\` (\`main\`): 1 млн додавань у \`CopyOnWriteArrayList\` і \`Collections.synchronizedList\` — друк часу обох.
 
 Закомітьте, позначте тегом \`lab24\` і запуште.
 `

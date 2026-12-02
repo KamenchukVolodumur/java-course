@@ -49,7 +49,7 @@ Use 5 providers with latencies of 200–1500 ms and failure probabilities of 0�
 
 * Every thread pool you create is shut down properly (`shutdown`/`awaitTermination` or try-with-resources for `ExecutorService` since Java 19).
 * An `InterruptedException` is never "swallowed": either propagate it or restore the flag with `Thread.currentThread().interrupt()`.
-* Give threads meaningful names — it will help with the ❓ questions.
+* Give threads meaningful names — they show up in thread dumps and logs.
 
 ## A Quick Theory Recap
 
@@ -75,78 +75,173 @@ try (var exec = Executors.newVirtualThreadPerTaskExecutor()) {
 
 ## Stage 1: Threads (2 pts)
 
-### ThreadedSearch
+### 1.1. ThreadedSearch
 
-* `List<Offer> search(Query q, Duration timeout)` creates **one `Thread` per provider**, collects the results into a thread-safe list (`Collections.synchronizedList` or a `synchronized` block) and waits for completion with `join(remaining time)`.
-* Interrupt the providers that did not make it in time (`interrupt()`) and make sure the thread really finished.
-* Install an `UncaughtExceptionHandler` that prints `provider X failed: ...` — one provider's failure must not affect the others.
+`List<Offer> search(Query q, Duration timeout)`:
 
-### Spinner — a Daemon Thread
+1. creates **one `Thread` per provider**;
+2. collects the results in a thread-safe list (`Collections.synchronizedList` or a `synchronized` block);
+3. waits with `join(remaining time)`;
+4. interrupts the ones that did not make it (`interrupt()`) and makes sure the thread has finished.
 
-* While the search runs, a daemon thread prints `.` every second; it must not prevent the JVM from exiting. ❓ What happens if you make it a regular (non-daemon) thread and never stop it?
+An `UncaughtExceptionHandler` prints `provider X failed: ...` — one provider failing does not affect the others.
 
-### Thread States
+### 1.2. Spinner — a Daemon Thread
 
-* ❓ Print `getState()` of one provider thread before `start()`, right after it, during `sleep` and after `join`. Which state marks a thread waiting for a `synchronized` monitor, and which one a thread in `join()` without a timeout?
-* ❓ Rewrite adding to the list **without** synchronization (a plain `ArrayList`) and run it 100 times. What happens to the number of offers and why is an `ArrayIndexOutOfBoundsException` sometimes thrown?
+While the search runs, a daemon thread prints `.` every second and does not keep the JVM from exiting.
+
+### 1.3. Demonstrations in FlightsDemo
+
+**Thread states.** Print `getState()` of a provider thread at four moments:
+
+```text
+before start: NEW
+after start:  RUNNABLE
+in sleep:     TIMED_WAITING
+after join:   TERMINATED
+```
+
+Add two more threads: one waits for a held `synchronized` monitor (`BLOCKED`), the other on `join()` without a timeout (`WAITING`).
+
+**A race.** Run the search 100 times, adding the results to a plain `ArrayList` without synchronization, and print the statistics:
+
+```text
+runs: 100, wrong count: 37, exceptions: 4 (ArrayIndexOutOfBoundsException)
+```
+
+Then the same experiment with a synchronized list — `wrong count: 0`.
 
 ## Stage 2: Executors and Futures (2 pts)
 
-### ExecutorSearch
+### 2.1. ExecutorSearch
 
-* `searchAll(Query q, Duration timeout)` — `invokeAll(tasks, timeout)` on a `newFixedThreadPool`; for every `Future` distinguish: success, `ExecutionException` (unwrap `getCause()`), `CancellationException` (did not make it).
-* `searchFastest(Query q)` — `invokeAny`: returns the result of the first provider that responded **successfully**. ❓ What happens to the remaining tasks?
-* Cancellation: start a slow provider with `submit`, call `cancel(true)` after 300 ms and show that the thread received the interrupt. ❓ How does `cancel(false)` differ from `cancel(true)`?
-* Pool shutdown — write a method `shutdownGracefully(ExecutorService, Duration)` following the classic pattern `shutdown` → `awaitTermination` → `shutdownNow` → another `awaitTermination`, restoring the interrupt flag.
-* ❓ How do `newFixedThreadPool`, `newCachedThreadPool`, `newSingleThreadExecutor`, `newWorkStealingPool` and `ForkJoinPool.commonPool()` differ? Which aggregator task would you choose each one for?
+| Method | Requirements |
+| --- | --- |
+| `searchAll(Query q, Duration timeout)` | `invokeAll(tasks, timeout)` on a `newFixedThreadPool`; for every `Future` tell apart success, `ExecutionException` (unwrap `getCause()`) and `CancellationException` (too late) |
+| `searchFastest(Query q)` | `invokeAny`: the result of the first provider that answered **successfully**; the remaining tasks are cancelled |
+| `shutdownGracefully(ExecutorService, Duration)` | `shutdown` → `awaitTermination` → `shutdownNow` → another `awaitTermination`; the interrupt flag is restored |
 
-### PriceWatch — Scheduled Tasks
+### 2.2. Cancellation
 
-* A `ScheduledExecutorService` checks a flight's price every second and prints changes. Make variants with `scheduleAtFixedRate` and `scheduleWithFixedDelay` using a provider that takes 700 ms to respond. ❓ How does each variant behave? What happens to a periodic task if it throws an exception once?
-* A long task (a 10 s background reindex) must not occupy a pool thread — run it in a separate named thread.
+A `cancelInterrupts()` test:
+
+1. start a slow provider with `submit`;
+2. call `cancel(true)` after 300 ms;
+3. check that the task's thread was interrupted (the provider sets an `AtomicBoolean interrupted` flag).
+
+A `cancelWithoutInterrupt()` test: the same with `cancel(false)` — the task runs to the end, but `future.isCancelled()` is `true`.
+
+### 2.3. PriceWatch — Scheduled Tasks
+
+A `ScheduledExecutorService` checks a flight price every second and prints changes. The provider answers in 700 ms.
+
+| Variant | What to print |
+| --- | --- |
+| `scheduleAtFixedRate` | the start time of each of 5 runs |
+| `scheduleWithFixedDelay` | the same |
+
+Print in the `run 3 at +2.0 s` format, so the difference between the variants is visible.
+
+A `periodicTaskStopsAfterException()` test: a task that throws on its third run is not run again, and `future.get()` throws `ExecutionException`.
+
+### 2.4. A Long Task
+
+A 10 s background reindexing does not occupy a pool thread — run it in a separate thread named `reindex`.
 
 ## Stage 3: CompletableFuture and the Execution Context (3 pts)
 
-### AsyncSearch
+### 3.1. AsyncSearch
 
-* `CompletableFuture<List<Offer>> search(Query q)`:
-  * each provider is a `supplyAsync` on your **own** executor `io` (not `commonPool`, because the tasks block);
-  * a 1 s timeout for each — `completeOnTimeout(List.of(), ...)`; a failure — `exceptionally` with a log line;
-  * all together — `allOf(...).thenApply(...)` → a combined list sorted by price.
-* Currency conversion: `RateService.rate(Currency from, Currency to)` returns a `CompletableFuture<BigDecimal>`. Convert all prices to PLN with `thenCompose` (not `thenApply`!). ❓ What would `thenApply` give if the function itself returns a `CompletableFuture`?
-* `thenCombine`: the price of the first flight + the available seats from a separate request → `record Quote(Offer offer, int seatsLeft)`.
-* In completion order: print each provider's response as soon as it arrives (`thenAccept` on each), and return `anyOf` as "the first response".
-* `orTimeout(2, SECONDS)` for the whole search; ❓ how do `handle` and `whenComplete` differ from `exceptionally`? Which exception wraps the error in `join()` and in `get()`?
-* Cancellation: `cancel(true)` on the combined `CompletableFuture` does **not** interrupt the running tasks. ❓ Show this and explain how to pass cancellation on to the providers (for example, through the pool's stored `Future`s).
+`CompletableFuture<List<Offer>> search(Query q)`:
 
-### The Execution Context
+* every provider is a `supplyAsync` on its **own** `io` executor (not `commonPool`, since the tasks block);
+* a 1 s timeout for each — `completeOnTimeout(List.of(), ...)`;
+* a failure — `exceptionally` with a log line;
+* all together — `allOf(...).thenApply(...)` → one combined list sorted by price.
 
-* `UiThread` is a single-threaded executor with a thread named `ui`. All "UI updates" (printing results) run **only** on it: `thenAcceptAsync(..., ui)`. Add the check `assert Thread.currentThread().getName().equals("ui")`.
-* ❓ On which thread does `thenApply` run if the future is already complete at the time of the call? And if it is not yet?
-* `EventLoop` — a custom event loop: a `BlockingQueue<Runnable>`, a `post(Runnable)` method, a `take()`→`run()` loop, stopped with a "poison pill". Rewrite `UiThread` on top of `EventLoop` as an `Executor` (`loop::post`).
+### 3.2. Composition
+
+| Task | Operator |
+| --- | --- |
+| convert all prices to PLN via `RateService.rate(from, to)`, which returns a `CompletableFuture<BigDecimal>` | `thenCompose` |
+| the first flight's price + the seats left from a separate request → `record Quote(Offer offer, int seatsLeft)` | `thenCombine` |
+| print each provider's answer as soon as it arrives | `thenAccept` on each |
+| "the first answer" | `anyOf` |
+| a timeout for the whole search | `orTimeout(2, SECONDS)` |
+
+### 3.3. Cancellation
+
+`cancel(true)` on the combined `CompletableFuture` does **not** interrupt running tasks. Add a `cancelAll()` method that keeps the `io` pool's `Future`s and cancels exactly those.
+
+### 3.4. The Execution Context
+
+* `UiThread` — a single-thread executor with a `ui` thread. Printing results happens **only** there: `thenAcceptAsync(..., ui)`.
+* `EventLoop` — your own event loop: a `BlockingQueue<Runnable>`, `post(Runnable)`, a `take()` → `run()` loop, stopped with a "poison pill".
+* Rewrite `UiThread` on top of `EventLoop` as an `Executor` (`loop::post`).
+
+### Tests
+
+| Test | What to check |
+| --- | --- |
+| `thenComposeVsThenApply()` | `thenApply` with a function returning a `CompletableFuture` gives `CompletableFuture<CompletableFuture<...>>`; `thenCompose` gives a flat result |
+| `exceptionWrapping()` | `join()` throws `CompletionException`, `get()` — `ExecutionException`; `getCause()` of both is the original exception |
+| `handleVsExceptionally()` | `handle` runs on both success and failure; `whenComplete` does not change the result |
+| `cancelDoesNotInterrupt()` | after `cancel(true)` the pool task keeps running; after `cancelAll()` it is interrupted |
+| `uiThread()` | code in `thenAcceptAsync(..., ui)` sees `Thread.currentThread().getName()` = `ui` |
+| `completedFutureRunsInCaller()` | `thenApply` on an already completed future runs in the calling thread |
 
 ## Stage 4: Virtual Threads, Parallelism, Asynchronous Sequences (3 pts)
 
-### LoadTest — Virtual Threads
+### 4.1. LoadTest — Virtual Threads
 
-* 10,000 searches (each with ~200 ms of "waiting") through `newFixedThreadPool(200)` and through `newVirtualThreadPerTaskExecutor()`. ❓ Fill in a table of the time and the peak number of platform threads (`ThreadMXBean.getPeakThreadCount()`).
-* A provider tolerates at most 50 concurrent requests — limit the concurrency with a `Semaphore(50)`, **not** with a pool of virtual threads. ❓ Why are virtual threads not pooled?
-* Pinning: run `Thread.sleep` inside a `synchronized` block on a virtual thread and check it with the JFR event `jdk.VirtualThreadPinned` (or `-Djdk.tracePinnedThreads=full` on JDK 21–23). Replace `synchronized` with a `ReentrantLock`. ❓ What changed in JDK 24 (JEP 491)?
-* Pass the `requestId` for logs through a `ScopedValue` (JDK 25; preview on 21–24 with `--enable-preview`) instead of a `ThreadLocal`. ❓ Why does `ThreadLocal` combine poorly with a million virtual threads?
-* Bonus (preview): rewrite `AsyncSearch` with `StructuredTaskScope` — "all or nothing" and "first successful".
+10,000 searches (each ~200 ms of "waiting") in two ways. The program prints a table:
 
-### Parallel Computing
+```text
+executor                       time      peak platform threads
+newFixedThreadPool(200)        10.4 s    215
+newVirtualThreadPerTaskExecutor 0.4 s    25
+```
 
-* `OfferStats` — 5 million generated offers: the average price, the minimum, a histogram per provider. Compare `stream()` and `parallelStream()`. ❓ When is a parallel stream **slower** (small volume, `LinkedList`, `sorted`, `forEachOrdered`, locking)?
-* `MinPriceTask extends RecursiveTask<Offer>` — finding the minimum in an array with a threshold of 10,000; run it in a `ForkJoinPool`. ❓ How do `fork()`/`join()` use work stealing?
-* Early exit: find **any** offer cheaper than 100 PLN with `parallelStream().filter(...).findAny()` and explain the difference from `findFirst()`.
-* ❓ Why does `reduce(BigDecimal.ZERO, (a, b) -> a.add(b).divide(TWO))` give different results in parallel mode? What is associativity and why is it mandatory?
+Take the peak thread count from `ThreadMXBean.getPeakThreadCount()` (`resetPeakThreadCount()` between runs).
 
-### Asynchronous Sequences
+### 4.2. Limiting Concurrency
 
-* Producer-consumer: providers put offers into an `ArrayBlockingQueue<Offer>(100)`, two consumers process them; shutdown is a "poison pill" per consumer.
-* The Flow API: `OfferPublisher`, based on `SubmissionPublisher<Offer>`, publishes offers as they arrive. `PrintingSubscriber` requests 5 elements at a time (`request(5)`), processes them with a delay (a slow consumer) and **cancels** the subscription after 20 offers (`subscription.cancel()`).
-* ❓ What does `SubmissionPublisher.submit` do when the subscriber's buffer is full? How does `offer(..., timeout, onDrop)` differ? What is backpressure and why is it needed?
-* Bonus: write your own `Flow.Publisher<LocalTime>` that generates departure times while correctly honoring `request(n)`.
+A provider handles at most 50 concurrent requests — limit it with a `Semaphore(50)`, **not** with a pool of virtual threads. The provider tracks the maximum number of concurrent requests; LoadTest prints `max concurrent: 50`.
+
+### 4.3. Pinning
+
+1. Run `Thread.sleep` inside a `synchronized` block in a virtual thread.
+2. Capture the pinning with the `jdk.VirtualThreadPinned` JFR event (or `-Djdk.tracePinnedThreads=full` on JDK 21–23).
+3. Replace `synchronized` with a `ReentrantLock` — the pinning events are gone (on JDK 24+ there are none in either variant).
+
+### 4.4. ScopedValue
+
+Pass the `requestId` for logs through a `ScopedValue` (JDK 25; a preview with `--enable-preview` on 21–24) instead of a `ThreadLocal`.
+
+Bonus (preview): rewrite `AsyncSearch` with `StructuredTaskScope` — "all or nothing" and "first success".
+
+### 4.5. Parallel Computation
+
+| Task | Requirements |
+| --- | --- |
+| `OfferStats` | 5 million generated offers: the average price, the minimum, a histogram by provider; print the `stream()` and `parallelStream()` times |
+| `MinPriceTask extends RecursiveTask<Offer>` | the minimum of an array with a 10,000 threshold; run in a `ForkJoinPool` |
+| early exit | **any** offer below 100 PLN via `parallelStream().filter(...).findAny()` |
+
+Add rows to `OfferStats` where the parallel stream is **slower**: 1000 elements, and a `LinkedList` of 5 million elements.
+
+A `nonAssociativeReduce()` test: `reduce(BigDecimal.ZERO, (a, b) -> a.add(b).divide(TWO))` gives different results sequentially and in parallel, while the associative `reduce(ZERO, BigDecimal::add)` gives the same.
+
+### 4.6. Producer-Consumer
+
+Providers put offers into an `ArrayBlockingQueue<Offer>(100)`, two consumers process them. Shutdown — a "poison pill" per consumer. Check: the number processed = the number sent.
+
+### 4.7. The Flow API
+
+* `OfferPublisher` on top of `SubmissionPublisher<Offer>` publishes offers as they arrive.
+* `PrintingSubscriber` requests 5 items at a time (`request(5)`), processes them with a delay (a slow consumer) and **cancels** the subscription after 20 offers (`subscription.cancel()`).
+* A slow subscriber with a buffer of 4: publish via `offer(item, 100, MILLISECONDS, onDrop)`; `onDrop` counts the dropped items, the program prints `dropped: N`.
+
+Bonus: your own `Flow.Publisher<LocalTime>` that generates departure times and correctly honours `request(n)`.
 
 Commit, tag it `lab21` and push.

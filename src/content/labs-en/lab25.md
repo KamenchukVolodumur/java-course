@@ -23,7 +23,7 @@ lab25/
 
 * The processor does not use third-party libraries for code generation (JavaPoet only as a bonus, for comparison).
 * The generated code must compile without warnings and be readable (indentation, imports).
-* All GC measurements use the same `-Xmx` and the same workload. Tables and conclusions go into `NOTES.md`.
+* All GC measurements use the same `-Xmx` and the same workload. The measuring programs print the tables themselves.
 
 ## A Quick Theory Recap
 
@@ -54,12 +54,14 @@ jstat -gcutil <pid> 1000
 
 ## Stage 1: A Builder Generator (3 pts)
 
-### Annotations (the builder-annotations module)
+### 1.1. Annotations (the builder-annotations module)
 
-* `@GenerateBuilder` — `@Target(TYPE)`, `@Retention(SOURCE)`: ❓ why is `SOURCE` enough for a processor and what does it mean for the size of class files?
-* `@Required` — on fields / record components.
+| Annotation | Target | Retention |
+| --- | --- | --- |
+| `@GenerateBuilder` | `TYPE` | `SOURCE` |
+| `@Required` | fields / record components | `SOURCE` |
 
-### The Processor (the builder-processor module)
+### 1.2. The Processor (the builder-processor module)
 
 For
 
@@ -81,82 +83,153 @@ public final class FlightBuilder {
         ...
         return new Flight(number, from, to, departure, seats, crew);
     }
-    public static FlightBuilder from(Flight source) { ... }   // copying for a "modification"
+    public static FlightBuilder from(Flight source) { ... }   // a copy for "changing"
 }
 ```
 
-* Support both **records** (components via `getRecordComponents()`) and **classes** (fields + a public constructor taking all fields in the same order).
-* Take field types as a `TypeMirror` and print them with `toString()` — including generics (`java.util.List<java.lang.String>`). The package comes from `processingEnv.getElementUtils().getPackageOf(e)`.
-* `@Required` on a primitive field is a **compile error** pointing at that field (`Messager.printMessage(ERROR, "...", fieldElement)`).
-* A class without a suitable constructor is an error with a hint about which constructor is missing.
-* A nested or `private` class with `@GenerateBuilder` is an error.
+Requirements:
 
-### Registration and Usage
+* both **records** (components via `getRecordComponents()`) and **classes** (fields + a public constructor taking all fields in the same order);
+* field types — `TypeMirror.toString()`, including generics (`java.util.List<java.lang.String>`);
+* the package — `processingEnv.getElementUtils().getPackageOf(e)`.
 
-* `META-INF/services/javax.annotation.processing.Processor` in `builder-processor`.
-* In `builder-demo`, the processor is plugged in through `maven-compiler-plugin` → `<annotationProcessorPaths>` (not as a regular dependency). ❓ Why have processors on the classpath no longer run automatically since JDK 23, and what does `-proc:full` do?
-* Find the generated files in `target/generated-sources/annotations` and make sure the IDE sees them.
-* ❓ What are processing **rounds**? What happens if the generated `FlightBuilder` is itself annotated with `@GenerateBuilder`? Why can't a processor **modify** an existing class, and how does Lombok work then?
+### 1.3. Compilation Errors
+
+Each points at a concrete element via `Messager.printMessage(ERROR, "...", element)`:
+
+| Situation | Message |
+| --- | --- |
+| `@Required` on a primitive field | `@Required makes no sense on primitive field 'seats'` |
+| a class without a constructor taking all fields | a hint about which constructor is missing |
+| a nested or `private` class with `@GenerateBuilder` | `@GenerateBuilder requires a top-level non-private type` |
+
+### 1.4. Registration and Use
+
+1. `META-INF/services/javax.annotation.processing.Processor` in `builder-processor`.
+2. In `builder-demo` — via `maven-compiler-plugin` → `<annotationProcessorPaths>`, not as a regular dependency.
+3. The generated files are in `target/generated-sources/annotations`; make sure the IDE sees them.
+4. `Demo` builds a `Flight` with `FlightBuilder` and changes a copy with `FlightBuilder.from(...)`.
+
+### 1.5. Processing Rounds
+
+Add a test: a `@GenerateBuilder` class has a field whose type was itself generated in the first round (`FlightBuilder`). The processor does not fail and does not generate a file twice — `Filer` throws no `FilerException`.
 
 ## Stage 2: An Immutability Check (2 pts)
 
-`ImmutableChecker` is a second processor (or a second part of the first) for `@Immutable`:
+`ImmutableChecker` is a second processor (or a second part of the first one) for `@Immutable`.
 
-* The class must be `final` (a record is automatically).
-* All fields are `private final`.
-* Field types: primitives, `String`, wrappers, `java.time.*`, other `@Immutable` types, enums; for `List`/`Set`/`Map` — a **warning** (`Kind.WARNING`) "the field may be mutable, use List.copyOf in the constructor".
-* An array field is an error.
-* Violations point to the specific field. Use `Types.isAssignable`/`isSameType` and `Elements.getTypeElement("java.util.Collection")` to check subtypes.
+### Rules
 
-Check: a class with `public int x;` or `Date created;` does not compile; the compiler message contains the file name, the line and your text.
+| What | Violation | Level |
+| --- | --- | --- |
+| the class | not `final` (a record is `final` automatically) | error |
+| fields | not `private final` | error |
+| a field type | an array | error |
+| a field type | a mutable class (`Date`, `StringBuilder`, a class without `@Immutable`) | error |
+| a field type | `List`/`Set`/`Map` | a **warning** (`Kind.WARNING`): "the field may be mutable, use List.copyOf in the constructor" |
 
-❓ Compare your approach with the ecosystem: Lombok (`@Builder`, `@Value`), Immutables, MapStruct, Dagger, AutoValue, Micronaut. Which of them are processors that generate new files and which modify the AST?
+Allowed types: primitives, `String`, wrappers, `java.time.*`, enums, other `@Immutable` types.
+
+* Violations point at the specific field.
+* Check subtypes with `Types.isAssignable`/`isSameType` and `Elements.getTypeElement("java.util.Collection")`.
+
+### Check
+
+| Class | Compilation result |
+| --- | --- |
+| with `public int x;` | an error on the field `x` |
+| with `Date created;` | an error on the field `created` |
+| with `private final List<String> tags;` | compiles with a warning |
+| a record with `String` and `LocalDate` | compiles with no messages |
+
+The compiler message contains the file name, the line and your text.
 
 ## Stage 3: Memory and Garbage Collectors (3 pts)
 
-### MemoryInfo
+### 3.1. MemoryInfo
 
-* Prints `Runtime.maxMemory/totalMemory/freeMemory`, and via `ManagementFactory.getMemoryPoolMXBeans()` all pools (Eden, Survivor, Old Gen, Metaspace, CodeCache) with their current and maximum size.
-* `GarbageCollectorMXBeans` — collector names, collection counts and total time. Run with different GCs and compare the names.
-* ❓ Which JVM memory areas are shared by all threads and which are per thread? Where does each live: a local `int` variable, the object it refers to, a method's bytecode, a static field, a string literal?
+Prints:
 
-### Object Size and the Class Lifecycle
+* `Runtime.maxMemory/totalMemory/freeMemory`;
+* all pools from `ManagementFactory.getMemoryPoolMXBeans()` (Eden, Survivor, Old Gen, Metaspace, CodeCache) — the current and maximum size;
+* the `GarbageCollectorMXBeans` — the collector names, the number of collections and the total time.
 
-* Estimate the memory of an `int[1_000_000]`, an `Integer[1_000_000]` (filled with distinct values) and an `ArrayList<Integer>` with a million elements: the difference in used heap before and after creation (with `System.gc()` and a pause). ❓ Explain the result in terms of the object header (mark word + class pointer), compressed oops and alignment.
-* Run with `-Xlog:class+load` and show that a class is loaded only on first use, and its static initializer runs even later (on first active use). ❓ The stages: loading → linking (verification, preparation, resolution) → initialization.
+Run it with different GCs and compare the collector names.
 
-### GcBench
+### 3.2. Object Sizes
 
-* Workload: for 30 s it creates many short-lived objects (requests) and holds a "cache" of ~100 MB of long-lived ones, partially refreshing it.
-* Run it with `-Xmx512m` and `-XX:+UseSerialGC`, `-XX:+UseParallelGC`, `-XX:+UseG1GC`, `-XX:+UseZGC`. Collect `-Xlog:gc:file=gc-<name>.log`.
+Estimate the memory (the difference in used heap before and after creation, with `System.gc()` and a pause) and print a table:
 
-| GC | Number of pauses | Max pause | Total pause time | Requests processed (throughput) |
-| --- | --- | --- | --- | --- |
+```text
+structure                     MB     bytes/element
+int[1_000_000]                3.8    4
+Integer[1_000_000]            19.1   20
+ArrayList<Integer> (1M)       19.5   20
+```
 
-* ❓ Explain the results through the generational hypothesis, stop-the-world, and the "throughput — latency — memory" trade-off. What do `-XX:MaxGCPauseMillis=50` for G1 and `-Xmn` for Parallel change?
+Run it again with `-XX:-UseCompressedOops` and add a second column.
+
+### 3.3. The Class Lifecycle
+
+A `Lazy` class with a static initializer that prints `Lazy initialized`. In `main`:
+
+1. print `before`;
+2. `Lazy.class.getName()` — the initializer has **not** run yet;
+3. `Lazy.value()` — now it has.
+
+Run with `-Xlog:class+load` and find the line loading `Lazy` between `before` and the first use.
+
+### 3.4. GcBench
+
+A 30 s workload that:
+
+* creates many short-lived objects (requests);
+* keeps a "cache" of ~100 MB of long-lived ones, partially refreshing it.
+
+`GcBench` counts the pauses itself: it subscribes to `GarbageCollectionNotificationInfo` (the `NotificationEmitter` of every `GarbageCollectorMXBean`) and at the end prints:
+
+```text
+gc=G1 pauses=142 max=18 ms total=1204 ms requests=8123456
+```
+
+A `gc-bench.sh` script runs `GcBench` with `-Xmx512m` and each of `-XX:+UseSerialGC`, `-XX:+UseParallelGC`, `-XX:+UseG1GC`, `-XX:+UseZGC`, and combines the four lines into a table. Two more runs: G1 with `-XX:MaxGCPauseMillis=50` and Parallel with `-Xmn64m`.
 
 ## Stage 4: References and Memory Leaks (2 pts)
 
-### Reference Types
+### 4.1. Reference Types
 
-* `ImageCache` — a cache of 1 MB "images" on `SoftReference`s: fill it beyond `-Xmx` and show that instead of an `OutOfMemoryError` the GC clears the soft references.
-* `WeakHashMap<Object, Metadata>` — metadata attached to objects: once the strong references to the key are gone, the entry disappears. ❓ Why must the value not reference the key?
-* `ReferenceQueue` + `PhantomReference`: get notified that an object has been collected and release an associated native resource. Compare with `Cleaner` (Lab 17).
+| Class / mechanism | What to show |
+| --- | --- |
+| `ImageCache` on `SoftReference` (1 MB "images") | filling it beyond `-Xmx` — instead of an `OutOfMemoryError` the GC clears the soft references |
+| `WeakHashMap<Object, Metadata>` | once the strong references to a key are gone, the entry disappears |
+| `ReferenceQueue` + `PhantomReference` | a notification about a collected object and freeing the associated native resource |
 
-### LeakyServer — Find the Leak
+A `valueReferencingKeyLeaks()` test: if `Metadata` holds a reference to its own key, the `WeakHashMap` entry does **not** disappear.
 
-The given "server" handles requests and gradually eats memory. Add **three** classic leaks to it (each enabled by a flag):
+### 4.2. LeakyServer — Three Leaks
 
-1. a static `List<Listener>` that listeners subscribe to but never unsubscribe from;
-2. a `HashMap` cache without a size limit whose key's `hashCode` changes after insertion;
-3. a `ThreadLocal` with a large buffer in a thread pool without `remove()`.
+The given "server" handles requests. Add **three** classic leaks, each behind its own flag:
 
-* Run it with `-Xmx128m -XX:+HeapDumpOnOutOfMemoryError`. Watch `jstat -gcutil <pid> 1000` (Old Gen grows after every Full GC) and `jcmd <pid> GC.class_histogram`.
-* Take a dump with `jcmd <pid> GC.heap_dump leak.hprof`, open it in VisualVM or Eclipse MAT, and find the **dominator tree** and the **path to a GC root** for each leak. No screenshot needed — describe the reference chain in text.
-* Fix all three leaks and show that the used-memory graph has become a "sawtooth".
+| Flag | Leak |
+| --- | --- |
+| `--leak-listeners` | a static `List<Listener>`: listeners subscribe but never unsubscribe |
+| `--leak-cache` | an unbounded `HashMap` cache with a key whose `hashCode` changes after insertion |
+| `--leak-threadlocal` | a `ThreadLocal` with a large buffer in a thread pool without `remove()` |
 
-### GraalVM Native Image (bonus, no points)
+### 4.3. Diagnostics
 
-* Build `MemoryInfo` or `builder-demo` with `native-image -jar ...`. Compare the startup time and memory consumption (RSS) with the JVM. ❓ What stops working without reflection configuration and how does the `-agentlib:native-image-agent` agent help?
+1. Run with `-Xmx128m -XX:+HeapDumpOnOutOfMemoryError`.
+2. Watch `jstat -gcutil <pid> 1000` (Old Gen grows after every Full GC) and `jcmd <pid> GC.class_histogram`.
+3. Take a dump with `jcmd <pid> GC.heap_dump leak.hprof`, open it in VisualVM or Eclipse MAT and find the **path to the GC root** for each leak.
+
+### 4.4. Fixes
+
+* Fix all three leaks — the flags stay, but now enable the fixed behavior.
+* A `noLeaks()` test: 50,000 requests with all three flags — the used heap after `System.gc()` does not exceed 20 MB.
+
+### 4.5. GraalVM Native Image (Bonus, No Points)
+
+* Build `MemoryInfo` or `builder-demo` with `native-image -jar ...`; compare the startup time and RSS with the JVM.
+* Generate the reflection configuration with the `-agentlib:native-image-agent` agent.
 
 Commit (without `*.hprof` files and GC logs — they are large), tag it `lab25` and push.

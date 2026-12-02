@@ -22,7 +22,8 @@ src/main/java/pl/mini/airport/
 
 ### Rules
 
-* Run every experiment several times: concurrency bugs are nondeterministic. Put the results and an explanation for every ❓ into `NOTES.md`.
+* Run every experiment several times: concurrency bugs are nondeterministic.
+* Every "broken" variant stays in the code next to the fixed one: its demonstration prints what exactly went wrong.
 * For measurements, at least 5 repetitions, take the median. JMH is even better (optional).
 * No `Thread.sleep` for "synchronization" — only to simulate work.
 
@@ -51,89 +52,173 @@ synchronized (this) {
 
 ## Stage 1: The Memory Model and Atomic Operations (2 pts)
 
-### VisibilityBug
+### 1.1. VisibilityBug
 
-* After 1 s the main thread sets `stop = true`, while a worker spins in `while (!stop) counter++;`. Run it **without** `volatile`. ❓ Does the program terminate? Explain it through the JIT (hoisting the read out of the loop) and the happens-before relation. Fix it with `volatile` and, alternatively, `AtomicBoolean`.
-* ❓ Which other actions create happens-before (starting/`join`ing a thread, leaving `synchronized`, writing a `volatile`, `final` fields after the constructor)?
+After 1 s the main thread sets `stop = true`, while a worker spins `while (!stop) counter++;`.
 
-### Counters
-
-8 threads × 10 million increments of a shared counter:
-
-| Variant | Result | Time |
+| Variant | How to run | Expected |
 | --- | --- | --- |
-| `int count++` without synchronization | | |
-| `volatile int count++` | | |
-| `synchronized` | | |
-| `AtomicLong.incrementAndGet()` | | |
-| `LongAdder.increment()` | | |
-| `VarHandle.getAndAdd` on a `long` field | | |
+| no `volatile` | in a worker thread, `join(3000)` | the thread has **not** finished — print `still running after 3 s` |
+| `volatile boolean stop` | the same | `stopped after ~1 s` |
+| `AtomicBoolean stop` | the same | `stopped after ~1 s` |
 
-❓ Why does `volatile` not save `count++`? Why is `LongAdder` faster than `AtomicLong` under high contention and when is it worse (frequent `sum()` reads)?
+Run the first variant without `-Xint`: the hang appears when the JIT hoists the read of `stop` out of the loop.
 
-### TicketIds — CAS
+### 1.2. Counters
 
-* A ticket number generator `LO-0001`, `LO-0002`, ... that **resets daily**: the state is an `AtomicReference<State>` with a record `State(LocalDate day, int seq)`; updates via `compareAndSet` in a loop (or `updateAndGet`). ❓ Why can a single `AtomicInteger` not do this?
+8 threads × 10 million increments of a shared counter. The program prints a table (the median of 5 runs):
 
-### LockFreeStack
+```text
+variant                 result      expected    time
+int count++             31457280    80000000    120 ms
+volatile int count++    ...
+synchronized            80000000    80000000    ...
+AtomicLong              ...
+LongAdder               ...
+VarHandle.getAndAdd     ...
+```
 
-* A Treiber stack `LockFreeStack<T>` on an `AtomicReference<Node<T>>`: `push`, `pop` (returns `Optional<T>`), without any lock. Check it: 4 threads with 1 million `push`es each, then 4 threads `pop` — no element is lost or duplicated. ❓ What is the ABA problem and why does it not occur here in garbage-collected Java?
+Add a `LongAdder + sum() after each increment` row, where `sum()` is read after every increment — it must be noticeably slower.
+
+### 1.3. TicketIds — CAS
+
+A ticket number generator `LO-0001`, `LO-0002`, ... that **resets daily**:
+
+* the state is an `AtomicReference<State>`, `record State(LocalDate day, int seq)`;
+* updates via `compareAndSet` in a loop (or `updateAndGet`);
+* the date comes from a `Clock`, so a test can "roll over" the day.
+
+Test: 8 threads × 10,000 numbers → all unique; after the day changes, numbering starts at `0001` again.
+
+### 1.4. LockFreeStack
+
+A Treiber stack `LockFreeStack<T>` on an `AtomicReference<Node<T>>`: `push`, `pop` (returns `Optional<T>`), with no lock at all.
+
+Test: 4 threads with 1 million `push`es each, then 4 threads `pop` — no element is lost or duplicated.
 
 ## Stage 2: Exclusive Locking (3 pts)
 
-### Gate and Transfers — a Deadlock
+### 2.1. Gate and Transfers — a Deadlock
 
-* A `Gate` has an `id` and a passenger count. `Transfers.move(Gate from, Gate to, int pax)` naively: `synchronized (from) { synchronized (to) { ... } }`.
-* Two threads simultaneously move `A → B` and `B → A` in a loop. ❓ Reproduce the deadlock and add a thread dump — `jstack <pid>` or `jcmd <pid> Thread.print` — to `NOTES.md`.
-* Programmatic detection: a "watchdog" thread calls `ManagementFactory.getThreadMXBean().findDeadlockedThreads()` once per second and prints the participants.
-* Fix 1: **lock ordering** by `id`. Fix 2: `ReentrantLock.tryLock(timeout)` for both gates with a rollback and a random pause. ❓ What is a livelock and how does a random pause prevent it?
-* Invariant: the total number of passengers across all gates is unchanged after 1 million transfers.
+A `Gate` has an `id` and a passenger count. `Transfers.move(Gate from, Gate to, int pax)`.
 
-### Choosing the Lock and Reentrancy
+1. **Naively:** `synchronized (from) { synchronized (to) { ... } }`. Two threads simultaneously move `A → B` and `B → A` in a loop — the program hangs.
+2. **A watchdog:** a thread calls `ManagementFactory.getThreadMXBean().findDeadlockedThreads()` once a second and prints the participants and the locks they wait for.
+3. **Fix 1:** lock ordering by `id`.
+4. **Fix 2:** `ReentrantLock.tryLock(timeout)` for both gates with a rollback and a random pause before retrying.
 
-* ❓ Why must you not synchronize on a `String` literal, on an `Integer` or on `this` in a public class? Rewrite `Gate` with a private `final Object lock`.
-* Show reentrancy: a `synchronized` method calls another `synchronized` method of the same object; for a `ReentrantLock`, print `getHoldCount()`.
-* A fair `new ReentrantLock(true)` versus an unfair one: ❓ compare the throughput and the maximum waiting time of a thread.
+The invariant (a test for both fixes): the total number of passengers across all gates is unchanged after 1 million moves.
 
-### SpinLock and Busy Waiting
+### 2.2. A Private Lock and Reentrancy
 
-* A `SpinLock` on an `AtomicBoolean` with `Thread.onSpinWait()`. ❓ Compare it with `ReentrantLock` for very short (an increment) and long (1 ms) critical sections. When is busy waiting justified?
+* `Gate` synchronizes on a private `final Object lock`, not on `this`.
+* A `synchronized` method calls another `synchronized` method of the same object — without hanging.
+* For a `ReentrantLock`, print `getHoldCount()` at every nesting level.
 
-### DispatcherLock — Inter-Process Locking
+### 2.3. LockBench
 
-* The dispatch center may run as **one** instance only: on startup, `FileChannel.tryLock()` on `airport.lock`. A second launch of the program prints `another dispatcher is running` and exits. ❓ Why does a `FileLock` not protect against threads of the same JVM?
+A program with `main` prints a table for 8 threads:
+
+| Lock | Critical section | What to measure |
+| --- | --- | --- |
+| `ReentrantLock(false)` / `ReentrantLock(true)` | an increment | ops/s and the maximum wait of a single thread |
+| `SpinLock` / `ReentrantLock` | an increment | ops/s |
+| `SpinLock` / `ReentrantLock` | 1 ms of work | ops/s and CPU load (`OperatingSystemMXBean.getProcessCpuLoad()`) |
+
+`SpinLock` — on an `AtomicBoolean` with `Thread.onSpinWait()`.
+
+### 2.4. DispatcherLock — Locking Across Processes
+
+The dispatcher runs as **one** instance only:
+
+* on startup — `FileChannel.tryLock()` on `airport.lock`;
+* a second launch prints `another dispatcher is running` and exits with code 1;
+* the lock is released on exit (try-with-resources).
 
 ## Stage 3: Non-Exclusive Locking (2 pts)
 
-### Runways — Semaphore
+### 3.1. Runways — Semaphore
 
-* 3 runways, 20 aircraft threads. Landing is `tryAcquire(2, SECONDS)`; if no runway is free, the aircraft "goes around" (prints `holding`) and tries again. The runway is released in `finally`.
-* ❓ How does a semaphore with 1 permit differ from a lock (who may call `release`)? What happens if you forget `release` on an exception?
+3 runways, 20 plane threads:
 
-### DepartureBoard — Readers and Writers
+* landing — `tryAcquire(2, SECONDS)`;
+* no runway → the plane "goes around" (prints `holding`) and tries again;
+* the runway is released in `finally`.
 
-* The board is a `Map<String, Flight>`; 16 reader threads (passengers looking at the board) and 1 writer (the dispatcher changing statuses).
-* Three implementations: `synchronized`, `ReentrantReadWriteLock`, `StampedLock` with an **optimistic read** (`tryOptimisticRead` → read → `validate`, otherwise `readLock`). ❓ A table of reader throughput; why is an optimistic read cheaper and why is `StampedLock` not reentrant?
-* ❓ Can a read lock of a `ReentrantReadWriteLock` be upgraded to a write lock? Can a write lock be downgraded to a read lock?
+Tests:
+
+| Test | What to check |
+| --- | --- |
+| `atMostThree()` | at most 3 planes are on the runways at once |
+| `releaseOnException()` | a plane whose landing throws still frees its runway: after all landings `availablePermits() == 3` |
+| `releaseFromAnotherThread()` | `release()` from a thread that did not call `acquire` is allowed (unlike `unlock` of someone else's `ReentrantLock` → `IllegalMonitorStateException`) |
+
+### 3.2. DepartureBoard — Readers and Writers
+
+The board is a `Map<String, Flight>`: 16 reader threads and 1 writer (the dispatcher changes statuses).
+
+Three implementations:
+
+1. `synchronized`;
+2. `ReentrantReadWriteLock`;
+3. `StampedLock` with an **optimistic read**: `tryOptimisticRead` → read → `validate`, otherwise `readLock`.
+
+`BoardBench` (`main`) prints the reader and writer throughput for each implementation.
+
+A `noUpgrade()` test: in a `ReentrantReadWriteLock`, trying to take the write lock while holding the read lock fails (`tryLock(100, MILLISECONDS) == false`); downgrading write → read (take read, then release write) works.
 
 ## Stage 4: Signaling and Concurrent Collections (3 pts)
 
-### Signaling
+### 4.1. BaggageBelt — a Bounded Buffer
 
-* `BaggageBelt` — a bounded buffer of 10 suitcases on `wait`/`notifyAll` (without `java.util.concurrent`): 3 loaders put, 5 passengers take. ❓ Replace `while` with `if` and `notifyAll` with `notify` — demonstrate what can break. Then rewrite it with a `ReentrantLock` and two `Condition`s (`notFull`, `notEmpty`) and compare it with `ArrayBlockingQueue`.
-* `PreFlight` — a `CountDownLatch(3)`: refueling, catering and cleaning (three threads) must finish before boarding starts. A timeout `await(5, SECONDS)` → a flight delay.
-* `Boarding` — a `CyclicBarrier(10, action)`: passengers board in groups of 10; the barrier action prints `group N boarded`. ❓ What happens to all participants if one thread is interrupted at the barrier (`BrokenBarrierException`)?
-* `FlightPhases` — a `Phaser`: phases `BOARDING → TAXI → TAKEOFF → CRUISE`. Passengers register dynamically (`register`), and a passenger who leaves the aircraft before departure calls `arriveAndDeregister`. Override `onAdvance` to print the phase name and terminate the phaser after `CRUISE`.
-* `CrewHandover` — an `Exchanger<Logbook>`: the outgoing and incoming crews exchange logbooks.
-* `Parker` — a simple "alarm clock" on `LockSupport.park()`/`unpark(thread)`. ❓ Why is an `unpark` before `park` not lost, while a `notify` before `wait` is?
+A buffer for 10 suitcases: 3 loaders put, 5 passengers take.
 
-### Concurrent Collections
+| Version | Mechanism |
+| --- | --- |
+| 1 | `wait`/`notifyAll` in a `while` loop, without `java.util.concurrent` |
+| 2 | a `ReentrantLock` with two `Condition`s: `notFull`, `notEmpty` |
+| 3 | `ArrayBlockingQueue` |
 
-* `PassengerStats`: a `ConcurrentHashMap<String, LongAdder>` of passengers per destination — `computeIfAbsent(dest, k -> new LongAdder()).increment()`; the top 5 destinations via `forEach`/`reduce` with a parallelism threshold. ❓ Why is `if (!map.containsKey(k)) map.put(k, ...)` a bug even on a `ConcurrentHashMap`, and what should replace it?
-* ❓ `Collections.synchronizedMap` + iterating without an external `synchronized` — demonstrate a `ConcurrentModificationException` and explain why the (weakly consistent) iterators of `ConcurrentHashMap` do not throw it.
-* `Listeners` — board subscribers in a `CopyOnWriteArrayList`; ❓ when is this collection appropriate and when is it catastrophically slow?
-* `Departures` — a `DelayQueue<ScheduledDeparture>` (`Delayed`): a dispatcher thread `take()`s flights exactly at departure time (simulated accelerated time).
-* `LinkedTransferQueue.transfer(...)`: handing a takeoff clearance to a pilot blocks until the pilot **accepts** it. ❓ How does `transfer` differ from `put`?
-* ❓ Why are immutable collections (`List.of`, `Map.copyOf`) better than concurrent ones when the data does not change after publication? What does safe publication through a `final` field guarantee?
+A test for each version: 10,000 suitcases — each taken exactly once, never more than 10 in the buffer.
+
+### 4.2. Coordinating Flight Preparation
+
+| Class | Primitive | Behavior |
+| --- | --- | --- |
+| `PreFlight` | `CountDownLatch(3)` | refuelling, catering and cleaning finish before boarding; `await(5, SECONDS)` times out → `flight delayed` |
+| `Boarding` | `CyclicBarrier(10, action)` | passengers board in groups of 10; the barrier action prints `group N boarded` |
+| `FlightPhases` | `Phaser` | phases `BOARDING → TAXI → TAKEOFF → CRUISE`; passengers register dynamically (`register`), one who leaves before departure — `arriveAndDeregister`; `onAdvance` prints the phase and terminates the phaser after `CRUISE` |
+| `CrewHandover` | `Exchanger<Logbook>` | the crews swap logbooks |
+| `Parker` | `LockSupport.park()`/`unpark(thread)` | a simple "alarm clock" |
+
+Tests:
+
+| Test | What to check |
+| --- | --- |
+| `brokenBarrier()` | interrupting one participant → the rest get `BrokenBarrierException` |
+| `unparkBeforePark()` | `unpark(t)` before `park()` — the thread does not block |
+| `phaserDeregister()` | a passenger who left does not delay the move to `TAXI` |
+
+### 4.3. Concurrent Collections
+
+| Class | Requirements |
+| --- | --- |
+| `PassengerStats` | a `ConcurrentHashMap<String, LongAdder>` of passengers by destination: `computeIfAbsent(dest, k -> new LongAdder()).increment()`; the top 5 via `forEach`/`reduce` with a parallelism threshold |
+| `Listeners` | board subscribers in a `CopyOnWriteArrayList` |
+| `Departures` | a `DelayQueue<ScheduledDeparture>` (`Delayed`): the dispatcher `take()`s flights exactly at departure time (accelerated time) |
+| takeoff clearance | `LinkedTransferQueue.transfer(...)` blocks until the pilot **accepts** the clearance |
+
+Tests:
+
+| Test | What to check |
+| --- | --- |
+| `computeIfAbsentIsAtomic()` | 8 threads × 100,000 increments over 10 keys via `computeIfAbsent` — the sum is exact |
+| `synchronizedMapIteration()` | iterating a `Collections.synchronizedMap` while another thread writes → `ConcurrentModificationException`; a `ConcurrentHashMap` — no exception |
+| `transferWaits()` | `transfer` does not return until a consumer calls `take`; `put` returns immediately |
+| `delayOrder()` | flights leave the `DelayQueue` in departure-time order |
+
+`CheckThenAct` (`main`): the same via `if (!map.containsKey(k)) map.put(k, new LongAdder())`, 20 repetitions — prints how many increments were lost in each.
+
+`ListenersBench` (`main`): 1 million additions to a `CopyOnWriteArrayList` and a `Collections.synchronizedList` — print both times.
 
 Commit, tag it `lab24` and push.

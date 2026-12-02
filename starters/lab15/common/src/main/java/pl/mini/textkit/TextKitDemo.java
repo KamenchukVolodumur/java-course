@@ -10,9 +10,10 @@ public class TextKitDemo {
 
     public static void main(String[] args) {
         System.out.println("TextKit " + VERSION);
-        // TODO (stage 1): Numbers + the "predict the result" expressions
-        // TODO (stage 2): Strings, the String Pool, s += "x" vs StringBuilder
+        // TODO (stage 1): Numbers
+        // TODO (stage 2): Strings; time s += "x" vs StringBuilder for 100 000 strings
         // TODO (stage 3): ArrayTools, Point, Polygon, fillAll(new String[2], 42) -> ArrayStoreException
-        // TODO (stage 4): Describer, Params; java.util.List and java.awt.List in one class
+        // TODO (stage 4): Describer, Params; var; a lambda over an effectively final copy;
+        //  java.util.List and java.awt.List in one class
     }
 }

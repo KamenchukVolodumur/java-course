@@ -1,6 +1,6 @@
 package pl.mini.hotel.util;
 
-/** [from, to). ❓ Change the bound to T extends Comparable&lt;T&gt; and try Interval&lt;LocalDate&gt;. */
+/** [from, to); must work with LocalDate, hence Comparable&lt;? super T&gt;. */
 public record Interval<T extends Comparable<? super T>>(T from, T to) {
 
     public boolean contains(T value) {

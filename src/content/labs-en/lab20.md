@@ -55,47 +55,62 @@ vh.set(instance, 8080);
 
 ## Stage 1: Annotations (2 pts)
 
-### Constraints
+### 1.1. Constraints
 
 | Annotation | Parameters | Checks |
 | --- | --- | --- |
 | `@NotBlank` | `message` | the string is not `null` and not only whitespace |
 | `@Range` | `long min() default Long.MIN_VALUE`, `long max() default Long.MAX_VALUE`, `message` | the number is within bounds |
-| `@Size` | `int min() default 0`, `int max()`, `message` | string length / collection size |
-| `@Pattern` | `String regexp()`, `message` | matches a regular expression; **repeatable** (`@Patterns` is the container) |
-| `@Email` | — | a **composed** annotation: itself annotated with `@NotBlank` and `@Pattern(regexp = "...")` |
+| `@Size` | `int min() default 0`, `int max()`, `message` | a string length / a collection size |
+| `@Pattern` | `String regexp()`, `message` | a regex match; **repeatable** (`@Patterns` is the container) |
+| `@Email` | — | **composed**: itself annotated with `@NotBlank` and `@Pattern(regexp = "...")` |
 | `@Validated` | — | on a class; `@Inherited` and `@Documented` |
 
-* All constraints are `@Retention(RUNTIME)`. `@Target` — `FIELD`, `RECORD_COMPONENT`, `PARAMETER` and **`TYPE_USE`** (so you can write `List<@NotBlank String> tags`).
-* The default `message` is a key in curly braces (`"{range.out}"`), resolved through a `ResourceBundle` in stage 4.
+* All constraints are `@Retention(RUNTIME)`.
+* `@Target` — `FIELD`, `RECORD_COMPONENT`, `PARAMETER` and **`TYPE_USE`** (to write `List<@NotBlank String> tags`).
+* The default `message` is a key in braces (`"{range.out}"`); in stage 4 it is resolved through a `ResourceBundle`.
 
-❓ In `NOTES.md`:
+### 1.2. Built-in Annotations
 
-* What happens if you forget `@Retention(RUNTIME)`? What is the default and where does the annotation "live" then?
-* How does `@Target(TYPE_USE)` differ from `FIELD` for `@NotBlank String name`? Where else can a TYPE_USE annotation be placed (`new @NotBlank String()`, `throws`, casts)?
-* Which types are allowed for annotation parameters and why are `Integer` or `List<String>` not allowed there?
+| Where | What to do |
+| --- | --- |
+| the old `Validator.check(Object)` | `@Deprecated(since = "2.0", forRemoval = true)`; the call in the demo has a targeted `@SuppressWarnings("removal")` |
+| `static <T> List<Violation> validateAll(T... objects)` | `@SafeVarargs` |
+| `ConstraintCheck` | `@FunctionalInterface` |
 
-### Built-in Annotations
+### 1.3. The Call Site
 
-* Mark the old method `Validator.check(Object)` as `@Deprecated(since = "2.0", forRemoval = true)` and show the compiler warning on a call; suppress it locally with `@SuppressWarnings("removal")`.
-* The method `static <T> List<Violation> validateAll(T... objects)` — mark it `@SafeVarargs` and explain which warning it removes (heap pollution) and why the method must be `final`/`static`/`private`.
-* The constraint handler interface `ConstraintCheck` is a `@FunctionalInterface`.
+`Violation` has an `origin` field — the class, method and line **that called** `validate`. Get it with `StackWalker.getInstance(RETAIN_CLASS_REFERENCE)` and `walk(s -> s.skip(...).findFirst())`, skipping the validator's own frames.
 
-### Call-Site Information
+### Tests
 
-* `Violation` contains an `origin` field — the class, method and line of code **from which** `validate` was called. Get it with `StackWalker.getInstance(RETAIN_CLASS_REFERENCE)` and `walk(s -> s.skip(...).findFirst())`, skipping the validator's own frames. ❓ Why is this better than `new Throwable().getStackTrace()`?
+Your own `AnnotationsTest`:
+
+| Test | What to check |
+| --- | --- |
+| `retention()` | a `@Forgotten` annotation without `@Retention` on a field: `field.getAnnotation(Forgotten.class)` → `null` |
+| `repeatable()` | a field with two `@Pattern`s: `getAnnotationsByType(Pattern.class)` returns 2, while `getAnnotation(Pattern.class)` returns `null` |
+| `composed()` | `Email.class.getAnnotation(NotBlank.class)` is not `null` |
+| `inherited()` | a subclass of a `@Validated` class is `@Validated` too |
+| `origin()` | the violation's `origin` points at the test method |
 
 ## Stage 2: Reflection — Validator and ObjectDescriber (3 pts)
 
-### Validator
+### 2.1. Validator
 
-* `List<Violation> validate(Object obj)` for **classes** (all fields, including `private` and **inherited** ones — walk `getSuperclass()` up to `Object`) and for **records** (through `getRecordComponents()` and the accessor).
-* Nested validation: a field whose type is annotated with `@Validated` is checked recursively; the violation path is `address.city`.
-* TYPE_USE: for `List<@NotBlank String> tags`, get `field.getAnnotatedType()`, cast it to `AnnotatedParameterizedType`, take `getAnnotatedActualTypeArguments()[0]` and check every element. The path is `tags[2]`.
-* Method parameters: `validateParameters(Method m, Object[] args)` for annotations on parameters (`m.getParameters()`, `getParameterAnnotations()`). ❓ Why are parameter names `arg0`, `arg1`, and how do you get the real ones (`-parameters`)?
-* `record Violation(String path, String message, Object invalidValue, String origin)`.
+`List<Violation> validate(Object obj)`, where `record Violation(String path, String message, Object invalidValue, String origin)`.
 
-### ObjectDescriber
+| What | How |
+| --- | --- |
+| **classes** | all fields, including `private` and **inherited** ones — walk `getSuperclass()` up to `Object` |
+| **records** | `getRecordComponents()` and the accessor |
+| nested validation | a field whose type is `@Validated` is checked recursively; the path is `address.city` |
+| TYPE_USE | `List<@NotBlank String> tags`: `field.getAnnotatedType()` → `AnnotatedParameterizedType` → `getAnnotatedActualTypeArguments()[0]`; the path is `tags[2]` |
+| method parameters | `validateParameters(Method m, Object[] args)` via `m.getParameters()`; the path is the parameter name |
+
+To get the parameter name `email` rather than `arg0`, enable the `-parameters` compiler flag in `pom.xml` (`<parameters>true</parameters>` in `maven-compiler-plugin`).
+
+### 2.2. ObjectDescriber
 
 `String describe(Class<?> type)` prints in the style of a Java declaration, with modifiers (`Modifier.toString`):
 
@@ -111,8 +126,17 @@ public class pl.mini.app.service.UserRepository extends pl.mini.app.service.Repo
     ...
 ```
 
-* Generic types — via `getGenericSuperclass()`, `getGenericType()`, `getGenericReturnType()` (`ParameterizedType.getActualTypeArguments()`). ❓ Why are the actual arguments of `Repository<User, Long>` available at run time even though generics are erased? Can you find out `T` the same way for `new ArrayList<String>()`?
-* Methods are sorted by name; synthetic and bridge methods are skipped (`isSynthetic`, `isBridge`) — ❓ explain where a bridge method comes from.
+* Generic types — via `getGenericSuperclass()`, `getGenericType()`, `getGenericReturnType()` (`ParameterizedType.getActualTypeArguments()`).
+* Methods are sorted by name.
+* Synthetic and bridge methods are skipped (`isSynthetic`, `isBridge`).
+
+### Tests
+
+| Test | What to check |
+| --- | --- |
+| `genericSuperclass()` | for `UserRepository` the `Repository` arguments are `User` and `Long`; for `new ArrayList<String>()` — only the type variable `E`; for an anonymous `new ArrayList<String>() {}` — `String` |
+| `bridgeMethod()` | a `User implements Comparable<User>` class has a `compareTo(Object)` method with `isBridge() == true`; `describe` does not print it |
+| `parameterNames()` | `getParameters()[0].getName()` of `register(String email, int age)` is `email` |
 
 ## Stage 3: A DI Container (3 pts)
 
@@ -124,34 +148,88 @@ var c = new Container()
 UserService service = c.get(UserService.class);
 ```
 
-* `@Component` marks classes managed by the container; each is a **singleton** within the container (a `Map<Class<?>, Object>` cache).
-* The constructor used for creation is the only constructor with `@Inject` (or the only public one). Arguments are resolved recursively; an interface is looked up through `bind`.
-* **Cycles**: `A → B → A` gives `IllegalStateException("dependency cycle: A -> B -> A")` (a stack in a `LinkedHashSet`).
-* `@Value("db.url") private String url;` — field injection from `app.properties` **via a `VarHandle`**, converting `String` → `int`/`long`/`boolean`/`Duration` according to the field type.
-* Methods with `@PostConstruct` are called after injection **via a `MethodHandle`** (`lookup.unreflect(method)`). ❓ Compare the speed of 10 million calls through `Method.invoke`, through a `MethodHandle` (stored in a `static final` field) and directly. Explain the results.
-* `@Timed` on a service interface: `c.get(UserService.class)` returns a **dynamic proxy** (`Proxy.newProxyInstance`) that measures every call and prints `UserService.register took 3 ms`. Exceptions from the target method are unwrapped from `InvocationTargetException`.
-* ❓ Why does reflection cause problems for AOT compilation (GraalVM Native Image) and how do frameworks like Micronaut/Quarkus get around them?
+### 3.1. Creating Objects
+
+* `@Component` marks the classes the container manages; each is a **singleton** within the container (a `Map<Class<?>, Object>` cache).
+* The constructor is the only one with `@Inject` (or the only public one).
+* Arguments are resolved recursively; an interface is looked up via `bind`.
+* **Cycles**: `A → B → A` → `IllegalStateException("dependency cycle: A -> B -> A")` (the stack in a `LinkedHashSet`).
+
+### 3.2. @Value and @PostConstruct
+
+| Annotation | Mechanism | Requirements |
+| --- | --- | --- |
+| `@Value("db.url") private String url;` | `VarHandle` | the value from `app.properties`; `String` → `int`/`long`/`boolean`/`Duration` conversion by the field type |
+| `@PostConstruct` | `MethodHandle` (`lookup.unreflect(method)`) | called after injection |
+
+### 3.3. @Timed — a Dynamic Proxy
+
+`@Timed` on a service interface: `c.get(UserService.class)` returns a **dynamic proxy** (`Proxy.newProxyInstance`):
+
+* it measures every call and prints `UserService.register took 3 ms`;
+* exceptions from the target method are unwrapped from `InvocationTargetException` — the original exception propagates.
+
+### 3.4. ReflectionBench
+
+A program with `main`: 10 million calls of one method in three ways, and a timing table:
+
+```text
+direct:                    12 ms
+MethodHandle (static final): 15 ms
+Method.invoke:             180 ms
+```
+
+Sum and print the result of every call so that the JIT cannot drop the loop.
 
 ## Stage 4: Resources, Class Loaders, Modules (2 pts)
 
-### ResourceBundle
+### 4.1. ResourceBundle
 
-* `ValidationMessages.properties` (English, the default), `ValidationMessages_uk.properties`. Messages with parameters: `range.out=must be between {min} and {max}` (`MessageFormat` or your own substitution).
-* `Validator` takes a `Locale`; for `Locale.FRENCH` (no file) — ❓ what is the bundle lookup sequence and what will be used?
-* Read the default configuration with `getClass().getResourceAsStream("/app.properties")`. ❓ How does a path starting with `/` differ from a relative one? How does `Class.getResource` differ from `ClassLoader.getResource`?
+* `ValidationMessages.properties` (English, the default) and `ValidationMessages_uk.properties`.
+* Parameters in messages: `range.out=має бути від {min} до {max}` (`MessageFormat` or your own substitution).
+* `Validator` takes a `Locale`. For `Locale.FRENCH` (no file) the messages must be English **regardless of the system language** — use `ResourceBundle.Control.getNoFallbackControl(FORMAT_DEFAULT)`.
+* Read the default configuration via `getClass().getResourceAsStream("/app.properties")`.
 
-### ServiceLoader
+### 4.2. ServiceLoader
 
-* `interface ConstraintProvider { Class<? extends Annotation> annotation(); ConstraintCheck check(); }`.
-* A separate JAR `iban-plugin` registers `IbanConstraintProvider` in `META-INF/services/pl.mini.validation.ConstraintProvider` (and via `provides ... with ...` in `module-info`). Once the JAR is added to the classpath/module path, `@Iban` starts working **without changes** to the validator code.
+```java
+interface ConstraintProvider {
+    Class<? extends Annotation> annotation();
+    ConstraintCheck check();
+}
+```
 
-### Class Identity
+A separate `iban-plugin` JAR registers `IbanConstraintProvider`:
 
-* Load a class of `iban-plugin` with two different `URLClassLoader`s (with `parent = null` or the platform loader). ❓ Show that `c1 == c2` is `false`, `c1.getName().equals(c2.getName())` is `true`, and casting an object from one loader to the class from the other gives a `ClassCastException`. Close the loaders and explain when a class can be unloaded.
+* in `META-INF/services/pl.mini.validation.ConstraintProvider`;
+* and via `provides ... with ...` in `module-info`.
 
-### JPMS
+Once the JAR is on the classpath/module path, `@Iban` starts working **without changes** to the validator code.
 
-* Set up three modules. `pl.mini.app` does **not** open `pl.mini.app.model` — run it and show the `InaccessibleObjectException` on `setAccessible`. Fix it with `opens pl.mini.app.model to pl.mini.validation, pl.mini.di;`.
-* ❓ How does `exports` differ from `opens`? What is an `open module`? Why is deep reflection into JDK classes (`String.value`) forbidden without `--add-opens`?
+### 4.3. Class Identity
+
+Load a class from `iban-plugin` with two different `URLClassLoader`s (with `parent = null` or the platform loader) and check in a test:
+
+| Check | Expected |
+| --- | --- |
+| `c1 == c2` | `false` |
+| `c1.getName().equals(c2.getName())` | `true` |
+| `c2.cast(c1.getDeclaredConstructor().newInstance())` | `ClassCastException` |
+
+Close the loaders with try-with-resources.
+
+### 4.4. JPMS
+
+1. Set up three modules: `pl.mini.app`, `pl.mini.validation`, `pl.mini.di`.
+2. `pl.mini.app` does **not** open `pl.mini.app.model` — run it and get an `InaccessibleObjectException` on `setAccessible`.
+3. Fix it with `opens pl.mini.app.model to pl.mini.validation, pl.mini.di;`.
+
+### Tests
+
+| Test | What to check |
+| --- | --- |
+| `resourcePaths()` | `getClass().getResource("/app.properties")` — present; a relative `getResource("app.properties")` from a class in a package — `null`; `getClassLoader().getResource("app.properties")` — present |
+| `frenchFallsBackToDefault()` | the messages for `Locale.FRENCH` equal the English ones |
+| `ukrainianMessage()` | `@Range(min = 1, max = 5)` → `має бути від 1 до 5` |
 
 Commit, tag it `lab20` and push.

@@ -24,7 +24,7 @@ lab25/
 
 * Процесор не використовує сторонніх бібліотек для генерування коду (JavaPoet — лише як бонус для порівняння).
 * Згенерований код має компілюватися без попереджень і бути читабельним (відступи, імпорти).
-* Усі виміри GC — з однаковим \`-Xmx\` і на тому самому навантаженні. Таблиці й висновки — у \`NOTES.md\`.
+* Усі виміри GC — з однаковим \`-Xmx\` і на тому самому навантаженні. Таблиці друкують самі програми-вимірювачі.
 `
     },
     {
@@ -59,12 +59,14 @@ jstat -gcutil <pid> 1000
     {
       title: "Етап 1: Генератор будівників (3 б.)",
       content: `
-### Анотації (модуль builder-annotations)
+### 1.1. Анотації (модуль builder-annotations)
 
-* \`@GenerateBuilder\` — \`@Target(TYPE)\`, \`@Retention(SOURCE)\`: ❓ чому \`SOURCE\` достатньо для процесора і що це дає розміру class-файлів?
-* \`@Required\` — на полях / компонентах record.
+| Анотація | Target | Retention |
+| --- | --- | --- |
+| \`@GenerateBuilder\` | \`TYPE\` | \`SOURCE\` |
+| \`@Required\` | поля / компоненти record | \`SOURCE\` |
 
-### Процесор (модуль builder-processor)
+### 1.2. Процесор (модуль builder-processor)
 
 Для
 
@@ -90,85 +92,156 @@ public final class FlightBuilder {
 }
 \`\`\`
 
-* Підтримайте і **records** (компоненти через \`getRecordComponents()\`), і **класи** (поля + публічний конструктор з усіма полями в тому ж порядку).
-* Типи полів беріть як \`TypeMirror\` і друкуйте через \`toString()\` — включно з generics (\`java.util.List<java.lang.String>\`). Пакет — через \`processingEnv.getElementUtils().getPackageOf(e)\`.
-* \`@Required\` на примітивному полі — **помилка компіляції** з вказанням на це поле (\`Messager.printMessage(ERROR, "...", fieldElement)\`).
-* Клас без відповідного конструктора — помилка з підказкою, якого конструктора не вистачає.
-* Вкладений або \`private\` клас з \`@GenerateBuilder\` — помилка.
+Вимоги:
 
-### Реєстрація і використання
+* і **records** (компоненти через \`getRecordComponents()\`), і **класи** (поля + публічний конструктор з усіма полями в тому ж порядку);
+* типи полів — \`TypeMirror.toString()\`, включно з generics (\`java.util.List<java.lang.String>\`);
+* пакет — \`processingEnv.getElementUtils().getPackageOf(e)\`.
 
-* \`META-INF/services/javax.annotation.processing.Processor\` у \`builder-processor\`.
-* У \`builder-demo\` процесор підключається через \`maven-compiler-plugin\` → \`<annotationProcessorPaths>\` (не як звичайна залежність). ❓ Чому з JDK 23 процесори з classpath більше не запускаються автоматично і що робить \`-proc:full\`?
-* Знайдіть згенеровані файли в \`target/generated-sources/annotations\` і переконайтеся, що IDE їх бачить.
-* ❓ Що таке **раунди** обробки? Що станеться, якщо згенерований \`FlightBuilder\` сам позначити \`@GenerateBuilder\`? Чому процесор не може **змінити** існуючий клас і як тоді працює Lombok?
+### 1.3. Помилки компіляції
+
+Кожна вказує на конкретний елемент через \`Messager.printMessage(ERROR, "...", element)\`:
+
+| Ситуація | Повідомлення |
+| --- | --- |
+| \`@Required\` на примітивному полі | \`@Required makes no sense on primitive field 'seats'\` |
+| клас без конструктора з усіма полями | підказка, якого конструктора не вистачає |
+| вкладений або \`private\` клас з \`@GenerateBuilder\` | \`@GenerateBuilder requires a top-level non-private type\` |
+
+### 1.4. Реєстрація і використання
+
+1. \`META-INF/services/javax.annotation.processing.Processor\` у \`builder-processor\`.
+2. У \`builder-demo\` — через \`maven-compiler-plugin\` → \`<annotationProcessorPaths>\`, а не як звичайна залежність.
+3. Згенеровані файли — у \`target/generated-sources/annotations\`; переконайтеся, що IDE їх бачить.
+4. \`Demo\` будує \`Flight\` через \`FlightBuilder\` і змінює його копію через \`FlightBuilder.from(...)\`.
+
+### 1.5. Раунди обробки
+
+Додайте тест: клас із \`@GenerateBuilder\` має поле типу, який сам згенеровано в першому раунді (\`FlightBuilder\`). Процесор не падає і не генерує файл двічі — \`Filer\` не кидає \`FilerException\`.
 `
     },
     {
       title: "Етап 2: Перевірка незмінності (2 б.)",
       content: `
-\`ImmutableChecker\` — другий процесор (або друга частина першого) для \`@Immutable\`:
+\`ImmutableChecker\` — другий процесор (або друга частина першого) для \`@Immutable\`.
 
-* Клас має бути \`final\` (record — автоматично).
-* Усі поля — \`private final\`.
-* Типи полів: примітиви, \`String\`, обгортки, \`java.time.*\`, інші \`@Immutable\`-типи, enum; для \`List\`/\`Set\`/\`Map\` — **попередження** (\`Kind.WARNING\`) «поле може бути змінюваним, використайте List.copyOf у конструкторі».
-* Масив у полі — помилка.
-* Порушення вказують на конкретне поле. Використайте \`Types.isAssignable\`/\`isSameType\` і \`Elements.getTypeElement("java.util.Collection")\` для перевірки підтипів.
+### Правила
 
-Перевірка: клас з \`public int x;\` або \`Date created;\` не компілюється; повідомлення компілятора містить ім'я файлу, рядок і ваш текст.
+| Що | Порушення | Рівень |
+| --- | --- | --- |
+| клас | не \`final\` (record — автоматично \`final\`) | помилка |
+| поля | не \`private final\` | помилка |
+| тип поля | масив | помилка |
+| тип поля | змінюваний клас (\`Date\`, \`StringBuilder\`, клас без \`@Immutable\`) | помилка |
+| тип поля | \`List\`/\`Set\`/\`Map\` | **попередження** (\`Kind.WARNING\`): «поле може бути змінюваним, використайте List.copyOf у конструкторі» |
 
-❓ Порівняйте ваш підхід з екосистемою: Lombok (\`@Builder\`, \`@Value\`), Immutables, MapStruct, Dagger, AutoValue, Micronaut. Що з них — процесори, що генерують нові файли, а що змінює AST?
+Дозволені типи: примітиви, \`String\`, обгортки, \`java.time.*\`, enum, інші \`@Immutable\`-типи.
+
+* Порушення вказують на конкретне поле.
+* Підтипи перевіряйте через \`Types.isAssignable\`/\`isSameType\` і \`Elements.getTypeElement("java.util.Collection")\`.
+
+### Перевірка
+
+| Клас | Результат компіляції |
+| --- | --- |
+| з \`public int x;\` | помилка на полі \`x\` |
+| з \`Date created;\` | помилка на полі \`created\` |
+| з \`private final List<String> tags;\` | компілюється з попередженням |
+| record з \`String\` і \`LocalDate\` | компілюється без повідомлень |
+
+Повідомлення компілятора містить ім'я файлу, рядок і ваш текст.
 `
     },
     {
       title: "Етап 3: Пам'ять і збирачі сміття (3 б.)",
       content: `
-### MemoryInfo
+### 3.1. MemoryInfo
 
-* Друкує \`Runtime.maxMemory/totalMemory/freeMemory\`, а через \`ManagementFactory.getMemoryPoolMXBeans()\` — усі пули (Eden, Survivor, Old Gen, Metaspace, CodeCache) з поточним і максимальним розміром.
-* \`GarbageCollectorMXBeans\` — назви збирачів, кількість збирань і загальний час. Запустіть з різними GC і порівняйте назви.
-* ❓ Які області пам'яті JVM спільні для всіх потоків, а які — свої в кожного? Де лежить: локальна змінна \`int\`, об'єкт, на який вона посилається, байт-код методу, статичне поле, рядок-літерал?
+Друкує:
 
-### Розмір об'єкта і життєвий цикл класу
+* \`Runtime.maxMemory/totalMemory/freeMemory\`;
+* усі пули з \`ManagementFactory.getMemoryPoolMXBeans()\` (Eden, Survivor, Old Gen, Metaspace, CodeCache) — поточний і максимальний розмір;
+* \`GarbageCollectorMXBeans\` — назви збирачів, кількість збирань і загальний час.
 
-* Оцініть пам'ять \`int[1_000_000]\`, \`Integer[1_000_000]\` (заповнений різними значеннями) і \`ArrayList<Integer>\` з мільйоном елементів: різниця використаної купи до і після створення (з \`System.gc()\` і паузою). ❓ Поясніть результат через заголовок об'єкта (mark word + class pointer), compressed oops і вирівнювання.
-* Запустіть \`-Xlog:class+load\` і покажіть, що клас завантажується лише при першому використанні, а його статичний ініціалізатор виконується ще пізніше (при першому активному використанні). ❓ Етапи: loading → linking (verification, preparation, resolution) → initialization.
+Запустіть з різними GC і порівняйте назви збирачів.
 
-### GcBench
+### 3.2. Розмір об'єктів
 
-* Навантаження: впродовж 30 с створює багато короткоживучих об'єктів (запити) і тримає «кеш» з ~100 МБ довгоживучих, частково оновлюючи його.
-* Запустіть з \`-Xmx512m\` і \`-XX:+UseSerialGC\`, \`-XX:+UseParallelGC\`, \`-XX:+UseG1GC\`, \`-XX:+UseZGC\`. Збирайте \`-Xlog:gc:file=gc-<name>.log\`.
+Оцініть пам'ять (різниця використаної купи до і після створення, з \`System.gc()\` і паузою) і надрукуйте таблицю:
 
-| GC | Кількість пауз | Максимальна пауза | Сумарний час пауз | Оброблено запитів (пропускна здатність) |
-| --- | --- | --- | --- | --- |
+\`\`\`text
+structure                     MB     bytes/element
+int[1_000_000]                3.8    4
+Integer[1_000_000]            19.1   20
+ArrayList<Integer> (1M)       19.5   20
+\`\`\`
 
-* ❓ Поясніть результати через гіпотезу поколінь, stop-the-world, і компроміс «пропускна здатність — затримка — пам'ять». Що змінять \`-XX:MaxGCPauseMillis=50\` для G1 і \`-Xmn\` для Parallel?
+Запустіть ще раз з \`-XX:-UseCompressedOops\` і додайте другий стовпчик.
+
+### 3.3. Життєвий цикл класу
+
+Клас \`Lazy\` зі статичним ініціалізатором, що друкує \`Lazy initialized\`. У \`main\`:
+
+1. друк \`before\`;
+2. \`Lazy.class.getName()\` — ініціалізатор ще **не** виконався;
+3. \`Lazy.value()\` — тепер виконався.
+
+Запустіть з \`-Xlog:class+load\` і знайдіть рядок завантаження \`Lazy\` між \`before\` і першим використанням.
+
+### 3.4. GcBench
+
+Навантаження впродовж 30 с:
+
+* створює багато короткоживучих об'єктів (запити);
+* тримає «кеш» з ~100 МБ довгоживучих, частково оновлюючи його.
+
+\`GcBench\` сам рахує паузи: підписується на \`GarbageCollectionNotificationInfo\` (\`NotificationEmitter\` у кожного \`GarbageCollectorMXBean\`) і наприкінці друкує:
+
+\`\`\`text
+gc=G1 pauses=142 max=18 ms total=1204 ms requests=8123456
+\`\`\`
+
+Скрипт \`gc-bench.sh\` запускає \`GcBench\` з \`-Xmx512m\` і кожним із \`-XX:+UseSerialGC\`, \`-XX:+UseParallelGC\`, \`-XX:+UseG1GC\`, \`-XX:+UseZGC\` і зводить чотири рядки в таблицю. Ще два запуски: G1 з \`-XX:MaxGCPauseMillis=50\` і Parallel з \`-Xmn64m\`.
 `
     },
     {
       title: "Етап 4: Посилання і витоки пам'яті (2 б.)",
       content: `
-### Типи посилань
+### 4.1. Типи посилань
 
-* \`ImageCache\` — кеш «зображень» по 1 МБ на \`SoftReference\`: заповніть його понад \`-Xmx\` і покажіть, що замість \`OutOfMemoryError\` GC очищає м'які посилання.
-* \`WeakHashMap<Object, Metadata>\` — метадані, прив'язані до об'єктів: після зникнення сильних посилань на ключ запис зникає. ❓ Чому значення не повинно посилатися на ключ?
-* \`ReferenceQueue\` + \`PhantomReference\`: отримайте сповіщення про те, що об'єкт зібрано, і звільніть пов'язаний нативний ресурс. Порівняйте з \`Cleaner\` (лабораторна 17).
+| Клас / механізм | Що показати |
+| --- | --- |
+| \`ImageCache\` на \`SoftReference\` («зображення» по 1 МБ) | заповнення понад \`-Xmx\` — замість \`OutOfMemoryError\` GC очищає м'які посилання |
+| \`WeakHashMap<Object, Metadata>\` | після зникнення сильних посилань на ключ запис зникає |
+| \`ReferenceQueue\` + \`PhantomReference\` | сповіщення про зібраний об'єкт і звільнення пов'язаного нативного ресурсу |
 
-### LeakyServer — знайдіть витік
+Тест \`valueReferencingKeyLeaks()\`: якщо \`Metadata\` зберігає посилання на свій ключ, запис у \`WeakHashMap\` **не** зникає.
 
-Наданий «сервер» обробляє запити й поступово з'їдає пам'ять. Додайте в нього **три** класичні витоки (кожен вмикається прапорцем):
+### 4.2. LeakyServer — три витоки
 
-1. статичний \`List<Listener>\`, куди підписуються, але ніколи не відписуються;
-2. \`HashMap\`-кеш без обмеження розміру з ключем, у якого \`hashCode\` змінюється після вставки;
-3. \`ThreadLocal\` з великим буфером у пулі потоків без \`remove()\`.
+Наданий «сервер» обробляє запити. Додайте **три** класичні витоки, кожен — під своїм прапорцем:
 
-* Запустіть з \`-Xmx128m -XX:+HeapDumpOnOutOfMemoryError\`. Спостерігайте \`jstat -gcutil <pid> 1000\` (Old Gen росте після кожного Full GC) і \`jcmd <pid> GC.class_histogram\`.
-* Зніміть дамп \`jcmd <pid> GC.heap_dump leak.hprof\`, відкрийте у VisualVM або Eclipse MAT, знайдіть **dominator tree** і **шлях до GC root** для кожного витоку. Скріншот не потрібен — опишіть ланцюжок посилань текстом.
-* Виправте всі три витоки і покажіть, що графік зайнятої пам'яті став «пилкою».
+| Прапорець | Витік |
+| --- | --- |
+| \`--leak-listeners\` | статичний \`List<Listener>\`: підписуються, але не відписуються |
+| \`--leak-cache\` | \`HashMap\`-кеш без обмеження розміру з ключем, у якого \`hashCode\` змінюється після вставки |
+| \`--leak-threadlocal\` | \`ThreadLocal\` з великим буфером у пулі потоків без \`remove()\` |
 
-### GraalVM Native Image (бонус, без балів)
+### 4.3. Діагностика
 
-* Зберіть \`MemoryInfo\` або \`builder-demo\` через \`native-image -jar ...\`. Порівняйте час старту й споживання пам'яті (RSS) з JVM. ❓ Що перестане працювати без конфігурації рефлексії і як допомагає агент \`-agentlib:native-image-agent\`?
+1. Запустіть з \`-Xmx128m -XX:+HeapDumpOnOutOfMemoryError\`.
+2. Спостерігайте \`jstat -gcutil <pid> 1000\` (Old Gen росте після кожного Full GC) і \`jcmd <pid> GC.class_histogram\`.
+3. Зніміть дамп \`jcmd <pid> GC.heap_dump leak.hprof\`, відкрийте у VisualVM або Eclipse MAT і знайдіть **шлях до GC root** для кожного витоку.
+
+### 4.4. Виправлення
+
+* Виправте всі три витоки — прапорці лишаються, але тепер вмикають виправлену поведінку.
+* Тест \`noLeaks()\`: 50 000 запитів з усіма трьома прапорцями — використана купа після \`System.gc()\` не перевищує 20 МБ.
+
+### 4.5. GraalVM Native Image (бонус, без балів)
+
+* Зберіть \`MemoryInfo\` або \`builder-demo\` через \`native-image -jar ...\`; порівняйте час старту й RSS з JVM.
+* Згенеруйте конфігурацію рефлексії агентом \`-agentlib:native-image-agent\`.
 
 Закомітьте (без \`*.hprof\` і логів GC — вони великі), позначте тегом \`lab25\` і запуште.
 `

@@ -63,87 +63,148 @@ Map<String, Long> byDistrict = stops.stream()
 
 ## Stage 1: Iterators (2 pts)
 
-### Route — a Custom Iterable Collection
+### 1.1. Route — a Custom Iterable Collection
 
 * `Route implements Iterable<Stop>` is built from a `Line` and a `Map<String, Stop>`; it stores a `Stop[]`.
-* The iterator is **fail-fast**: `Route` has a modification counter `modCount`, and the method `Route.insertAfter(String stopId, Stop newStop)` increments it. Changing the route during iteration → `ConcurrentModificationException` on the next `next()`.
-* `Iterator<Stop> roundTrip()` — a **state machine** with the states `FORWARD`, `BACKWARD`, `DONE`: it walks the route there and back without repeating the terminal stop (`A B C B A`).
+* `Route.insertAfter(String stopId, Stop newStop)` changes the route and increments the `modCount` counter.
+* The iterator is **fail-fast**: changing the route during iteration → `ConcurrentModificationException` on the next `next()`.
 
-### Iterators — Generators and Lazy Composition
+### 1.2. roundTrip — a State Machine
 
-* `Iterator<LocalTime> schedule(LocalTime first, Duration headway, LocalTime last)` — generates departure times on the fly without building a list.
-* `<T> Iterator<T> filter(Iterator<T> src, Predicate<? super T> p)`, `<T, R> Iterator<R> map(Iterator<T> src, Function<? super T, ? extends R> f)`, `<T> Iterator<T> take(Iterator<T> src, int n)`.
-* ❓ Demonstrate laziness: wrap `schedule` in a `map` that prints to the console and call `take(..., 3)`. How many times did the `map` function run? Compare with the "collect a list first" approach.
-* `<T> Stream<T> stream(Iterable<T> it)` via `StreamSupport.stream(it.spliterator(), false)`.
+`Iterator<Stop> roundTrip()` with the states `FORWARD`, `BACKWARD`, `DONE` walks the route there and back without repeating the terminal stop:
 
-### Fail-fast and ListIterator
+```text
+A B C  →  A B C B A
+```
 
-* ❓ Remove all stops of the `Center` district from an `ArrayList<Stop>` with `for-each` + `list.remove` — what happens? Rewrite it with `Iterator.remove()` and with `removeIf`.
-* With a `ListIterator`, insert a technical stop `"<id>-X"` after every stop of the `Old Town` district and walk the list **in reverse order** (`hasPrevious`/`previous`).
+### 1.3. Iterators — Generators and Lazy Composition
+
+| Method | What it does |
+| --- | --- |
+| `Iterator<LocalTime> schedule(LocalTime first, Duration headway, LocalTime last)` | generates departure times on the fly, with no list |
+| `<T> Iterator<T> filter(Iterator<T> src, Predicate<? super T> p)` | |
+| `<T, R> Iterator<R> map(Iterator<T> src, Function<? super T, ? extends R> f)` | |
+| `<T> Iterator<T> take(Iterator<T> src, int n)` | |
+| `<T> Stream<T> stream(Iterable<T> it)` | `StreamSupport.stream(it.spliterator(), false)` |
+
+### 1.4. ListIterator
+
+With a `ListIterator`, insert a service stop `"<id>-X"` after every stop of the `Old Town` district, then walk the list **in reverse order** (`hasPrevious`/`previous`).
+
+### CollectionsTest: Iterators
+
+Create your own `CollectionsTest`:
+
+| Test | What to check |
+| --- | --- |
+| `failFast()` | `insertAfter` while iterating a `Route` → `ConcurrentModificationException` |
+| `roundTrip()` | the order `A B C B A` |
+| `lazyPipeline()` | `take(map(schedule(...), f), 3)`, where `f` increments a counter: after iterating, the counter is exactly `3` |
+| `removeWhileIterating()` | removing the `Center` stops with `for-each` + `list.remove` → `ConcurrentModificationException`; with `Iterator.remove()` and with `removeIf` — it works |
 
 ## Stage 2: Collections (4 pts)
 
-### Network
+### 2.1. Network
 
 | Structure | Purpose |
 | --- | --- |
-| `HashMap<String, Stop> stopsById` | finding a stop by id |
+| `HashMap<String, Stop> stopsById` | looking a stop up by id |
 | `Map<String, Set<String>> linesByStop` | which lines pass through a stop (`computeIfAbsent` + `TreeSet`) |
 | `Map<String, List<Connection>> graph` | an adjacency list: `Connection(String to, String line, int minutes)` |
 | `EnumMap<LineType, List<Line>>` | lines by type |
 
-### Timetable — Navigating a TreeMap
+### 2.2. Timetable — Navigating a TreeMap
 
-* For every stop — a `TreeMap<LocalTime, List<Departure>>`.
-* `List<Departure> next(String stopId, LocalTime from, int n)` — the n nearest departures **starting at** `from` (`tailMap(from, true)`); if there are fewer before the end of the day, continue from the start of the day (`headMap`).
-* `Optional<Departure> lastBefore(String stopId, LocalTime t)` — via `floorEntry`/`lowerEntry`.
-* ❓ Why a `TreeMap` here and not a `HashMap`? What is the complexity of `ceilingKey`?
+A `TreeMap<LocalTime, List<Departure>>` for every stop.
 
-### PathFinder
+| Method | Requirements |
+| --- | --- |
+| `List<Departure> next(String stopId, LocalTime from, int n)` | the n nearest **starting from** `from` (`tailMap(from, true)`); if fewer remain until the end of the day — continue from its start (`headMap`) |
+| `Optional<Departure> lastBefore(String stopId, LocalTime t)` | via `floorEntry`/`lowerEntry` |
 
-* `List<String> fewestStops(String from, String to)` — BFS with an `ArrayDeque` as the queue and a `HashMap<String, String> previous` to reconstruct the path.
-* `List<String> fastest(String from, String to)` — Dijkstra's algorithm with a `PriorityQueue<Node>`, where `record Node(String stop, int dist) implements Comparable<Node>`. Stale entries in the queue are skipped.
-* ❓ Why is `ArrayDeque` better than `Stack` and `LinkedList` as a stack and a queue?
+### 2.3. PathFinder
 
-### RecentSearches — Sequenced Collections of Java 21
+| Method | Algorithm |
+| --- | --- |
+| `List<String> fewestStops(String from, String to)` | BFS: an `ArrayDeque` as the queue + `HashMap<String, String> previous` to rebuild the path |
+| `List<String> fastest(String from, String to)` | Dijkstra: `PriorityQueue<Node>`, `record Node(String stop, int dist) implements Comparable<Node>`; stale entries are skipped |
 
-* Keeps the last 5 route searches in a `LinkedHashMap<String, Route>` (a `SequencedMap`): a repeated search moves the entry to the end (`putLast`), the oldest one is removed (`pollFirstEntry`). The method `List<String> newestFirst()` uses `sequencedKeySet().reversed()`.
+### 2.4. RecentSearches — Sequenced Collections of Java 21
 
-### Key Requirements
+The last 5 route searches in a `LinkedHashMap<String, Route>` (`SequencedMap`):
 
-* ❓ Create a class `MutableKey` with a `name` field and `equals` and `hashCode` based on it. Put it into a `HashMap`, change `name` and try to find it. What happens? Then remove `hashCode` (keep only `equals`) — what changes? Explain how a `HashMap` finds a bucket and why long buckets have been turned into trees since Java 8.
+* a repeated search moves the entry to the end (`putLast`);
+* the oldest one is removed (`pollFirstEntry`);
+* `List<String> newestFirst()` — via `sequencedKeySet().reversed()`.
 
-### Immutability and Utilities
+### 2.5. Immutability and Utilities
 
-* `Network.lines()` returns `Collections.unmodifiableList(lines)`, and `Network.snapshot()` returns `List.copyOf(lines)`. ❓ Show that after adding a line to the network the first one "sees" the change and the second does not. What happens with `List.of("a", null)`?
-* Use `Collections.frequency`, `Collections.nCopies`, `Collections.shuffle(list, new Random(42))`, `Collections.max(coll, comparator)`, `Collections.binarySearch`, `Collections.disjoint`.
-* ❓ Fill in a complexity table (`get(i)`, `add` at the end, `add(0, x)`, `contains`, `remove(Object)`) for `ArrayList`, `LinkedList`, `HashSet`, `TreeSet`, `ArrayDeque`, `PriorityQueue`.
+* `Network.lines()` → `Collections.unmodifiableList(lines)`.
+* `Network.snapshot()` → `List.copyOf(lines)`.
+* Use `Collections.frequency`, `nCopies`, `shuffle(list, new Random(42))`, `max(coll, comparator)`, `binarySearch`, `disjoint`.
+
+### 2.6. ComplexityBench
+
+A program with `main` that measures and prints a table for `N = 100_000`:
+
+```text
+operation          ArrayList   LinkedList   ArrayDeque
+add to end              3 ms         5 ms         2 ms
+add to front         1200 ms         4 ms         2 ms
+get(i) in a loop        1 ms      9000 ms            -
+```
+
+For `get(i)` on a `LinkedList`, `N = 20_000` is enough.
+
+### CollectionsTest: Collections
+
+| Test | What to check |
+| --- | --- |
+| `mutableKey()` | a `MutableKey` class with `equals`/`hashCode` over a `name` field: after changing the `name` of a key in a `HashMap`, `get` returns `null` although `keySet()` contains it |
+| `missingHashCode()` | the same without `hashCode`: a new key equal by `equals` is not found |
+| `viewVsCopy()` | after adding a line, `lines()` sees the change, `snapshot()` does not; both → `UnsupportedOperationException` on `add` |
+| `listOfNull()` | `List.of("a", null)` → `NullPointerException` |
+| `recentSearches()` | 6 searches → 5 remain; a repeated search becomes the newest |
 
 ## Stage 3: Stream API (4 pts)
 
-In the `Reports` class (streams only, no loops):
+The `Reports` class — streams only, no loops.
+
+### 3.1. Grouping and Sorting
 
 | Method | Returns | Key operations |
 | --- | --- | --- |
 | `stopsPerDistrict()` | `TreeMap<String, Long>` | `groupingBy` + `counting` |
-| `busiestStops(int n)` | the n stops with the most departures, ties broken by name | `sorted(comparing(...).reversed().thenComparing(...))`, `limit` |
-| `stopNamesOfLine(String line)` | the line's stop names in route order | a "join" id → `Stop` through a map |
-| `districtsOfType(LineType t)` | a `Set<String>` of districts served by a transport type | `filter`, `flatMap`, `map`, `toSet` |
+| `busiestStops(int n)` | the n stops with the most departures; ties by name | `sorted(comparing(...).reversed().thenComparing(...))`, `limit` |
 | `byType()` | `Map<Boolean, List<String>>` tram / other | `partitioningBy` |
-| `transferStops()` | stops served by ≥ 2 lines | `groupingBy` + `filter` on entries |
-| `commonStops(String a, String b)` | stops shared by two lines | an "intersection" operation |
-| `onlyBus()` | stops without a tram | a set "difference" |
+| `transferStops()` | stops served by ≥ 2 lines | `groupingBy` + `filter` over entries |
+| `lineLengths()` | `Map<String, Integer>` in descending length order | `toMap(..., ..., merge, LinkedHashMap::new)` |
+
+### 3.2. Projections and Sets
+
+| Method | Returns | Key operations |
+| --- | --- | --- |
+| `stopNamesOfLine(String line)` | the line's stop names in route order | a "join" id → `Stop` through a map |
+| `districtsOfType(LineType t)` | the `Set<String>` of districts a transport type serves | `filter`, `flatMap`, `map`, `toSet` |
+| `commonStops(String a, String b)` | the stops two lines share | an "intersection" |
+| `onlyBus()` | stops with no tram | a set "difference" |
+
+### 3.3. Aggregation and Generation
+
+| Method | Returns | Key operations |
+| --- | --- | --- |
 | `headwayStats(String line, String stop)` | `IntSummaryStatistics` of the intervals between departures (min) | `IntStream.range` over a sorted list |
 | `firstAfter(String stop, LocalTime t)` | `Optional<Departure>` | `filter` + `min` / `findFirst` |
-| `lineLengths()` | `Map<String, Integer>` in descending order of length | `toMap(..., ..., merge, LinkedHashMap::new)` |
 | `earliestAndLatest()` | `record Span(LocalTime first, LocalTime last)` | `Collectors.teeing` |
-| `totalMinutes(String line)` | the total travel time of a line | `reduce` / `mapToInt().sum()` |
+| `totalMinutes(String line)` | the total travel time along a line | `reduce` / `mapToInt().sum()` |
 | `timeline(LocalTime from, LocalTime to, Duration step)` | `List<LocalTime>` | `Stream.iterate(seed, hasNext, next)` |
 
-❓ Laziness and good practices:
+### CollectionsTest: Streams
 
-* Add `peek(s -> counter.incrementAndGet())` before the `filter` in `firstAfter` and explain why the counter is smaller than the number of departures.
-* Why is `forEach(list::add)` on an external list bad style, while `toList()` is good? How does `Stream.toList()` differ from `Collectors.toList()`?
-* What happens if you use a stream twice? Why will `parallel()` not help here?
+| Test | What to check |
+| --- | --- |
+| `streamIsLazy()` | a `peek` with a counter before `filter` in a chain ending with `findFirst`: the counter is smaller than the number of departures |
+| `toListIsUnmodifiable()` | `Stream.toList().add(...)` → `UnsupportedOperationException`; the result of `Collectors.toList()` (in practice an `ArrayList`) accepts additions |
+| `streamIsSingleUse()` | a second terminal operation → `IllegalStateException` |
 
 Commit, tag it `lab18` and push.

@@ -9,11 +9,10 @@
   "readme": {
     "title": { "ua": "Лабораторна 14: Git зсередини, Maven і Gradle", "en": "Lab 14: Git Inside Out, Maven and Gradle" },
     "intro": {
-      "ua": "Головне в цій лабораторній — написати збірку самостійно, тож файлів `pom.xml` і `build.gradle.kts` тут немає. Надано лише код, який інакше довелося б вигадувати, перевірку конвертера і шаблони нотаток.",
-      "en": "The point of this lab is to write the build yourself, so there are no `pom.xml` or `build.gradle.kts` files here. Only the code you would otherwise have to invent, a converter check and the notes templates are given."
+      "ua": "Головне в цій лабораторній — написати збірку самостійно, тож файлів `pom.xml` і `build.gradle.kts` тут немає. Надано лише код, який інакше довелося б вигадувати, і перевірку конвертера.",
+      "en": "The point of this lab is to write the build yourself, so there are no `pom.xml` or `build.gradle.kts` files here. Only the code you would otherwise have to invent, and a converter check are given."
     },
     "files": [
-      { "names": ["GIT-NOTES.md", "BUILD-NOTES.md"], "status": { "ua": "**ваше**: шаблони журналу й відповідей", "en": "**yours**: templates for the log and the answers" } },
       { "names": ["units-maven/mvnw", "units-maven/.mvn/"], "status": { "ua": "Maven Wrapper — ваш батьківський `pom.xml` кладіть поруч", "en": "the Maven Wrapper — put your parent `pom.xml` next to it" } },
       { "names": ["Unit", "Category"], "status": "given" },
       { "names": ["Converter", "units-cli/.../Main"], "status": "yours" },
@@ -21,8 +20,8 @@
     ],
     "maven": false,
     "notes": {
-      "ua": "## Як користуватися\n\n1. Етапи 1–2 робіть в окремому тимчасовому репозиторії `git-lab`, а результати записуйте в `GIT-NOTES.md`.\n2. Етап 3: напишіть `units-maven/pom.xml` (батьківський, `packaging=pom`), `units-core/pom.xml` і `units-cli/pom.xml`, тоді з папки `units-maven` запустіть:\n\n```bash\n./mvnw clean install                      # обидва модулі + ConverterSpecTest\n./mvnw dependency:tree -pl units-cli -Dverbose\njava -jar units-cli/target/units-cli-1.0.jar 5 km mi   # 5 km = 3.107 mi\n```\n\n3. Етап 4: перенесіть ці ж джерела в `units-gradle/` і напишіть `Units.java` в корені.\n\nНа Windows замість `./mvnw` — `mvnw.cmd`. `target/`, `build/` і `.gradle/` уже в `.gitignore`.",
-      "en": "## How to use\n\n1. Do stages 1–2 in a separate throwaway repository `git-lab` and write the results into `GIT-NOTES.md`.\n2. Stage 3: write `units-maven/pom.xml` (the parent, `packaging=pom`), `units-core/pom.xml` and `units-cli/pom.xml`, then run from the `units-maven` folder:\n\n```bash\n./mvnw clean install                      # both modules + ConverterSpecTest\n./mvnw dependency:tree -pl units-cli -Dverbose\njava -jar units-cli/target/units-cli-1.0.jar 5 km mi   # 5 km = 3.107 mi\n```\n\n3. Stage 4: move the same sources into `units-gradle/` and write `Units.java` in the root.\n\nOn Windows use `mvnw.cmd` instead of `./mvnw`. `target/`, `build/` and `.gradle/` are already in `.gitignore`."
+      "ua": "## Як користуватися\n\n1. Етапи 1–2: напишіть скрипти `git/stage1.sh` і `git/stage2.sh` — кожен сам створює тимчасовий репозиторій `git-lab` і друкує результати.\n2. Етап 3: напишіть `units-maven/pom.xml` (батьківський, `packaging=pom`), `units-core/pom.xml` і `units-cli/pom.xml`, тоді з папки `units-maven` запустіть:\n\n```bash\n./mvnw clean install                      # обидва модулі + ConverterSpecTest\n./mvnw dependency:tree -pl units-cli -Dverbose\njava -jar units-cli/target/units-cli-1.0.jar 5 km mi   # 5 km = 3.107 mi\n```\n\n3. Етап 4: перенесіть ці ж джерела в `units-gradle/` і напишіть `Units.java` в корені.\n\nНа Windows замість `./mvnw` — `mvnw.cmd`. `target/`, `build/` і `.gradle/` уже в `.gitignore`.",
+      "en": "## How to use\n\n1. Stages 1–2: write the `git/stage1.sh` and `git/stage2.sh` scripts — each creates a throwaway `git-lab` repository itself and prints the results.\n2. Stage 3: write `units-maven/pom.xml` (the parent, `packaging=pom`), `units-core/pom.xml` and `units-cli/pom.xml`, then run from the `units-maven` folder:\n\n```bash\n./mvnw clean install                      # both modules + ConverterSpecTest\n./mvnw dependency:tree -pl units-cli -Dverbose\njava -jar units-cli/target/units-cli-1.0.jar 5 km mi   # 5 km = 3.107 mi\n```\n\n3. Stage 4: move the same sources into `units-gradle/` and write `Units.java` in the root.\n\nOn Windows use `mvnw.cmd` instead of `./mvnw`. `target/`, `build/` and `.gradle/` are already in `.gitignore`."
     }
   }
 }

@@ -57,86 +57,168 @@ try (var socket = new MulticastSocket(4446)) {
 
 ## Stage 1: Processes and Pipes (2 pts)
 
-### Workers — a Child from the Same Program
+### 1.1. Workers — a Child from the Same Program
 
-* `kvd --worker` is a mode in which the process reads lines from stdin (`HASH <text>`) and answers on stdout (`<sha-256 hex>`) — "heavy" computation in a separate process.
-* The parent starts the child with **the same** JVM command: `ProcessHandle.current().info().command()` + `-cp` with `System.getProperty("java.class.path")`. It writes requests to `getOutputStream()`, reads answers from `getInputStream()`, and redirects the child's stderr to a file (`redirectError`).
-* ❓ Reproduce a **deadlock**: the child writes 1 MB to stderr while the parent reads only stdout. Explain why both hang (the pipe buffer size) and fix it in two ways: a separate thread for stderr and `redirectError(Redirect.DISCARD)`/to a file.
-* ❓ What happens if the parent does not close the child's stdin while the child reads until the end of the stream?
+`kvd --worker` is the mode for "heavy" computation in a separate process:
 
-### Pipelines and ProcessHandle
+| Input (stdin) | Output (stdout) |
+| --- | --- |
+| `HASH <text>` | `<sha-256 hex>` |
 
-* `ProcessBuilder.startPipeline(...)` of three processes: (Linux/macOS) `cat access.log | grep GET | wc -l`; (Windows) three copies of your program in the `--emit`, `--filter`, `--count` modes. Get the exit code of the last one.
-* `ProcInfo` prints the PID, command, start time and CPU time of the current process and all its descendants (`descendants()`), and `onExit().thenAccept(...)` reports when a child exits.
-* Bonus: a named pipe (`mkfifo` on Linux or `\\.\pipe\kv` on Windows via `RandomAccessFile`).
+The parent process:
+
+1. starts the child with **the same** JVM command: `ProcessHandle.current().info().command()` + `-cp` from `System.getProperty("java.class.path")`;
+2. writes requests into `getOutputStream()`, reads the answers from `getInputStream()`;
+3. redirects the child's stderr into a file (`redirectError`);
+4. after the last request closes the child's stdin and waits with `waitFor()`.
+
+### 1.2. A Deadlock and Its Fix
+
+1. Add a `kvd --worker --noisy` mode: before each answer the child writes 1 MB to stderr.
+2. A parent without `redirectError` reads only stdout — both processes hang. A `deadlock()` test captures this with `waitFor(3, SECONDS) == false` and destroys the child forcibly.
+3. Fix it in two ways — a test for each:
+   * a separate thread draining stderr;
+   * `redirectError(Redirect.DISCARD)` or into a file.
+
+### 1.3. Pipelines and ProcessHandle
+
+* `ProcessBuilder.startPipeline(...)` of three processes: (Linux/macOS) `cat access.log | grep GET | wc -l`; (Windows) three copies of your program in the `--emit`, `--filter`, `--count` modes. Print the exit code of the last one.
+* `ProcInfo` prints the PID, command, start time and CPU time of the current process and all its descendants (`descendants()`).
+* `onExit().thenAccept(...)` reports when a child exits.
+
+Bonus: a named pipe (`mkfifo` on Linux or `\\.\pipe\kv` on Windows via `RandomAccessFile`).
 
 ## Stage 2: Networking (1 pt)
 
-`NetInfo` is a diagnostic utility:
+`NetInfo` is a diagnostic tool. It prints:
 
-* `InetAddress.getAllByName("localhost")`, `getByName("example.com")` (DNS, all IPv4/IPv6 addresses), reverse lookup with `getCanonicalHostName()`; the resolution time of the first and a repeated lookup — ❓ why is the second faster (the JVM's DNS cache)?
-* The differences between `getLoopbackAddress()`, `getLocalHost()` and the `0.0.0.0` (wildcard) address for a server socket.
-* A list of network interfaces (`NetworkInterface.networkInterfaces()`): name, `isUp`, `isLoopback`, `supportsMulticast`, MTU, addresses.
-* URI: split `kv://admin@localhost:7000/db/0?timeout=5s#main` into its parts; `resolve`/`relativize`; encode parameter values with `URLEncoder.encode(v, UTF_8)`. ❓ How does a URI differ from a URL and why is the `new URL(String)` constructor deprecated?
+| Section | What |
+| --- | --- |
+| DNS | `InetAddress.getAllByName("localhost")`, `getByName("example.com")` (all IPv4/IPv6 addresses), `getCanonicalHostName()` |
+| DNS timing | the time of the first and of a repeated resolution of the same name (`System.nanoTime()`) |
+| special addresses | `getLoopbackAddress()`, `getLocalHost()`, `0.0.0.0` |
+| interfaces | `NetworkInterface.networkInterfaces()`: name, `isUp`, `isLoopback`, `supportsMulticast`, MTU, addresses |
+
+### URI
+
+Split `kv://admin@localhost:7000/db/0?timeout=5s#main` and print every part:
+
+```text
+scheme=kv userInfo=admin host=localhost port=7000 path=/db/0 query=timeout=5s fragment=main
+```
+
+Also:
+
+* `resolve` and `relativize` on two URIs;
+* encode parameter values with `URLEncoder.encode(v, UTF_8)`;
+* get URLs only via `URI.toURL()`, without the deprecated `new URL(String)`.
 
 ## Stage 3: TCP (3 pts)
 
-### The Protocol
+### 3.1. The Protocol
+
+A frame: an `int` length + a `byte` type + the payload.
 
 | type | Command / response | payload |
 | --- | --- | --- |
-| 1 | `GET` | key (UTF-8) |
-| 2 | `PUT` | `short` key length, key, value (bytes) |
-| 3 | `DEL` | key |
-| 4 | `KEYS` | prefix |
-| 100 | `OK` | value or empty |
+| 1 | `GET` | the key (UTF-8) |
+| 2 | `PUT` | a `short` key length, the key, the value (bytes) |
+| 3 | `DEL` | the key |
+| 4 | `KEYS` | a prefix |
+| 100 | `OK` | the value or empty |
 | 101 | `NOT_FOUND` | — |
-| 102 | `ERROR` | message |
+| 102 | `ERROR` | a message |
 
-* `FrameCodec` reads a frame from a `DataInputStream` (`readInt` + `readFully`) and from a `ByteBuffer` (for NIO). The maximum frame length is 1 MB; larger → `ProtocolException` and the connection is closed. ❓ Why is the server vulnerable without this limit?
+`FrameCodec` reads a frame from a `DataInputStream` (`readInt` + `readFully`) and from a `ByteBuffer` (for NIO). A frame over 1 MB → `ProtocolException` and the connection is closed.
 
-### BlockingServer
+### 3.2. BlockingServer
 
-* A `ServerSocket` with `backlog = 50`, `setReuseAddress(true)`, a (virtual) thread per client. `Store` is a `ConcurrentHashMap<String, byte[]>`.
-* Client socket options: `setTcpNoDelay(true)` (❓ what is Nagle's algorithm and why does it hurt a request-response protocol?), `setSoTimeout(30_000)` — idle clients are disconnected, `setKeepAlive(true)`.
-* Graceful shutdown: on Ctrl+C (a shutdown hook) `kvd` closes the `ServerSocket`, which unblocks `accept()`.
+* A `ServerSocket` with `backlog = 50`, `setReuseAddress(true)`; a virtual thread per client.
+* `Store` — a `ConcurrentHashMap<String, byte[]>`.
+* Client socket options: `setTcpNoDelay(true)`, `setSoTimeout(30_000)` (idle clients are disconnected), `setKeepAlive(true)`.
+* Ctrl+C: a shutdown hook closes the `ServerSocket`, which unblocks `accept()`.
 
-### NioServer
+### 3.3. NioServer
 
-* The same protocol on **one** thread: `ServerSocketChannel` + `Selector`, `OP_ACCEPT`/`OP_READ`/`OP_WRITE`. Each key has a connection state attached: a read buffer that accumulates incomplete frames and a queue of buffers to write.
-* **Partial-read test:** the client sends a frame one byte at a time with a 10 ms pause, and then two frames in a single `write`. The server must respond correctly in both cases.
-* ❓ Compare 1,000 concurrent clients on `BlockingServer` (platform threads), on `BlockingServer` (virtual threads) and on `NioServer`. Which would you choose today and why?
+The same protocol on **a single** thread: `ServerSocketChannel` + `Selector`, `OP_ACCEPT`/`OP_READ`/`OP_WRITE`.
 
-### KvClient
+Every key carries the connection state:
 
-* `Optional<byte[]> get(String key)`, `void put(String key, byte[] value)`, `boolean delete(String)`, `List<String> keys(String prefix)` — synchronous, over one socket. A dropped connection → one automatic reconnect attempt.
+* a read buffer that accumulates incomplete frames;
+* a queue of buffers to write.
+
+### 3.4. KvClient
+
+| Method | |
+| --- | --- |
+| `Optional<byte[]> get(String key)` | |
+| `void put(String key, byte[] value)` | |
+| `boolean delete(String key)` | |
+| `List<String> keys(String prefix)` | |
+
+Synchronous, over one socket. A dropped connection → one automatic reconnect attempt.
+
+### Tests and Measurements
+
+| Test / program | What to check |
+| --- | --- |
+| `oversizedFrame()` | a frame with a 2 MB length → the server closes the connection and keeps running |
+| `partialReads()` | the client sends a frame one byte at a time with a 10 ms pause, then two frames in one `write` — both servers answer correctly |
+| `reconnect()` | after a server restart the client's next `get` succeeds |
+| `ServerBench` (`main`) | 1,000 concurrent clients with 100 requests each: a table of time and thread count for `BlockingServer` on platform threads, on virtual threads, and for `NioServer` |
 
 ## Stage 4: UDP, Memory, Serialization (4 pts)
 
-### Discovery over UDP
+### 4.1. Discovery over UDP
 
-* `Announcer`: every 2 s the server sends the datagram `KVD 1 <host> <tcp-port>` to the multicast group `230.0.0.1:4446`; it also answers a broadcast request `WHO_IS_KVD` on port 4447.
-* `Discovery` in the client: listens to the group for up to 5 s (`MulticastSocket.joinGroup`, `setSoTimeout`) and returns the first server found; the fallback is a broadcast to `255.255.255.255:4447`.
-* `PingService` on a `DatagramChannel`: `PING <id>` → `PONG <id>`. The client makes 3 attempts with a 300 ms timeout and ignores answers with a foreign `id` (late duplicates).
-* ❓ UDP traps: what happens to a 70 KB datagram? What happens if the `DatagramPacket` buffer is smaller than the datagram? Why are order and delivery not guaranteed, and why was TCP still chosen for `kv`?
+| Component | Requirements |
+| --- | --- |
+| `Announcer` (server) | every 2 s — a `KVD 1 <host> <tcp-port>` datagram to the multicast `230.0.0.1:4446`; answers the `WHO_IS_KVD` broadcast on port 4447 |
+| `Discovery` (client) | listens to the group for up to 5 s (`MulticastSocket.joinGroup`, `setSoTimeout`), returns the first server; the fallback is a broadcast to `255.255.255.255:4447` |
+| `PingService` | `DatagramChannel`: `PING <id>` → `PONG <id>`; the client makes 3 attempts with a 300 ms timeout, answers with someone else's `id` are ignored |
 
-### MappedLog — a Log in a Memory-Mapped File
+A `truncatedDatagram()` test: a 1000-byte datagram into a `DatagramPacket` with a 100-byte buffer — `getLength()` is `100`, the rest is lost.
 
-* Every `PUT`/`DEL` operation is appended to `data/kv.log` in the format `[int len][byte op][key][value]`. The file is mapped with `FileChannel.map(READ_WRITE, 0, size)`; when full, it is doubled and mapped again.
-* On startup the server replays the state by reading the log up to the first zero `len`.
-* A `MemorySegment` variant: `channel.map(READ_WRITE, 0, size, arena)` in an `Arena.ofShared()` — writes via `segment.set(ValueLayout.JAVA_INT_UNALIGNED, offset, v)`. ❓ How is `MemorySegment` better than `MappedByteBuffer` (size > 2 GB, deterministic release)?
-* ❓ What does `force()` guarantee and what is lost on a sudden power failure without it?
+### 4.2. MappedLog — a Memory-Mapped Log
 
-### SharedCounter — Shared Memory
+* Every `PUT`/`DEL` operation is appended to `data/kv.log` in the `[int len][byte op][key][value]` format.
+* The file is mapped with `FileChannel.map(READ_WRITE, 0, size)`; when full, it doubles and is mapped again.
+* `force()` after every write.
+* On startup the server replays the state, reading the log up to the first zero `len`.
+* A `MemorySegment` variant: `channel.map(READ_WRITE, 0, size, arena)` in an `Arena.ofShared()`, writing via `segment.set(ValueLayout.JAVA_INT_UNALIGNED, offset, v)`.
 
-* Two **processes** map the same 16-byte file `stats.bin`: the server increments a request counter, and the `kvstat` utility reads and prints it once per second. For atomicity use a `VarHandle` over a `MemorySegment` (`getAndAdd`) or a `ByteBuffer` + `FileLock`. ❓ Why can plain `getInt`/`putInt` from two processes lose updates?
+A `replay()` test: write 1000 operations, close, reopen — the state is the same.
 
-### Serialization
+### 4.3. SharedCounter — Shared Memory
 
-* Values are JSON: `sealed interface Value permits Text, Num, ListValue` with the Jackson annotations `@JsonTypeInfo(use = NAME, property = "type")` and `@JsonSubTypes`. `{"type":"text","value":"Ann"}` ↔ `new Text("Ann")`.
-* `Snapshots.save/load` — a snapshot of the whole store in `snapshot.json` through an `ObjectMapper` with `INDENT_OUTPUT`, dates as ISO strings (`JavaTimeModule`, `WRITE_DATES_AS_TIMESTAMPS` disabled). Write a large snapshot **in streaming mode** with `JsonGenerator`, without building a tree in memory.
-* `Config` is read from `kvd.json`; an unknown field → an error (`FAIL_ON_UNKNOWN_PROPERTIES = true`), a missing required one → `@JsonProperty(required = true)`.
-* Do the same for `Value` with **Gson** (with `RuntimeTypeAdapterFactory` or your own `TypeAdapter`) and compare the amount of code.
-* Built-in Java serialization: `Store` has an `exportBinary` method using `ObjectOutputStream`; the cache field is `transient`, `serialVersionUID` is set explicitly. Enable an `ObjectInputFilter` (only your classes and `java.lang.*` are allowed). ❓ Why is built-in deserialization of data from the network dangerous, and why do modern applications choose JSON/Protobuf?
+Two **processes** map the same 16-byte file `stats.bin`:
+
+* the server increments the request counter;
+* the `kvstat` tool reads and prints it once a second.
+
+Atomicity — a `VarHandle` over a `MemorySegment` (`getAndAdd`) or a `ByteBuffer` + `FileLock`.
+
+A `SharedCounterCheck` program (`main`): starts 2 child processes with 100,000 increments each and prints the total — twice, with naive `getInt`/`putInt` and with the atomic variant:
+
+```text
+naive:  131072 (expected 200000)
+atomic: 200000 (expected 200000)
+```
+
+### 4.4. JSON with Jackson
+
+* `sealed interface Value permits Text, Num, ListValue` with `@JsonTypeInfo(use = NAME, property = "type")` and `@JsonSubTypes`: `{"type":"text","value":"Ann"}` ↔ `new Text("Ann")`.
+* `Snapshots.save/load` — a store snapshot in `snapshot.json`: `INDENT_OUTPUT`, dates as ISO strings (`JavaTimeModule`, `WRITE_DATES_AS_TIMESTAMPS` disabled). Write a large snapshot **as a stream** with a `JsonGenerator`.
+* `Config` from `kvd.json`: an unknown field → an error (`FAIL_ON_UNKNOWN_PROPERTIES = true`), a missing required one → `@JsonProperty(required = true)`.
+
+### 4.5. JSON with Gson
+
+The same for `Value` — with a `RuntimeTypeAdapterFactory` or your own `TypeAdapter`. A test: both libraries produce the same JSON for the same value.
+
+### 4.6. Built-in Java Serialization
+
+* `Store.exportBinary` via `ObjectOutputStream`; the cache field is `transient`, `serialVersionUID` is explicit.
+* An `ObjectInputFilter`: only your classes and `java.lang.*` are allowed.
+* A `filterRejectsForeignClass()` test: a stream with a serialized `java.util.Date` → `InvalidClassException`.
 
 Commit, tag it `lab22` and push.

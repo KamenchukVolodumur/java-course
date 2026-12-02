@@ -195,6 +195,9 @@ class TextKitTest {
     void searchAndMax() {
         assertTrue(ArrayTools.containsSorted(new int[]{1, 3, 5, 7}, 5));
         assertFalse(ArrayTools.containsSorted(new int[]{1, 3, 5, 7}, 4));
+        assertEquals(2, ArrayTools.insertionPoint(new int[]{1, 3, 5, 7}, 4));
+        assertEquals(2, ArrayTools.insertionPoint(new int[]{1, 3, 5, 7}, 5));
+        assertEquals(4, ArrayTools.insertionPoint(new int[]{1, 3, 5, 7}, 9));
         assertEquals(5, ArrayTools.max(5));
         assertEquals(7, ArrayTools.max(1, 7, 3));
     }

@@ -59,28 +59,70 @@ try (PreparedStatement ps = c.prepareStatement("SELECT * FROM links WHERE code =
 
 ## Stage 1: Domain, SOLID and Patterns (2 pts)
 
-* `ShortLink` is a record (`id`, `code`, `url`, `createdAt`, `expiresAt`, `clicks`); `boolean isExpired(Clock clock)`. Time always comes from an injected `Clock` — ❓ why not `LocalDateTime.now()`?
-* `ShortenRequest` — a **Builder** with a required `url` and optional `alias`, `ttl`, `owner`. Validation: a URL with `http`/`https` (via `URI`), `alias` matches `[A-Za-z0-9_-]{3,32}`.
-* **Strategy** `CodeGenerator`: `RandomCodeGenerator` (7 base62 characters, `SecureRandom`), `SequentialCodeGenerator` (a counter → base62), `HashCodeGenerator` (the first characters of the SHA-256 of the URL). A **Factory** `CodeGenerators.fromConfig(String name)`.
-* **ISP**: instead of one "fat" repository — `LinkReader` (`findByCode`), `LinkWriter` (`save`, `delete`), `ClickRepository`. **DIP**: `LinkService` depends only on interfaces received through its constructor.
-* **Decorator** `CachingLinkReader implements LinkReader` — wraps any `LinkReader` and caches results (an LRU of 1000 entries); `LinkService` does not know about the cache.
-* **Observer**: after every redirect, `LinkService` notifies the `ClickListener`s (`StatsListener` counts in memory, `ClickRecorder` writes to the `ClickRepository`); a listener failure does not break the redirect.
-* ❓ In `NOTES.md`, for every SOLID principle name a concrete class of your project that illustrates it and an example of a violation you avoided. Explain why `CodeGenerators` must not be a Singleton with mutable state, and where "over-engineering" would appear in the project if you added yet another layer of abstraction.
+### 1.1. The Domain
+
+| Type | Requirements |
+| --- | --- |
+| `ShortLink` | a record: `id`, `code`, `url`, `createdAt`, `expiresAt`, `clicks`; `boolean isExpired(Clock clock)` |
+| `ShortenRequest` | a **Builder**: a required `url`, optional `alias`, `ttl`, `owner` |
+
+`ShortenRequest` validation:
+
+* the URL — `http`/`https` only (via `URI`);
+* `alias` — `[A-Za-z0-9_-]{3,32}`.
+
+Time always comes from an injected `Clock`; there is no argument-less `LocalDateTime.now()` anywhere.
+
+### 1.2. Patterns
+
+| Pattern | Classes | Requirements |
+| --- | --- | --- |
+| **Strategy** | `CodeGenerator`: `RandomCodeGenerator`, `SequentialCodeGenerator`, `HashCodeGenerator` | 7 base62 characters via `SecureRandom` / a counter → base62 / the first characters of the URL's SHA-256 |
+| **Factory** | `CodeGenerators.fromConfig(String name)` | an unknown name → `IllegalArgumentException` |
+| **Decorator** | `CachingLinkReader implements LinkReader` | wraps any `LinkReader`, an LRU cache of 1000 entries; `LinkService` does not know about the cache |
+| **Observer** | `ClickListener`: `StatsListener`, `ClickRecorder` | after every visit `LinkService` notifies the listeners; a failing listener does not break the redirect |
+
+### 1.3. SOLID
+
+* **ISP**: instead of one "fat" repository — `LinkReader` (`findByCode`), `LinkWriter` (`save`, `delete`), `ClickRepository`.
+* **DIP**: `LinkService` depends only on interfaces received through its constructor.
+* `CodeGenerators` keeps no mutable state between `fromConfig` calls.
 
 ## Stage 2: Tests (2 pts)
 
-* **Base62** (alphabet `0-9A-Za-z`) — a `@ParameterizedTest` with `@CsvSource` (encoding and decoding, the boundary values `0` and `Long.MAX_VALUE`), `assertThrows` for invalid characters.
-* **LinkService** with **Mockito** (`@ExtendWith(MockitoExtension.class)`, `@Mock`, `@InjectMocks`):
-  * `when(...).thenReturn(...)`, `thenThrow(...)` — for `findByCode`, an alias conflict and a database failure;
-  * `verify(writer).save(any())`, `verify(writer, never()).save(any())` for an invalid request, `verifyNoMoreInteractions`;
-  * `ArgumentCaptor<ShortLink>` — checking that the saved link has the right `code` and `expiresAt` (with a fixed `Clock.fixed(...)`);
-  * a `spy` on `StatsListener` — checking that it is called exactly once per redirect.
-* ❓ What do you deliberately **not** mock (records, `Clock` — a real `Clock.fixed` is used, `Base62`) and why is mocking value objects a bad sign?
-* `@Nested` classes for scenarios (`WhenAliasIsTaken`, `WhenLinkExpired`), `@DisplayName`, test names in the style `resolve_returns_410_when_link_expired`.
-* `@TempDir` — a test of importing links from a CSV file; `assertTimeout` — generating 100,000 codes in < 1 s.
+### 2.1. Base62
+
+A `@ParameterizedTest` with `@CsvSource`:
+
+* encoding and decoding;
+* the edge values `0` and `Long.MAX_VALUE`;
+* `assertThrows` for invalid characters.
+
+### 2.2. LinkService with Mockito
+
+`@ExtendWith(MockitoExtension.class)`, `@Mock`, `@InjectMocks`:
+
+| Tool | What for |
+| --- | --- |
+| `when(...).thenReturn(...)`, `thenThrow(...)` | `findByCode`, an alias conflict, a database failure |
+| `verify(writer).save(any())`, `verify(writer, never()).save(any())`, `verifyNoMoreInteractions` | an invalid request saves nothing |
+| `ArgumentCaptor<ShortLink>` | the saved link has the correct `code` and `expiresAt` (with `Clock.fixed(...)`) |
+| a `spy` on `StatsListener` | called exactly once per visit |
+
+Do **not** mock records, `Clock` or `Base62` — use the real ones (`Clock.fixed`).
+
+### 2.3. Test Structure
+
+* `@Nested` classes for scenarios: `WhenAliasIsTaken`, `WhenLinkExpired`.
+* `@DisplayName`; test names in the style `resolve_returns_410_when_link_expired`.
+* `@TempDir` — importing links from a CSV file.
+* `assertTimeout` — generating 100,000 codes in < 1 s.
 * AssertJ: `extracting`, `containsExactly`, `satisfies`, `hasMessageContaining`.
-* JaCoCo: a report in `target/site/jacoco/index.html`, a `check` rule — **≥ 80%** line coverage for the `service` package; the build fails below that.
-* ❓ Check your tests against FIRST. Which one is the slowest and why?
+
+### 2.4. JaCoCo
+
+* The report at `target/site/jacoco/index.html`.
+* A `check` rule: **≥ 80%** line coverage for the `service` package; below that the build fails.
 
 ## Stage 3: JDBC (3 pts)
 
@@ -102,47 +144,136 @@ CREATE TABLE clicks (
 CREATE INDEX idx_clicks_link_at ON clicks(link_id, at);
 ```
 
-* `JdbcLinkRepository implements LinkReader, LinkWriter` — `PreparedStatement` only, the generated `id` via `RETURN_GENERATED_KEYS`, `Optional` for lookups, a `UNIQUE` violation → a domain `AliasTakenException` (by `SQLState` `23505`).
-* **SQL injection**: an integration test looks up the code `x' OR '1'='1` — the result is empty. ❓ Show (in a test with a separate "bad" implementation) that with string concatenation this query would return all links.
-* **Transaction** `recordClick(code, referrer)`: an insert into `clicks` + `UPDATE links SET clicks = clicks + 1`, atomically (`setAutoCommit(false)`, `commit`, `rollback` in `catch`). Test: if the second operation fails, nothing appears in `clicks`.
-* **Batch insert**: `importCsv(Path)` adds 10,000 links with `addBatch`/`executeBatch` in a single transaction. ❓ Compare the time with one-by-one inserts with `autoCommit = true`.
-* **Report**: the top 10 links by redirects over the last 7 days — `JOIN` + `GROUP BY` + `ORDER BY` + `LIMIT`, and the number of redirects per day for one link.
-* **Connection pool** HikariCP (`maximumPoolSize = 10`); the `DataSource` is injected into the repositories. Integration tests run on H2 in PostgreSQL mode (or on Testcontainers with PostgreSQL — optional).
-* ❓ Briefly: what would JPA/Hibernate give this project and what would you pay for it? Which N+1 problem would you get in the report?
+### 3.1. JdbcLinkRepository
+
+`JdbcLinkRepository implements LinkReader, LinkWriter`:
+
+* `PreparedStatement` only;
+* the generated `id` — via `RETURN_GENERATED_KEYS`;
+* lookups return an `Optional`;
+* a `UNIQUE` violation (`SQLState` `23505`) → the domain `AliasTakenException`.
+
+### 3.2. SQL Injection
+
+An integration test looks up the code `x' OR '1'='1`:
+
+| Implementation | Result |
+| --- | --- |
+| `JdbcLinkRepository` (`PreparedStatement`) | empty |
+| a test-only `UnsafeLinkReader` with string concatenation | **all** links |
+
+### 3.3. The recordClick Transaction
+
+`recordClick(code, referrer)` atomically:
+
+1. inserts into `clicks`;
+2. runs `UPDATE links SET clicks = clicks + 1`.
+
+`setAutoCommit(false)`, `commit`, `rollback` in `catch`. Test: the second operation fails → nothing appears in `clicks`.
+
+### 3.4. Batch Insert
+
+`importCsv(Path)` adds 10,000 links via `addBatch`/`executeBatch` in one transaction.
+
+`ImportBench` (`main`) prints the time of the batch insert and of one-by-one inserts with `autoCommit = true`.
+
+### 3.5. Reports
+
+* the top 10 links by visits over the last 7 days — `JOIN` + `GROUP BY` + `ORDER BY` + `LIMIT`;
+* the number of visits per day for one link.
+
+### 3.6. A Connection Pool
+
+* HikariCP, `maximumPoolSize = 10`; the `DataSource` is injected into the repositories.
+* Integration tests — on H2 in PostgreSQL mode (or Testcontainers with PostgreSQL — optional).
 
 ## Stage 4: HTTP, Logging, Docker (3 pts)
 
-### REST API
+### 4.1. REST API
 
-* `HttpApi` on `com.sun.net.httpserver.HttpServer` with a virtual-thread executor. JSON via Jackson (records, `JavaTimeModule`).
+`HttpApi` on `com.sun.net.httpserver.HttpServer` with a virtual-thread executor. JSON — Jackson (records, `JavaTimeModule`).
 
 | Situation | Code |
 | --- | --- |
 | link created | `201` + a `Location` header |
-| redirect | `302` + `Location` (or `301` for "permanent" links — explain the difference for caching) |
+| redirect | `302` + `Location` (`301` for "permanent" links) |
 | invalid body / URL | `400` |
-| code does not exist | `404` |
-| link expired | `410 Gone` |
-| alias taken | `409 Conflict` |
+| the code does not exist | `404` |
+| the link has expired | `410 Gone` |
+| the alias is taken | `409 Conflict` |
 | not `application/json` | `415` |
-| unexpected error | `500` without a stack trace in the body |
+| an unexpected error | `500` without a stack trace in the body |
 
-* A single error format: `{"error": "ALIAS_TAKEN", "message": "...", "requestId": "..."}`.
-* An end-to-end **e2e test** through `java.net.http.HttpClient` with `followRedirects(Redirect.NEVER)`: create → follow (check `302` and `Location`) → get the stats → delete → `404`.
-* Before creating a link, `LinkChecker` checks that the target URL is reachable with a `HEAD` request, a 2 s timeout and **retries** with exponential backoff (100, 200, 400 ms) for `429`/`503`/timeouts; `Retry-After` is respected.
+A single error format:
 
-### Logging
+```json
+{"error": "ALIAS_TAKEN", "message": "...", "requestId": "..."}
+```
 
-* SLF4J + Logback, a `logback.xml` with a console appender and a pattern containing `%X{requestId}`.
-* `RequestIdFilter` takes `X-Request-Id` from the request or generates a new one, puts it into the **MDC**, returns it in a response header and **clears the MDC in `finally`** (❓ why is this critical with a pool/virtual threads?).
-* Levels: `INFO` — creating and deleting links; `DEBUG` — cache hits/misses; `WARN` — an unreachable target URL; `ERROR` — only unexpected exceptions, with the exception object as the last argument.
-* **Do not log** full URLs with query parameters (they may contain tokens) — mask the query string: `https://example.com/path?***`. ❓ What else must never be written to logs?
+### 4.2. An e2e Test
 
-### Docker
+Via `java.net.http.HttpClient` with `followRedirects(Redirect.NEVER)`:
 
-* A **multi-stage** `Dockerfile`: a `build` stage on `maven:3.9-eclipse-temurin-21` (first `COPY pom.xml` + `dependency:go-offline` to cache the dependency layer, then `COPY src`), a `runtime` stage on `eclipse-temurin:21-jre` with an unprivileged user and `ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]`.
-* ❓ Change one line of code and rebuild the image — which layers come from the cache? Compare the image size with a single-stage build.
-* `docker-compose.yml`: services `db` (`postgres:16` with a volume and a `healthcheck` using `pg_isready`) and `app` (`depends_on: db: condition: service_healthy`, the variables `DB_URL`, `DB_USER`, `DB_PASSWORD`, `CODE_GENERATOR`, port `8080:8080`). Passwords go into `.env` (not in the repository; commit `.env.example`).
-* `docker compose up --build` → the e2e scenario with `curl` works; `docker compose down -v` cleans everything up.
+1. create a link;
+2. visit it — `302` and the correct `Location`;
+3. fetch the statistics;
+4. delete it;
+5. visit again — `404`.
+
+### 4.3. LinkChecker
+
+Before creating a link it checks that the target URL is reachable with a `HEAD` request:
+
+* a 2 s timeout;
+* **retries** with exponential backoff of 100, 200, 400 ms for `429`/`503`/timeouts;
+* the `Retry-After` header is honoured.
+
+### 4.4. Logging
+
+SLF4J + Logback, a `logback.xml` with a console appender and a pattern containing `%X{requestId}`.
+
+`RequestIdFilter`:
+
+* takes `X-Request-Id` from the request or generates a new one;
+* puts it into the **MDC** and returns it in a response header;
+* **clears the MDC in `finally`**.
+
+| Level | What to log |
+| --- | --- |
+| `INFO` | creating and deleting links |
+| `DEBUG` | cache hit/miss |
+| `WARN` | an unreachable target URL |
+| `ERROR` | only unexpected exceptions, with the exception object as the last argument |
+
+Log URLs with the query string masked: `https://example.com/path?***`.
+
+Tests:
+
+| Test | What to check |
+| --- | --- |
+| `mdcIsCleared()` | after a request is handled, `MDC.get("requestId")` in the handler thread is `null` |
+| `queryIsMasked()` | `mask("https://a.com/p?token=1")` → `https://a.com/p?***` |
+
+### 4.5. Docker
+
+**A multi-stage `Dockerfile`:**
+
+| Stage | Image | Steps |
+| --- | --- | --- |
+| `build` | `maven:3.9-eclipse-temurin-21` | `COPY pom.xml` + `dependency:go-offline` (the dependency layer), then `COPY src` and the build |
+| `runtime` | `eclipse-temurin:21-jre` | an unprivileged user; `ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]` |
+
+Check: change one line of code and rebuild — the `dependency:go-offline` step is marked `CACHED`.
+
+**`docker-compose.yml`:**
+
+| Service | Requirements |
+| --- | --- |
+| `db` | `postgres:16` with a volume and a `healthcheck` on `pg_isready` |
+| `app` | `depends_on: db: condition: service_healthy`; the variables `DB_URL`, `DB_USER`, `DB_PASSWORD`, `CODE_GENERATOR`; port `8080:8080` |
+
+* Passwords go into `.env` (not in the repository); commit `.env.example`.
+* `docker compose up --build` → the e2e scenario with `curl` works.
+* `docker compose down -v` removes everything.
 
 Commit, tag it `lab26` and push.

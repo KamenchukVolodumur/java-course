@@ -13,8 +13,9 @@ export const lab14 = {
 
 \`\`\`text
 lab14/
-├── GIT-NOTES.md            ← журнал експериментів етапів 1–2
-├── BUILD-NOTES.md          ← відповіді етапів 3–4
+├── git/
+│   ├── stage1.sh           ← етап 1: будує git-lab і друкує результати
+│   └── stage2.sh           ← етап 2
 ├── units-maven/            ← етап 3
 │   ├── pom.xml             (батьківський, packaging=pom)
 │   ├── units-core/
@@ -25,8 +26,9 @@ lab14/
 
 ### Правила
 
-* Для кожного експерименту в \`GIT-NOTES.md\` записуйте **команду** і **фрагмент виводу**, який підтверджує відповідь. Скріншоти не приймаються.
-* Етапи 1–2 виконуйте в окремому тимчасовому репозиторії \`git-lab\`, а не в репозиторії зі здачею.
+* Етапи 1–2 — це **bash-скрипти** (на Windows — Git Bash). Кожен скрипт з нуля створює тимчасовий репозиторій \`git-lab\` поруч із собою, виконує всі кроки і друкує результати. Повторний запуск видаляє старий \`git-lab\`.
+* На початку скриптів — \`set -euo pipefail\`.
+* \`git-lab\`, \`target/\`, \`build/\`, \`.gradle/\` не комітьте.
 `
     },
     {
@@ -36,9 +38,21 @@ lab14/
 робочий каталог ──add──> індекс (.git/index) ──commit──> об'єкти (.git/objects) ← refs/heads/main ← HEAD
 \`\`\`
 
-* **blob** — вміст файлу; **tree** — каталог (імена → blob/tree); **commit** — tree + батьки + автор + повідомлення. Ідентифікатор кожного об'єкта — хеш його вмісту.
-* **Гілка** — файл з хешем коміту. **HEAD** — посилання на гілку (або напряму на коміт — detached HEAD).
-* \`reset --soft\` рухає лише гілку; \`--mixed\` (за замовчуванням) ще й індекс; \`--hard\` — ще й робочий каталог.
+| Поняття | Що це |
+| --- | --- |
+| **blob** | вміст файлу |
+| **tree** | каталог: імена → blob/tree |
+| **commit** | tree + батьки + автор + повідомлення |
+| **гілка** | файл з хешем коміту |
+| **HEAD** | посилання на гілку (або напряму на коміт — detached HEAD) |
+
+Ідентифікатор кожного об'єкта — хеш його вмісту.
+
+| Команда | Гілка | Індекс | Робочий каталог |
+| --- | --- | --- | --- |
+| \`reset --soft\` | ✔ | | |
+| \`reset --mixed\` (за замовчуванням) | ✔ | ✔ | |
+| \`reset --hard\` | ✔ | ✔ | ✔ |
 
 \`\`\`xml
 <dependency>
@@ -54,42 +68,118 @@ lab14/
     {
       title: "Етап 1: Об'єкти, гілки й HEAD (2 б.)",
       content: `
-1. \`git init git-lab\`, створіть \`a.txt\` з текстом \`hello\` і **до** коміту обчисліть його хеш: \`git hash-object a.txt\`. Додайте файл до індексу й переконайтеся, що в \`.git/objects\` з'явився файл з таким іменем (перші 2 символи — каталог).
-2. Зробіть коміт. За допомогою \`git cat-file -t\` і \`git cat-file -p\` пройдіть ланцюжок **commit → tree → blob** і запишіть усі три хеші.
-3. Створіть \`b.txt\` з тим самим вмістом \`hello\` і закомітьте. ❓ Скільки нових blob-об'єктів з'явилося і чому?
-4. Перегляньте \`.git/HEAD\` і \`.git/refs/heads/main\` текстовим редактором або \`cat\`. Створіть гілку \`feature\` **без** \`git branch\` — лише записом хешу у файл \`.git/refs/heads/feature\` — і переконайтеся, що \`git branch\` її бачить.
-5. Перейдіть у стан detached HEAD (\`git switch --detach HEAD~1\`), зробіть коміт, поверніться на \`main\`. ❓ Що сталося з комітом? Як його знайти і зберегти у гілці?
+Усе нижче — кроки скрипта \`git/stage1.sh\`. Для читання об'єктів використовуйте \`git cat-file -t\`/\`-p\`, \`git rev-parse\`.
+
+### 1.1. Об'єкт до коміту
+
+1. \`git init git-lab\`, створіть \`a.txt\` з текстом \`hello\`.
+2. **До** коміту обчисліть хеш: \`git hash-object a.txt\`.
+3. Виконайте \`git add\` і перевірте, що файл \`.git/objects/<2 символи>/<решта>\` існує (\`test -f\`).
+
+\`\`\`text
+blob before commit: ce013625030ba8dba906f756967f9e9ca394464a
+stored: .git/objects/ce/013625030ba8dba906f756967f9e9ca394464a
+\`\`\`
+
+### 1.2. Ланцюжок commit → tree → blob
+
+Зробіть коміт і надрукуйте три хеші, отримані **розбором** виводу \`git cat-file -p\` (не через \`rev-parse HEAD^{tree}\`):
+
+\`\`\`text
+commit 1a2b3c...
+tree   4d5e6f...
+blob   ce0136...  a.txt
+\`\`\`
+
+### 1.3. Однаковий вміст
+
+Створіть \`b.txt\` з тим самим вмістом \`hello\` і закомітьте. Надрукуйте кількість blob-об'єктів у сховищі:
+
+\`\`\`bash
+git cat-file --batch-all-objects --batch-check | grep -c blob
+\`\`\`
+
+Очікується \`blobs: 1\`.
+
+### 1.4. Гілка без git branch
+
+Створіть гілку \`feature\` **лише** записом хешу HEAD у файл \`.git/refs/heads/feature\`. Надрукуйте \`git branch\` — у списку має бути \`feature\`.
+
+### 1.5. Порятунок detached-коміту
+
+1. \`git switch --detach HEAD~1\`, створіть файл і зробіть коміт із повідомленням \`detached work\`.
+2. Поверніться на \`main\`.
+3. Знайдіть цей коміт через \`git reflog\` і створіть на ньому гілку \`rescued\`.
+4. Надрукуйте \`git log --oneline -1 rescued\` — має бути \`detached work\`.
 `
     },
     {
       title: "Етап 2: Індекс, reset, merge, remote, .gitignore (3 б.)",
       content: `
-### Індекс і reset
+Усе нижче — кроки скрипта \`git/stage2.sh\`.
 
-1. Змініть \`a.txt\`, додайте до індексу, змініть ще раз. Порівняйте \`git diff\`, \`git diff --staged\`, \`git ls-files -s\`.
-2. Зробіть три коміти \`c1\`, \`c2\`, \`c3\`. Для кожного режиму — \`--soft\`, \`--mixed\`, \`--hard\` — виконайте \`git reset <режим> HEAD~2\` (повертаючись щоразу до \`c3\`) і заповніть таблицю:
+### 2.1. Три стани файлу
 
-| Режим | Куди вказує main | Що в індексі | Що в робочому каталозі |
-| --- | --- | --- | --- |
-| \`--soft\` | | | |
-| \`--mixed\` | | | |
-| \`--hard\` | | | |
+Змініть \`a.txt\`, додайте до індексу, змініть ще раз. Надрукуйте по черзі \`git diff\`, \`git diff --staged\` і \`git ls-files -s a.txt\` із заголовками \`--- worktree vs index\`, \`--- index vs HEAD\`, \`--- index entry\`.
 
-3. Після \`--hard\` поверніть втрачені коміти через \`git reflog\` і \`git reset --hard <хеш>\`.
+### 2.2. Таблиця режимів reset
 
-### Злиття
+Зробіть три коміти \`c1\`, \`c2\`, \`c3\`, у кожному змінюючи \`a.txt\`. Напишіть функцію \`show_reset <режим>\`, яка:
 
-4. Створіть гілку \`ff\` з одним комітом і злийте в \`main\` — переконайтеся, що це fast-forward. Повторіть з \`--no-ff\` і порівняйте \`git log --graph --oneline\`.
-5. Створіть конфлікт: у двох гілках змініть **той самий рядок** \`a.txt\`. Злийте, розв'яжіть конфлікт вручну, закомітьте. ❓ Скільки батьків у коміту злиття (\`git cat-file -p HEAD\`)? Що зберігається в \`.git/MERGE_HEAD\` під час конфлікту?
+1. повертається до \`c3\` (\`git reset --hard\`);
+2. виконує \`git reset <режим> HEAD~2\`;
+3. друкує рядок таблиці.
 
-### Віддалений репозиторій
+\`\`\`text
+mode     HEAD  staged  modified
+--soft   c1    a.txt   -
+--mixed  c1    -       a.txt
+--hard   c1    -       -
+\`\`\`
 
-6. Створіть «сервер» \`git init --bare server.git\` поруч, додайте його як \`origin\`, запуште з \`-u\`. Клонуйте у другий каталог, зробіть там коміт і запуште. У першому репозиторії виконайте спочатку \`git fetch\`, потім \`git status\` і \`git log --oneline --all\`. ❓ Чим відрізняються \`origin/main\` і \`main\` у цей момент і що зробить \`git pull\`?
+* \`HEAD\` — \`git log -1 --format=%s\`.
+* \`staged\` — \`git diff --cached --name-only\`.
+* \`modified\` — \`git diff --name-only\`.
 
-### .gitignore
+Після \`--hard\` поверніть \`c3\` через \`git reflog\` і надрукуйте \`restored: c3\`.
 
-7. Напишіть \`.gitignore\`, який ігнорує \`target/\`, \`*.class\`, \`*.log\`, але **не** ігнорує \`keep.log\`. Перевірте \`git check-ignore -v\` для чотирьох файлів.
-8. Закомітьте файл \`secret.properties\`, а потім додайте його до \`.gitignore\`. ❓ Чому Git продовжує відстежувати зміни? Виправте через \`git rm --cached\` і поясніть, чому файл залишився в історії.
+### 2.3. Злиття
+
+Побудуйте історію з трьома видами злиття:
+
+| Гілка | Як зливати | Результат |
+| --- | --- | --- |
+| \`ff\` (1 коміт) | \`git merge ff\` | fast-forward, без коміту злиття |
+| \`noff\` (1 коміт) | \`git merge --no-ff noff\` | коміт злиття з двома батьками |
+| \`conflict\` | змініть **той самий рядок** \`a.txt\`, що й у \`main\` | конфлікт |
+
+Конфлікт розв'яжіть **у скрипті**: запишіть у \`a.txt\` об'єднаний рядок, \`git add\`, \`git commit --no-edit\`.
+
+Наприкінці надрукуйте:
+
+* \`git log --graph --oneline\`;
+* \`merges: 2\` — через \`git rev-list --merges --count main\`;
+* \`parents: 2\` — кількість рядків \`parent\` у \`git cat-file -p HEAD\`.
+
+### 2.4. Віддалений репозиторій
+
+1. \`git init --bare server.git\` поруч, додайте як \`origin\`, \`git push -u origin main\`.
+2. Склонуйте в \`git-lab-2\`, зробіть там коміт і запуште.
+3. У першому репозиторії виконайте \`git fetch\` і надрукуйте \`behind: 1\` — через \`git rev-list --count main..origin/main\`.
+4. \`git pull\` — і знову \`behind: 0\`.
+
+### 2.5. .gitignore
+
+1. Напишіть \`.gitignore\`: ігнорувати \`target/\`, \`*.class\`, \`*.log\`, але **не** \`keep.log\`.
+2. Створіть \`target/x.txt\`, \`A.class\`, \`debug.log\`, \`keep.log\` і надрукуйте \`git check-ignore -v\` для кожного (\`|| true\` — для неігнорованого).
+3. Закомітьте \`secret.properties\`, потім додайте його в \`.gitignore\` і приберіть з індексу через \`git rm --cached\`.
+4. Перевірте й надрукуйте:
+
+| Перевірка | Очікується |
+| --- | --- |
+| \`git ls-files secret.properties\` | порожньо |
+| файл на диску | є |
+| \`git log --oneline -- secret.properties\` | коміт, де його додали (файл лишився в історії) |
 `
     },
     {
@@ -97,31 +187,111 @@ lab14/
       content: `
 Проєкт \`units-maven\` — конвертер одиниць довжини, маси й температури.
 
-### Структура
+### 3.1. Структура
 
-* **Батьківський \`pom.xml\`**: \`packaging=pom\`, \`<modules>\`, \`<properties>\` (\`maven.compiler.release=21\`, \`project.build.sourceEncoding=UTF-8\`, \`junit.version\`), \`<dependencyManagement>\` з версією JUnit і \`<pluginManagement>\` з версією \`maven-surefire-plugin\`.
-* **\`units-core\`** — бібліотека: \`enum Unit { METER, KILOMETER, MILE, ..., CELSIUS, FAHRENHEIT, KELVIN }\` з категорією, і \`Converter.convert(double value, Unit from, Unit to)\`. Різні категорії → \`IllegalArgumentException\`. JUnit-тести (\`test\` scope) — щонайменше 6 параметризованих випадків.
-* **\`units-cli\`** — залежить від \`units-core\` **без вказання версії** в дочірньому модулі (\`\${project.version}\`), друкує \`5 km = 3.107 mi\` для аргументів \`5 km mi\`. Збирається у виконуваний JAR (\`maven-jar-plugin\` з \`Main-Class\` + \`maven-dependency-plugin\` або \`maven-shade-plugin\`).
+**Батьківський \`pom.xml\`**
 
-### Завдання
+* \`packaging=pom\`, \`<modules>\`;
+* \`<properties>\`: \`maven.compiler.release=21\`, \`project.build.sourceEncoding=UTF-8\`, \`junit.version\`;
+* \`<dependencyManagement>\` з версією JUnit;
+* \`<pluginManagement>\` з версією \`maven-surefire-plugin\`.
 
-1. \`./mvnw clean install\` у корені збирає обидва модулі в правильному порядку. ❓ Звідки Maven знає порядок (reactor)?
-2. Додайте до \`units-core\` залежність \`org.apache.commons:commons-text:1.10.0\` (вона транзитивно тягне \`commons-lang3\`), а до \`units-cli\` — напряму \`org.apache.commons:commons-lang3:3.17.0\`. Запустіть \`./mvnw dependency:tree -pl units-cli -Dverbose\`. ❓ Яка версія \`commons-lang3\` потрапить у \`units-cli\` і за яким правилом? Що зміниться, якщо прибрати пряму залежність?
-3. Додайте \`org.jetbrains:annotations\` з областю \`provided\` і \`com.h2database:h2\` з \`runtime\`. ❓ Для кожної з чотирьох областей (\`compile\`, \`provided\`, \`runtime\`, \`test\`) вкажіть, чи доступна вона при компіляції \`main\`, при компіляції тестів, при запуску тестів і чи потрапляє в «товстий» JAR.
-4. Виконайте \`./mvnw help:effective-pom -pl units-core\` і знайдіть успадковані від Super POM значення \`sourceDirectory\`, \`outputDirectory\` і плагін, прив'язаний до фази \`test\`. ❓ Які фази виконаються командою \`./mvnw verify\` і які цілі плагінів до них прив'язані за замовчуванням для \`jar\`?
-5. Профілі: \`fast\` (вмикає \`-DskipTests\` через властивість \`skipTests\`) і \`ci\`, який **автоматично** активується, коли задано змінну середовища \`CI\`, і вмикає \`-Werror\` для компілятора. Покажіть \`./mvnw help:active-profiles\` з і без \`CI=true\`.
+**\`units-core\`** — бібліотека
+
+* \`enum Unit { METER, KILOMETER, MILE, ..., CELSIUS, FAHRENHEIT, KELVIN }\` з категорією;
+* \`Converter.convert(double value, Unit from, Unit to)\`; різні категорії → \`IllegalArgumentException\`;
+* власний \`ConverterTest\` (scope \`test\`) — щонайменше 6 параметризованих випадків.
+
+**\`units-cli\`** — консольна програма
+
+* залежить від \`units-core\` через \`\${project.version}\`;
+* \`5 km mi\` → \`5 km = 3.107 mi\`;
+* збирається у виконуваний JAR (\`maven-jar-plugin\` з \`Main-Class\` + \`maven-shade-plugin\` або \`maven-dependency-plugin\`).
+
+Перевірка: \`./mvnw clean install\` у корені збирає обидва модулі.
+
+### 3.2. Конфлікт версій
+
+1. Додайте до \`units-core\` \`org.apache.commons:commons-text:1.10.0\` — вона транзитивно тягне \`commons-lang3\`.
+2. У \`units-cli\` використайте \`StringUtils.capitalize\` з \`commons-lang3\` для назв одиниць у виводі.
+3. Зафіксуйте версію \`commons-lang3\` **3.17.0** для всіх модулів через \`<dependencyManagement>\` батьківського POM — без прямої залежності з версією в \`units-cli\`.
+4. Перевірте: \`./mvnw dependency:tree -pl units-cli -Dverbose\` показує \`commons-lang3:3.17.0\`.
+
+### 3.3. Області залежностей
+
+| Залежність | Модуль | Scope | Що з нею зробити |
+| --- | --- | --- | --- |
+| \`org.jetbrains:annotations\` | \`units-core\` | \`provided\` | позначте параметри \`Converter.convert\` анотацією \`@NotNull\` |
+| \`com.h2database:h2\` | \`units-cli\` | \`runtime\` | у коді **не** імпортуйте, лише завантажуйте за іменем |
+
+Додайте до \`units-cli\` прапорець \`--diag\`: програма перевіряє класи через \`Class.forName\` і друкує, чи є вони у фінальному JAR.
+
+\`\`\`text
+$ java -jar units-cli/target/units-cli-1.0.jar --diag
+org.h2.Driver: yes
+org.jetbrains.annotations.NotNull: no
+org.apache.commons.text.WordUtils: yes
+\`\`\`
+
+### 3.4. Плагін у фазі життєвого циклу
+
+У батьківському POM підключіть \`maven-enforcer-plugin\` з правилом \`requireJavaVersion\` (\`[21,)\`), прив'язавши ціль \`enforce\` до фази \`validate\`. Перевірте: \`./mvnw validate\` друкує виконання \`enforcer\`.
+
+### 3.5. Профілі
+
+| Профіль | Активація | Що вмикає |
+| --- | --- | --- |
+| \`fast\` | вручну, \`-Pfast\` | властивість \`skipTests=true\` |
+| \`ci\` | **автоматично**, коли задано змінну середовища \`CI\` | \`-Werror\` для компілятора |
+
+Перевірка: \`./mvnw help:active-profiles\` з і без \`CI=true\`.
 `
     },
     {
       title: "Етап 4: Gradle і запуск одного файлу (2 б.)",
       content: `
-1. Перенесіть проєкт у \`units-gradle\` з Kotlin DSL: \`settings.gradle.kts\` з \`include("units-core", "units-cli")\`, плагіни \`java-library\` і \`application\`, \`toolchain\` на Java 21.
-2. У \`units-core\` оголосіть \`commons-text\` як \`implementation\` (вона потрібна лише всередині), а \`commons-lang3\` — як \`api\`: додайте метод \`Converter.split(String input)\`, що повертає \`org.apache.commons.lang3.tuple.Pair<Double, Unit>\`, тобто тип із цієї бібліотеки з'являється в публічній сигнатурі. ❓ Яка різниця між \`api\` і \`implementation\` для модуля \`units-cli\`?
-3. Напишіть власну задачу \`printVersion\`, яка друкує версію проєкту, і задачу \`release\`, що залежить від \`build\` і \`printVersion\` (\`dependsOn\`). Покажіть граф: \`./gradlew release --dry-run\`.
-4. Порівняйте \`./gradlew :units-cli:dependencies --configuration runtimeClasspath\` з деревом Maven з етапу 3. ❓ Яку версію \`commons-lang3\` обрав Gradle і чому вона може відрізнятися від Maven?
-5. Напишіть \`Units.java\` — автономну версію конвертера в **одному** файлі без проєкту, і запустіть \`java Units.java 100 C F\`. На Linux/macOS додайте shebang \`#!/usr/bin/env -S java --source 21\`, зробіть файл виконуваним і запустіть як \`./Units 100 C F\` (файл без розширення).
+### 4.1. Той самий проєкт на Gradle
 
-Закомітьте \`units-maven\`, \`units-gradle\`, \`Units.java\`, обидва \`NOTES\` і **не** комітьте \`target/\`, \`build/\`, \`.gradle/\`. Тег \`lab14\`.
+Перенесіть проєкт у \`units-gradle\` з Kotlin DSL:
+
+* \`settings.gradle.kts\` з \`include("units-core", "units-cli")\`;
+* плагіни \`java-library\` (core) і \`application\` (cli);
+* \`toolchain\` на Java 21.
+
+### 4.2. api чи implementation
+
+У \`units-core\`:
+
+* \`commons-text\` — як \`implementation\` (потрібна лише всередині);
+* \`commons-lang3\` — як \`api\`;
+* новий метод \`Converter.split(String input)\` → \`org.apache.commons.lang3.tuple.Pair<Double, Unit>\`: \`"5km"\` → \`(5.0, KILOMETER)\`.
+
+У \`units-cli\` додайте короткий формат аргументів через \`split\`: \`./gradlew :units-cli:run --args="5km mi"\` → \`5 km = 3.107 mi\`.
+
+### 4.3. Власні задачі
+
+* \`printVersion\` — друкує версію проєкту.
+* \`release\` — залежить від \`build\` і \`printVersion\` (\`dependsOn\`).
+
+Перевірка: \`./gradlew release --dry-run\` показує порядок задач.
+
+### 4.4. Конфлікт версій у Gradle
+
+1. Увімкніть у \`units-cli\` \`configurations.all { resolutionStrategy.failOnVersionConflict() }\` і переконайтеся, що збирання падає.
+2. Розв'яжіть конфлікт так само, як у Maven: \`constraints { implementation("org.apache.commons:commons-lang3:3.17.0") }\`.
+3. \`./gradlew :units-cli:dependencies --configuration runtimeClasspath\` має показати \`3.17.0\`.
+
+### 4.5. Units.java — один файл без проєкту
+
+Напишіть \`Units.java\` — автономну версію конвертера в **одному** файлі:
+
+\`\`\`bash
+java Units.java 100 C F          # 100 C = 212.000 F
+\`\`\`
+
+На Linux/macOS додайте shebang \`#!/usr/bin/env -S java --source 21\`, збережіть копію без розширення як \`Units\`, зробіть виконуваною і запустіть \`./Units 100 C F\`.
+
+Закомітьте \`git/\`, \`units-maven\`, \`units-gradle\`, \`Units.java\` і позначте тегом \`lab14\`.
 `
     }
   ],

@@ -5,7 +5,7 @@
       { "names": ["FlightsDemo.java"], "status": { "ua": "**ваше**: п'ять симульованих постачальників уже створено", "en": "**yours**: the five simulated providers are already created" } },
       { "names": ["model/*", "FlightProvider", "SimulatedProvider", "RateService"], "status": "given" },
       { "names": ["ThreadedSearch", "Spinner", "ExecutorSearch", "AsyncSearch", "EventLoop", "MinPriceTask", "Pipeline", "PrintingSubscriber"], "status": "yours" },
-      { "names": ["PriceWatch", "UiThread", "LoadTest", "OfferStats", "OfferPublisher"], "status": { "ua": "**ваше**: порожні заготовки для вимірювань і ❓, тести їх не перевіряють", "en": "**yours**: empty stubs for the measurements and ❓, not tested" } },
+      { "names": ["PriceWatch", "UiThread", "LoadTest", "OfferStats", "OfferPublisher"], "status": { "ua": "**ваше**: порожні заготовки для вимірювань і демонстрацій, тести їх не перевіряють", "en": "**yours**: empty stubs for the measurements and demonstrations, not tested" } },
       { "names": ["src/test/java/..."], "status": "tests" }
     ],
     "jdk": 21,

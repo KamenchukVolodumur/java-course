@@ -12,8 +12,8 @@
     "mains": ["pl.mini.textkit.TextKitDemo"],
     "stages": ["stage1", "stage2", "stage3", "stage4"],
     "notes": {
-      "ua": "> Тести перевіряють приклади з таблиць «Перевірка». Відповіді на ❓ (передбачення результатів, String Pool, перевантаження, `var`) пишіть у `NOTES.md` — їх тести не бачать.",
-      "en": "> The tests check the examples from the \"Check\" tables. Write the ❓ answers (predictions, the String Pool, overloading, `var`) into `NOTES.md` — the tests do not see them."
+      "ua": "> Тести перевіряють приклади з таблиць «Перевірка». Пастки мови (передбачення результатів, String Pool, передавання параметрів, перевантаження) фіксуєте у власному `src/test/java/pl/mini/textkit/PitfallsTest.java`.",
+      "en": "> The tests check the examples from the \"Check\" tables. You pin down the language pitfalls (predictions, the String Pool, parameter passing, overloading) in your own `src/test/java/pl/mini/textkit/PitfallsTest.java`."
     }
   }
 }

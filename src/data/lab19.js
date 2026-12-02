@@ -60,51 +60,93 @@ try (FileSystem zip = FileSystems.newFileSystem(zipPath, Map.of("create", "true"
     {
       title: "Етап 1: Потоки байтів і тексту (3 б.)",
       content: `
-### Streams і декоратори
+### 1.1. Потоки і декоратори
 
-* \`long copy(InputStream in, OutputStream out, int bufferSize)\` — ручний цикл \`read(byte[])\`/\`write(byte[], 0, n)\`, повертає кількість байтів. Не закриває потоки (це обов'язок того, хто їх відкрив).
-* \`class CountingInputStream extends FilterInputStream\` — рахує прочитані байти (\`getCount()\`); перевизначте **обидва** \`read()\` і \`read(byte[], int, int)\`, а також \`skip\`.
-* \`long Checksums.crc32(Path file)\` — через \`CheckedInputStream\` з \`CRC32\`, буфер 8 КБ.
-* \`Gzip.compress(Path src, Path dst)\` і \`Gzip.decompress(Path src, Path dst)\`.
+| Метод / клас | Вимоги |
+| --- | --- |
+| \`long copy(InputStream in, OutputStream out, int bufferSize)\` | ручний цикл \`read(byte[])\`/\`write(byte[], 0, n)\`; повертає кількість байтів; потоки **не** закриває |
+| \`class CountingInputStream extends FilterInputStream\` | рахує прочитані байти (\`getCount()\`); перевизначте \`read()\`, \`read(byte[], int, int)\` і \`skip\` |
+| \`long Checksums.crc32(Path file)\` | \`CheckedInputStream\` з \`CRC32\`, буфер 8 КБ |
+| \`Gzip.compress(Path src, Path dst)\` / \`Gzip.decompress(Path src, Path dst)\` | |
 
-❓ Виміряйте час запису 20 МБ по одному байту (\`write(int)\`) у \`Files.newOutputStream\` **без** буфера і **з** \`BufferedOutputStream\`. Поясніть різницю. Що робить \`flush()\` і чому після \`close()\` він не потрібен? Що станеться з даними в буфері, якщо забути \`close()\`?
+### 1.2. Команда bkp bench
 
-### Довільний доступ
+\`bkp bench <dir>\` записує 20 МБ по одному байту (\`write(int)\`) двома способами і друкує час:
 
-* \`byte[] readRange(Path file, long offset, int length)\` — через \`RandomAccessFile\` (\`seek\` + \`readFully\`). ❓ Чому для файлу розміром 4 ГБ ручне \`skip\` на \`InputStream\` гірше за \`seek\`?
+\`\`\`text
+unbuffered: 41230 ms
+buffered:   95 ms
+\`\`\`
 
-### Текст і кодування
+* без буфера — \`Files.newOutputStream\`;
+* з буфером — \`new BufferedOutputStream(Files.newOutputStream(...))\`.
 
-* \`Charsets.convert(Path src, Charset from, Path dst, Charset to)\` — через \`InputStreamReader\`/\`OutputStreamWriter\` (або \`Files.newBufferedReader\`/\`newBufferedWriter\`).
-* \`Optional<Charset> detectBom(Path file)\` — розпізнає BOM UTF-8 (\`EF BB BF\`), UTF-16 LE/BE.
-* ❓ Збережіть рядок \`"Привіт"\` у \`windows-1251\` і прочитайте як UTF-8. Що отримаєте і чому \`Files.readString\` кидає \`MalformedInputException\`, а \`new String(bytes, UTF_8)\` — ні?
+### 1.3. Довільний доступ
+
+\`byte[] readRange(Path file, long offset, int length)\` — через \`RandomAccessFile\` (\`seek\` + \`readFully\`).
+
+### 1.4. Текст і кодування
+
+| Метод | Вимоги |
+| --- | --- |
+| \`Charsets.convert(Path src, Charset from, Path dst, Charset to)\` | \`Files.newBufferedReader\`/\`newBufferedWriter\` |
+| \`Optional<Charset> detectBom(Path file)\` | розпізнає BOM UTF-8 (\`EF BB BF\`), UTF-16 LE/BE |
+
+### Тести
+
+Додайте власний \`StreamsTest\`:
+
+| Тест | Що перевірити |
+| --- | --- |
+| \`wrongCharset()\` | \`"Привіт"\` збережено у \`windows-1251\`: \`Files.readString(file, UTF_8)\` → \`MalformedInputException\`, а \`new String(bytes, UTF_8)\` містить \`'\\uFFFD'\` |
+| \`convertRoundTrip()\` | \`windows-1251\` → \`UTF-8\` → читання дає \`"Привіт"\` |
+| \`bom()\` | файли з трьома видами BOM і без BOM |
 `
     },
     {
       title: "Етап 2: Файлова система (3 б.)",
       content: `
-### Snapshot
+### 2.1. Snapshot
 
-* \`record FileEntry(String path, long size, long modified, long crc)\`; \`path\` — відносний шлях з \`/\` як роздільником (однаковий на всіх ОС): \`root.relativize(p)\` + об'єднання \`getName(i)\`.
-* \`Snapshot.scan(Path root, Set<String> excludedDirs)\` — через \`Files.walkFileTree\` з \`SimpleFileVisitor\`: пропускає каталоги з \`excludedDirs\` (\`.git\`, \`target\`) через \`SKIP_SUBTREE\`, символьні посилання не відвідує, помилки доступу (\`visitFileFailed\`) записує в список попереджень і продовжує.
-* Розмір і час зміни беріть з \`BasicFileAttributes\`, а не окремими викликами \`Files.size\`/\`getLastModifiedTime\`. ❓ Чому?
+\`record FileEntry(String path, long size, long modified, long crc)\`: \`path\` — відносний шлях з \`/\` як роздільником на всіх ОС (\`root.relativize(p)\` + об'єднання \`getName(i)\`).
 
-### Пошук і очищення
+\`Snapshot.scan(Path root, Set<String> excludedDirs)\` через \`Files.walkFileTree\` + \`SimpleFileVisitor\`:
 
-* \`Cleanup.findOld(Path root, String glob, Duration olderThan)\` — через \`Files.find\` з \`BiPredicate<Path, BasicFileAttributes>\` і \`PathMatcher\` (\`FileSystems.getDefault().getPathMatcher("glob:**/*.tmp")\`).
-* \`Cleanup.listTop(Path dir)\` — \`DirectoryStream\` з фільтром \`"*.{zip,idx}"\`.
+* каталоги з \`excludedDirs\` (\`.git\`, \`target\`) пропускаються через \`SKIP_SUBTREE\`;
+* символьні посилання не відвідуються;
+* помилки доступу (\`visitFileFailed\`) потрапляють у список попереджень, обхід продовжується;
+* розмір і час зміни — з \`BasicFileAttributes\`, а не окремими \`Files.size\`/\`getLastModifiedTime\`.
 
-### Атрибути, шляхи, спеціальні каталоги
+### 2.2. Пошук і очищення
 
-* У \`Bkp list\` для кожної копії друкуйте розмір, час створення, власника (\`Files.getOwner\`) і, якщо ФС підтримує (\`supportedFileAttributeViews()\`), POSIX-права або DOS-атрибути.
-* \`bkp backup\` приймає відносні шляхи і \`~\`: розгорніть \`~\` через \`System.getProperty("user.home")\`, решту — \`Path.of("").toAbsolutePath()\`/\`toRealPath()\`.
-* ❓ Поясніть на прикладах різницю між \`normalize()\`, \`toAbsolutePath()\` і \`toRealPath()\`; між \`resolve\` і \`resolveSibling\`; що повертає \`Path.of("a/../b").startsWith("b")\`.
-* Легасі: у \`Bkp\` є метод, який приймає \`java.io.File\` зі «старого API». Перетворіть його на \`Path\` (\`toPath()\`) і поясніть два недоліки \`File\` (наприклад, \`delete()\` повертає \`boolean\` без причини).
+| Метод | Через |
+| --- | --- |
+| \`Cleanup.findOld(Path root, String glob, Duration olderThan)\` | \`Files.find\` + \`BiPredicate<Path, BasicFileAttributes>\` + \`PathMatcher\` (\`"glob:**/*.tmp"\`) |
+| \`Cleanup.listTop(Path dir)\` | \`DirectoryStream\` з фільтром \`"*.{zip,idx}"\` |
 
-### DiskSpace
+### 2.3. Атрибути і шляхи
 
-* Перед копіюванням \`DiskSpace.check(Path target, long needed)\` перевіряє \`FileStore.getUsableSpace()\` і кидає \`IOException("not enough space on <store>: need X MB, have Y MB")\`.
-* \`bkp list\` також друкує всі томи \`FileSystems.getDefault().getFileStores()\` з типом і вільним місцем.
+* \`bkp list\` для кожної копії друкує розмір, час створення, власника (\`Files.getOwner\`) і, якщо ФС підтримує (\`supportedFileAttributeViews()\`), POSIX-права або DOS-атрибути.
+* \`bkp backup\` приймає відносні шляхи і \`~\`: \`~\` → \`System.getProperty("user.home")\`, решта — \`toAbsolutePath()\`/\`toRealPath()\`.
+* Метод зі «старим» параметром \`java.io.File\` перепишіть на \`Path\` (\`toPath()\`).
+
+### 2.4. DiskSpace
+
+* \`DiskSpace.check(Path target, long needed)\` перевіряє \`FileStore.getUsableSpace()\`; не вистачає → \`IOException("not enough space on <store>: need X MB, have Y MB")\`.
+* \`bkp list\` друкує також усі томи \`FileSystems.getDefault().getFileStores()\` з типом і вільним місцем.
+
+### Тести: шляхи
+
+Тест \`PathsTest\` — \`assertEquals\` для кожного виразу:
+
+\`\`\`java
+Path.of("a/./b/../c").normalize()
+Path.of("a/b").resolve("c")             Path.of("a/b").resolveSibling("c")
+Path.of("a/../b").startsWith("b")       Path.of("a/../b").normalize().startsWith("b")
+Path.of("/x/y").relativize(Path.of("/x/z/w"))
+\`\`\`
+
+Для \`toRealPath()\` створіть у \`@TempDir\` файл і перевірте, що \`toRealPath()\` неіснуючого шляху → \`NoSuchFileException\`.
 `
     },
     {
@@ -124,35 +166,63 @@ long    createdAt (epoch millis)
     long    crc
 \`\`\`
 
-* \`IndexWriter\` — \`DataOutputStream(BufferedOutputStream(...))\`. Спочатку записує \`count = 0\`, далі дописує записи й **оновлює заголовок на місці** через \`RandomAccessFile\` (\`seek(6)\` + \`writeInt\`). ❓ Чому не можна просто знати \`count\` заздалегідь при потоковому скануванні дуже великого дерева?
-* \`IndexReader\` — \`DataInputStream\`; невірний \`magic\` → \`IOException("not a bkp index")\`; обрізаний файл → \`EOFException\` з повідомленням, скільки записів прочитано.
-* \`Map<String, FileEntry> IndexFile.load(Path)\` використовується в етапі 4 для пошуку змін.
-* ❓ Чому \`writeUTF\` не підходить для рядків довших за 65 535 байтів і як це обійти?
+### 3.1. IndexWriter
+
+1. \`DataOutputStream(BufferedOutputStream(...))\`.
+2. Спочатку записує \`count = 0\` і дописує записи по одному.
+3. Наприкінці **оновлює заголовок на місці** через \`RandomAccessFile\`: \`seek(6)\` + \`writeInt(count)\`.
+
+### 3.2. IndexReader
+
+| Ситуація | Результат |
+| --- | --- |
+| невірний \`magic\` | \`IOException("not a bkp index")\` |
+| обрізаний файл | \`EOFException\` з повідомленням, скільки записів прочитано |
+
+\`Map<String, FileEntry> IndexFile.load(Path)\` знадобиться на етапі 4 для пошуку змін.
+
+### Тести
+
+| Тест | Що перевірити |
+| --- | --- |
+| \`roundTrip()\` | запис і читання 1000 записів |
+| \`truncated()\` | файл, обрізаний посередині запису → \`EOFException\` |
+| \`longPath()\` | шлях довший за 65 535 байтів UTF-8 → \`UTFDataFormatException\` при записі |
 `
     },
     {
       title: "Етап 4: Архіви й стеження (2 б.)",
       content: `
-### ZipBackup
+### 4.1. ZipBackup
 
-* Порівнює поточний \`Snapshot\` з індексом попередньої копії: нові або змінені файли (інший \`size\`, \`modified\` або \`crc\`) потрапляють у \`backup-NNNN.zip\` через \`ZipOutputStream\`, з \`ZipEntry.setLastModifiedTime\`. Видалені файли перелічуються в \`deleted.txt\` усередині архіву.
-* Після запису \`ZipOutputStream\` відкрийте той самий архів як **файлову систему** (\`FileSystems.newFileSystem\`) і додайте \`manifest.properties\` (номер копії, джерело, кількість файлів, час) через \`Files.writeString\`.
-* Перша копія — повна; ❓ заповніть таблицю розмірів трьох послідовних копій після змін 1 і 5 файлів.
+1. Порівняйте поточний \`Snapshot\` з індексом попередньої копії.
+2. Нові або змінені файли (інший \`size\`, \`modified\` або \`crc\`) запишіть у \`backup-NNNN.zip\` через \`ZipOutputStream\` з \`ZipEntry.setLastModifiedTime\`.
+3. Видалені файли перелічіть у \`deleted.txt\` усередині архіву.
+4. Відкрийте той самий архів як **файлову систему** (\`FileSystems.newFileSystem\`) і додайте \`manifest.properties\`: номер копії, джерело, кількість файлів, час.
 
-### ZipRestore
+Перша копія — повна. Перевірка: після змін 1 і 5 файлів \`bkp list\` показує, що 2-га і 3-тя копії містять рівно 1 і 5 файлів.
+
+### 4.2. ZipRestore
 
 * Відновлює стан на копію N: послідовно розпаковує копії 1..N, видаляючи файли з \`deleted.txt\`.
-* **Захист від Zip Slip:** перед записом кожного запису перевірте, що \`target.resolve(name).normalize().startsWith(target)\`. Створіть «зловмисний» архів із записом \`../../evil.txt\` і покажіть, що відновлення його відхиляє.
-* \`bkp list\` читає кількість записів і \`manifest.properties\` через \`ZipFile\` (довільний доступ, без розпакування всього архіву).
+* **Захист від Zip Slip:** перед записом перевірте \`target.resolve(name).normalize().startsWith(target)\`.
+* Тест: «зловмисний» архів із записом \`../../evil.txt\` → відновлення кидає виняток, файл поза \`target\` не створюється.
+* \`bkp list\` читає кількість записів і \`manifest.properties\` через \`ZipFile\` — без розпакування всього архіву.
 
-### Watcher
+### 4.3. Watcher
 
-* \`bkp watch\` реєструє \`WatchService\` на джерелі й усіх підкаталогах (для нових каталогів — реєструє на льоту), друкує події \`ENTRY_CREATE/MODIFY/DELETE\` і запускає \`backup\` не частіше, ніж раз на 5 секунд після останньої події (debounce). Обробіть \`OVERFLOW\`.
+\`bkp watch\`:
 
-### JAR і GZIP
+* реєструє \`WatchService\` на джерелі й усіх підкаталогах; нові каталоги — на льоту;
+* друкує події \`ENTRY_CREATE/MODIFY/DELETE\`;
+* запускає \`backup\` не частіше, ніж раз на 5 секунд після останньої події (debounce);
+* обробляє \`OVERFLOW\`.
 
-* Зберіть утиліту в \`bkp.jar\` (\`jar --create --file bkp.jar --main-class pl.mini.bkp.Bkp -C target/classes .\`) і запустіть \`java -jar bkp.jar list ...\`. Прочитайте \`MANIFEST.MF\` програмно через \`JarFile.getManifest()\`.
-* Опція \`--gzip-index\` зберігає індекс стиснутим (\`.idx.gz\`) — лише додаванням декоратора \`GZIPOutputStream\`/\`GZIPInputStream\`, без змін у форматі. ❓ Чому GZIP стискає лише один потік, а для кількох файлів його поєднують з TAR?
+### 4.4. JAR і GZIP
+
+* Зберіть утиліту в \`bkp.jar\`: \`jar --create --file bkp.jar --main-class pl.mini.bkp.Bkp -C target/classes .\`, запустіть \`java -jar bkp.jar list ...\`.
+* \`bkp version\` читає \`Main-Class\` з власного \`MANIFEST.MF\` через \`JarFile.getManifest()\`.
+* Опція \`--gzip-index\` зберігає індекс як \`.idx.gz\` — лише додаванням декоратора \`GZIPOutputStream\`/\`GZIPInputStream\`, без змін у форматі.
 
 Закомітьте, позначте тегом \`lab19\` і запуште.
 `
