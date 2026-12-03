@@ -13,8 +13,8 @@
     "mains": ["pl.mini.textkit.TextKitChecks", "pl.mini.textkit.TextKitDemo"],
     "stages": ["stage1", "stage2", "stage3", "stage4"],
     "notes": {
-      "ua": "> Приклади із завдання — у `TextKitChecks`: після етапу розкоментуйте його блок `STAGE` і запустіть `main`. Пастки мови (передбачення результатів, String Pool, передавання параметрів, перевантаження) фіксуєте у власному `src/test/java/pl/mini/textkit/PitfallsTest.java`.",
-      "en": "> The examples from the task are in `TextKitChecks`: after a stage, uncomment its `STAGE` block and run `main`. You pin down the language pitfalls (predictions, the String Pool, parameter passing, overloading) in your own `src/test/java/pl/mini/textkit/PitfallsTest.java`."
+      "ua": "> Приклади із завдання — у `TextKitChecks`: після етапу розкоментуйте його блок `STAGE` і запустіть `main`. Пастки мови (передбачення результатів, String Pool, передавання параметрів, перевантаження) фіксуєте в `src/test/java/pl/mini/textkit/PitfallsTest.java`: код підготовки вже є, розкоментуйте перевірки й замініть `???` на очікуване значення.",
+      "en": "> The examples from the task are in `TextKitChecks`: after a stage, uncomment its `STAGE` block and run `main`. You pin down the language pitfalls (predictions, the String Pool, parameter passing, overloading) in `src/test/java/pl/mini/textkit/PitfallsTest.java`: the setup code is there, uncomment the checks and replace `???` with the expected value."
     }
   }
 }

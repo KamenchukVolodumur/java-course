@@ -5,7 +5,7 @@ description: Primitive types, conversions and overflow, BigDecimal and BigIntege
 
 ## Before You Start
 
-You will write a small utility library, **TextKit**: every method is a small task on one topic of the "Language Basics" chapter. Besides the library methods, you write your own `PitfallsTest`: every language "pitfall" in it is pinned down as an `assertEquals`/`assertThrows` with the correct expected value.
+You will write a small utility library, **TextKit**: every method is a small task on one topic of the "Language Basics" chapter. Besides the library methods, you fill in the `PitfallsTest` from the starter: every language "pitfall" in it must be pinned down as an `assertEquals`/`assertThrows` with the correct expected value.
 
 ```text
 src/main/java/pl/mini/textkit/
@@ -17,7 +17,7 @@ src/main/java/pl/mini/textkit/
 └── lang/      Describer.java, Params.java, package-info.java
 src/test/java/pl/mini/textkit/
 ├── TextKitTest.java          ← given
-└── PitfallsTest.java         ← yours
+└── PitfallsTest.java         ← skeleton, your expectations
 ```
 
 ### Rules
@@ -25,7 +25,7 @@ src/test/java/pl/mini/textkit/
 * Utility classes are `final`, with a private constructor and only `static` methods.
 * No Stream API (except `String.codePoints()`/`chars()` in stage 1) and no third-party libraries.
 * Check every method in `TextKitChecks`: after a stage, uncomment its `STAGE N` block and run `main`.
-* `PitfallsTest`: write the expected value first, **then** run the test. If it fails, figure out why and fix the expectation.
+* `PitfallsTest`: the setup code is already written and the checks are commented out. Uncomment a line, replace `???` with the expected value (and `assert???` with the right assert) and only **then** run the test. If it fails, figure out why and fix the expectation.
 
 ## A Quick Theory Recap
 
@@ -99,7 +99,7 @@ Uncomment the `STAGE 1` block in `TextKitChecks` and run `main`: every line prin
 
 ### PitfallsTest: Numbers
 
-Create `PitfallsTest` with a `@Test void numbers()` method. For each expression — `assertEquals(<expected>, <expression>)`:
+In `PitfallsTest`, fill in the `@Test void numbers()` method. For each expression — `assertEquals(<expected>, <expression>)`:
 
 ```java
 (byte) 200            (int) 3.99e10         (int) -0.9            (char) 65            (int) 'я'
@@ -323,7 +323,7 @@ Uncomment the `STAGE 3` block in `TextKitChecks` and run `main`: every line prin
 | `reset(sb)` | the contents of `sb` are unchanged |
 | `clear(sb)` | `sb` is empty |
 
-**`@Test void overloading()`** — declare a nested class in the test with the methods `f(int)`, `f(long)`, `f(Integer)`, `f(Object)`, `f(int...)`. Each returns its own name: `"int"`, `"long"`, … Check with `assertEquals` which method is chosen for:
+**`@Test void overloading()`** — the test already has a nested class `Overloads` with the methods `f(int)`, `f(long)`, `f(Integer)`, `f(Object)`, `f(int...)`. Each returns its own name: `"int"`, `"long"`, … Check with `assertEquals` which method is chosen for:
 
 ```java
 f(5)   f(5L)   f('a')   f((short) 1)   f(Integer.valueOf(5))   f("s")   f()
@@ -331,7 +331,7 @@ f(5)   f(5L)   f('a')   f((short) 1)   f(Integer.valueOf(5))   f("s")   f()
 
 `f(null)` does not compile — leave it commented out.
 
-**`@Test void defaults()`** — a class with uninitialized `int`, `boolean`, `char`, `double`, `String` fields; check their default values.
+**`@Test void defaults()`** — the given class `Defaults` with uninitialized `int`, `boolean`, `char`, `double`, `String` fields; check their default values.
 
 **Reading:** [Method Parameters → Method Overloading](#03-parameters/sec-4) · [Method Parameters → By Value Only](#03-parameters/sec-0)
 
