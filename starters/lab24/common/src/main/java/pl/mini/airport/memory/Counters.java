@@ -6,7 +6,10 @@ public final class Counters {
 
     public enum Variant { PLAIN, VOLATILE, SYNCHRONIZED, ATOMIC_LONG, LONG_ADDER, VAR_HANDLE }
 
-    /** Starts the threads, waits for them and returns the final value of the counter. */
+    /**
+     * Starts threads threads, each incrementing a shared counter perThread times in the variant's way,
+     * waits for them and returns the final value of the counter (the correct one is threads x perThread).
+     */
     public static long run(Variant variant, int threads, int perThread) throws InterruptedException {
         throw new UnsupportedOperationException("TODO");
     }

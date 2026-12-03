@@ -13,7 +13,10 @@ public class Calculator implements AutoCloseable {
         throw new UnsupportedOperationException("TODO");
     }
 
-    /** Parses, evaluates and notifies the listeners (onEvaluated or onError, then rethrows). */
+    /**
+     * Parses and evaluates the input, returns the result and notifies the listeners: success -&gt; onEvaluated
+     * with the input, the result and the duration; an error -&gt; onError, then the exception is rethrown.
+     */
     public double evaluate(String input, Env env) throws ParseException {
         throw new UnsupportedOperationException("TODO");
     }
@@ -22,7 +25,7 @@ public class Calculator implements AutoCloseable {
         throw new UnsupportedOperationException("TODO");
     }
 
-    /** Fires a "precision" property change with the old and new values. */
+    /** Sets the number of decimal places in results and fires a "precision" property change with the old and new values. */
     public void setPrecision(int precision) {
         throw new UnsupportedOperationException("TODO");
     }

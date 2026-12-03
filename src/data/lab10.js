@@ -134,7 +134,7 @@ public final class Database {
 }
 \`\`\`
 
-📖 **Матеріал:** [Бази даних і JDBC → Створення схеми (DDL)](#14-jdbc/sec-0-h0) · [Примітивні типи → BigDecimal і BigInteger](#03-primitive-types/sec-2)
+**Матеріал:** [Бази даних і JDBC → Створення схеми (DDL)](#14-jdbc/sec-0-h0) · [Примітивні типи → BigDecimal і BigInteger](#03-primitive-types/sec-2)
 
 ### Pesel
 
@@ -149,7 +149,7 @@ public final class Pesel {
 
 * \`schema.sql\` читайте з classpath (\`Database.class.getResourceAsStream("/schema.sql")\`) і виконуйте через \`Statement.execute\`.
 
-📖 **Матеріал:** [Records → Компактний конструктор](#05-records/sec-1-h0) · [Примітивні типи → Тип char і Unicode](#03-primitive-types/sec-4)
+**Матеріал:** [Records → Компактний конструктор](#05-records/sec-1-h0) · [Примітивні типи → Тип char і Unicode](#03-primitive-types/sec-4)
 `
     },
     {
@@ -175,7 +175,7 @@ public class DataAccessException extends RuntimeException { ... }   // unchecked
 > [!TIP]
 > \`DataAccessException\` — unchecked: сервісний шар не повинен знати про \`SQLException\`. Так працює й Spring (\`org.springframework.dao.DataAccessException\`).
 
-📖 **Матеріал:** [Бази даних і JDBC → JDBC: з'єднання і запити](#14-jdbc/sec-2) · [Бази даних і JDBC → Отримання згенерованого id](#14-jdbc/sec-2-h0) · [Бази даних і JDBC → Захист — PreparedStatement](#14-jdbc/sec-3-h0) · [Бази даних і JDBC → Патерн Repository і огляд ORM](#14-jdbc/sec-5)
+**Матеріал:** [Бази даних і JDBC → JDBC: з'єднання і запити](#14-jdbc/sec-2) · [Бази даних і JDBC → Отримання згенерованого id](#14-jdbc/sec-2-h0) · [Бази даних і JDBC → Захист — PreparedStatement](#14-jdbc/sec-3-h0) · [Бази даних і JDBC → Патерн Repository і огляд ORM](#14-jdbc/sec-5)
 `
     },
     {
@@ -191,7 +191,7 @@ public class DataAccessException extends RuntimeException { ... }   // unchecked
 > [!IMPORTANT]
 > Умова \`balance >= ?\` в самому \`UPDATE\` робить перевірку і списання **атомарними** на рівні бази. Варіант «спочатку SELECT балансу, потім UPDATE» має гонку: два паралельні перекази можуть обидва побачити достатній баланс.
 
-📖 **Матеріал:** [Бази даних і JDBC → Транзакції (ACID)](#14-jdbc/sec-4-h0) · [Винятки → Власні типи винятків](#05-exceptions/sec-5) · [Винятки → Повторне кидання та ланцюжки причин](#05-exceptions/sec-4)
+**Матеріал:** [Бази даних і JDBC → Транзакції (ACID)](#14-jdbc/sec-4-h0) · [Винятки → Власні типи винятків](#05-exceptions/sec-5) · [Винятки → Повторне кидання та ланцюжки причин](#05-exceptions/sec-4)
 
 ### Наданий інтеграційний тест (фрагмент)
 
@@ -258,7 +258,7 @@ public class ClientService {
 > [!NOTE]
 > Чому \`WARN\`, а не \`ERROR\` для «бракує коштів»? Це очікувана бізнес-ситуація, і система спрацювала правильно. \`ERROR\` означає, що комусь треба втрутитися. Якщо позначати як \`ERROR\` кожну відмову, справжні аварії загубляться серед них.
 
-📖 **Матеріал:** [Логування і Mockito → SLF4J і Logback](#14-logging-mockito/sec-1) · [Логування і Mockito → Рівні логування](#14-logging-mockito/sec-1-h0)
+**Матеріал:** [Логування і Mockito → SLF4J і Logback](#14-logging-mockito/sec-1) · [Логування і Mockito → Рівні логування](#14-logging-mockito/sec-1-h0)
 `
     },
     {
@@ -310,7 +310,7 @@ class ClientServiceTest {
 
 Закомітьте, позначте тегом \`lab10\` і запуште. Код цієї лабораторної знадобиться в лабораторній 12.
 
-📖 **Матеріал:** [Логування і Mockito → Mockito: тестування в ізоляції](#14-logging-mockito/sec-3) · [Логування і Mockito → Перевірка взаємодій](#14-logging-mockito/sec-4-h1) · [Логування і Mockito → ArgumentCaptor — що саме передали](#14-logging-mockito/sec-4-h2)
+**Матеріал:** [Логування і Mockito → Mockito: тестування в ізоляції](#14-logging-mockito/sec-3) · [Логування і Mockito → Перевірка взаємодій](#14-logging-mockito/sec-4-h1) · [Логування і Mockito → ArgumentCaptor — що саме передали](#14-logging-mockito/sec-4-h2)
 `
     }
   ]

@@ -73,7 +73,7 @@ blob before commit: ce013625030ba8dba906f756967f9e9ca394464a
 stored: .git/objects/ce/013625030ba8dba906f756967f9e9ca394464a
 ```
 
-📖 **Reading:** [Git → Objects](#02-git/sec-0-h0)
+**Reading:** [Git → Objects](#02-git/sec-0-h0)
 
 ### 1.2. The commit → tree → blob Chain
 
@@ -85,7 +85,7 @@ tree   4d5e6f...
 blob   ce0136...  a.txt
 ```
 
-📖 **Reading:** [Git → Objects](#02-git/sec-0-h0)
+**Reading:** [Git → Objects](#02-git/sec-0-h0)
 
 ### 1.3. Identical Contents
 
@@ -97,13 +97,13 @@ git cat-file --batch-all-objects --batch-check | grep -c blob
 
 Expected: `blobs: 1`.
 
-📖 **Reading:** [Git → Objects](#02-git/sec-0-h0)
+**Reading:** [Git → Objects](#02-git/sec-0-h0)
 
 ### 1.4. A Branch Without git branch
 
 Create the `feature` branch **only** by writing the HEAD hash into the file `.git/refs/heads/feature`. Print `git branch` — `feature` must be in the list.
 
-📖 **Reading:** [Git → Branches](#02-git/sec-0-h1)
+**Reading:** [Git → Branches](#02-git/sec-0-h1)
 
 ### 1.5. Rescuing a Detached Commit
 
@@ -112,7 +112,7 @@ Create the `feature` branch **only** by writing the HEAD hash into the file `.gi
 3. Find that commit with `git reflog` and create the `rescued` branch on it.
 4. Print `git log --oneline -1 rescued` — it must show `detached work`.
 
-📖 **Reading:** [Git → HEAD](#02-git/sec-0-h2)
+**Reading:** [Git → HEAD](#02-git/sec-0-h2)
 
 ## Stage 2: Index, reset, merge, remote, .gitignore
 
@@ -122,7 +122,7 @@ Everything below is a step of the `git/stage2.sh` script.
 
 Change `a.txt`, add it to the index, change it again. Print `git diff`, `git diff --staged` and `git ls-files -s a.txt` in turn with the headers `--- worktree vs index`, `--- index vs HEAD`, `--- index entry`.
 
-📖 **Reading:** [Git → The Index](#02-git/sec-0-h3)
+**Reading:** [Git → The Index](#02-git/sec-0-h3)
 
 ### 2.2. The reset Modes Table
 
@@ -145,7 +145,7 @@ mode     HEAD  staged  modified
 
 After `--hard`, bring `c3` back via `git reflog` and print `restored: c3`.
 
-📖 **Reading:** [Git → Reset](#02-git/sec-0-h4)
+**Reading:** [Git → Reset](#02-git/sec-0-h4)
 
 ### 2.3. Merging
 
@@ -165,7 +165,7 @@ At the end print:
 * `merges: 2` — via `git rev-list --merges --count main`;
 * `parents: 2` — the number of `parent` lines in `git cat-file -p HEAD`.
 
-📖 **Reading:** [Git → Merge](#02-git/sec-0-h5)
+**Reading:** [Git → Merge](#02-git/sec-0-h5)
 
 ### 2.4. A Remote Repository
 
@@ -174,7 +174,7 @@ At the end print:
 3. In the first repository run `git fetch` and print `behind: 1` — via `git rev-list --count main..origin/main`.
 4. `git pull` — and `behind: 0` again.
 
-📖 **Reading:** [Git → Remote Repositories](#02-git/sec-0-h6)
+**Reading:** [Git → Remote Repositories](#02-git/sec-0-h6)
 
 ### 2.5. .gitignore
 
@@ -189,7 +189,7 @@ At the end print:
 | the file on disk | present |
 | `git log --oneline -- secret.properties` | the commit that added it (the file stayed in history) |
 
-📖 **Reading:** [Git → .gitignore](#02-git/sec-0-h7)
+**Reading:** [Git → .gitignore](#02-git/sec-0-h7)
 
 ## Stage 3: A Multi-Module Maven Project
 
@@ -207,7 +207,7 @@ The `units-maven` project is a converter of length, mass and temperature units.
 **`units-core`** — a library
 
 * `enum Unit { METER, KILOMETER, MILE, ..., CELSIUS, FAHRENHEIT, KELVIN }` with a category;
-* `Converter.convert(double value, Unit from, Unit to)`; different categories → `IllegalArgumentException`;
+* `double Converter.convert(double value, Unit from, Unit to)` converts a value from unit `from` to unit `to` of the same category: `convert(5, KILOMETER, MILE)` → `3.107…`, `convert(100, CELSIUS, FAHRENHEIT)` → `212.0`; different categories (metres to kelvins) → `IllegalArgumentException`;
 * your own `ConverterTest` (`test` scope) — at least 6 parameterized cases.
 
 **`units-cli`** — a console program
@@ -218,7 +218,7 @@ The `units-maven` project is a converter of length, mass and temperature units.
 
 Check: `./mvnw clean install` in the root builds both modules.
 
-📖 **Reading:** [Maven and Gradle → Multi-Module Projects](#02-build-tools/sec-3) · [Maven and Gradle → The Super POM and Parent POMs](#02-build-tools/sec-2-h2) · [Maven and Gradle → Coordinates](#02-build-tools/sec-1-h0)
+**Reading:** [Maven and Gradle → Multi-Module Projects](#02-build-tools/sec-3) · [Maven and Gradle → The Super POM and Parent POMs](#02-build-tools/sec-2-h2) · [Maven and Gradle → Coordinates](#02-build-tools/sec-1-h0)
 
 ### 3.2. A Version Conflict
 
@@ -227,7 +227,7 @@ Check: `./mvnw clean install` in the root builds both modules.
 3. Pin `commons-lang3` to **3.17.0** for all modules via the parent POM's `<dependencyManagement>` — without a direct versioned dependency in `units-cli`.
 4. Check: `./mvnw dependency:tree -pl units-cli -Dverbose` shows `commons-lang3:3.17.0`.
 
-📖 **Reading:** [Maven and Gradle → Transitive Dependencies and Version Conflicts](#02-build-tools/sec-1-h3) · [Maven and Gradle → Useful Commands and Diagnostics](#02-build-tools/sec-4)
+**Reading:** [Maven and Gradle → Transitive Dependencies and Version Conflicts](#02-build-tools/sec-1-h3) · [Maven and Gradle → Useful Commands and Diagnostics](#02-build-tools/sec-4)
 
 ### 3.3. Dependency Scopes
 
@@ -245,13 +245,13 @@ org.jetbrains.annotations.NotNull: no
 org.apache.commons.text.WordUtils: yes
 ```
 
-📖 **Reading:** [Maven and Gradle → Dependencies and Their Scopes](#02-build-tools/sec-1-h2)
+**Reading:** [Maven and Gradle → Dependencies and Their Scopes](#02-build-tools/sec-1-h2)
 
 ### 3.4. A Plugin in a Lifecycle Phase
 
 In the parent POM add `maven-enforcer-plugin` with the `requireJavaVersion` rule (`[21,)`), binding the `enforce` goal to the `validate` phase. Check: `./mvnw validate` prints the `enforcer` execution.
 
-📖 **Reading:** [Maven and Gradle → Maven: Lifecycle, Phases and Goals](#02-build-tools/sec-2) · [Maven and Gradle → Plugins and Goals](#02-build-tools/sec-2-h0)
+**Reading:** [Maven and Gradle → Maven: Lifecycle, Phases and Goals](#02-build-tools/sec-2) · [Maven and Gradle → Plugins and Goals](#02-build-tools/sec-2-h0)
 
 ### 3.5. Profiles
 
@@ -262,7 +262,7 @@ In the parent POM add `maven-enforcer-plugin` with the `requireJavaVersion` rule
 
 Check: `./mvnw help:active-profiles` with and without `CI=true`.
 
-📖 **Reading:** [Maven and Gradle → Profiles — Conditional Configuration](#02-build-tools/sec-2-h1)
+**Reading:** [Maven and Gradle → Profiles — Conditional Configuration](#02-build-tools/sec-2-h1)
 
 ## Stage 4: Gradle and a Single-File Launch
 
@@ -274,7 +274,7 @@ Move the project into `units-gradle` with the Kotlin DSL:
 * the `java-library` (core) and `application` (cli) plugins;
 * a `toolchain` for Java 21.
 
-📖 **Reading:** [Maven and Gradle → Gradle](#02-build-tools/sec-5)
+**Reading:** [Maven and Gradle → Gradle](#02-build-tools/sec-5)
 
 ### 4.2. api or implementation
 
@@ -286,7 +286,7 @@ In `units-core`:
 
 In `units-cli` add a short argument format through `split`: `./gradlew :units-cli:run --args="5km mi"` → `5 km = 3.107 mi`.
 
-📖 **Reading:** [Maven and Gradle → Gradle](#02-build-tools/sec-5) · [Maven and Gradle → Dependencies and Their Scopes](#02-build-tools/sec-1-h2)
+**Reading:** [Maven and Gradle → Gradle](#02-build-tools/sec-5) · [Maven and Gradle → Dependencies and Their Scopes](#02-build-tools/sec-1-h2)
 
 ### 4.3. Custom Tasks
 
@@ -295,7 +295,7 @@ In `units-cli` add a short argument format through `split`: `./gradlew :units-cl
 
 Check: `./gradlew release --dry-run` shows the task order.
 
-📖 **Reading:** [Maven and Gradle → Tasks and the Dependency Graph](#02-build-tools/sec-5-h0)
+**Reading:** [Maven and Gradle → Tasks and the Dependency Graph](#02-build-tools/sec-5-h0)
 
 ### 4.4. A Version Conflict in Gradle
 
@@ -303,7 +303,7 @@ Check: `./gradlew release --dry-run` shows the task order.
 2. Resolve the conflict the same way as in Maven: `constraints { implementation("org.apache.commons:commons-lang3:3.17.0") }`.
 3. `./gradlew :units-cli:dependencies --configuration runtimeClasspath` must show `3.17.0`.
 
-📖 **Reading:** [Maven and Gradle → Gradle](#02-build-tools/sec-5) · [Maven and Gradle → Transitive Dependencies and Version Conflicts](#02-build-tools/sec-1-h3)
+**Reading:** [Maven and Gradle → Gradle](#02-build-tools/sec-5) · [Maven and Gradle → Transitive Dependencies and Version Conflicts](#02-build-tools/sec-1-h3)
 
 ### 4.5. Units.java — One File, No Project
 
@@ -317,4 +317,4 @@ On Linux/macOS add the shebang `#!/usr/bin/env -S java --source 21`, save a copy
 
 Commit `git/`, `units-maven`, `units-gradle`, `Units.java` and tag it `lab14`.
 
-📖 **Reading:** [Maven and Gradle → Running a Single File without a Project](#02-build-tools/sec-6)
+**Reading:** [Maven and Gradle → Running a Single File without a Project](#02-build-tools/sec-6)

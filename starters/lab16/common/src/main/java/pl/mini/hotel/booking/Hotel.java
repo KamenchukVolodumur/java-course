@@ -29,20 +29,23 @@ public class Hotel {
         throw new UnsupportedOperationException("TODO");
     }
 
-    /** An unknown room -&gt; IllegalArgumentException; the room is taken for an overlapping range -&gt; IllegalStateException. */
+    /**
+     * Books the room for the guest and returns the reservation. An unknown room -&gt; IllegalArgumentException;
+     * the room is taken for an overlapping range -&gt; IllegalStateException.
+     */
     public Reservation book(Guest guest, String roomNumber, DateRange range) {
         throw new UnsupportedOperationException("TODO");
     }
 
     /**
-     * Free rooms with enough capacity, sorted by price for the range (a local class Candidate
+     * The rooms free for the range with capacity &gt;= guests, cheapest first (a local class Candidate
      * implements Comparable&lt;Candidate&gt; and captures {@code range}).
      */
     public List<Room> findAvailable(DateRange range, int guests) {
         throw new UnsupportedOperationException("TODO");
     }
 
-    /** EnumMap: the number of reservations by the season of the arrival day. */
+    /** How many reservations fall in each season (by the arrival day); an EnumMap. */
     public Map<Season, Integer> occupancy() {
         throw new UnsupportedOperationException("TODO");
     }

@@ -61,9 +61,11 @@ After 1 s the main thread sets `stop = true`, while a worker spins `while (!stop
 
 Run the first variant without `-Xint`: the hang appears when the JIT hoists the read of `stop` out of the loop.
 
-📖 **Reading:** [Synchronization → The Java Memory Model](#12-introduction/sec-2) · [Synchronization → volatile](#12-introduction/sec-3)
+**Reading:** [Synchronization → The Java Memory Model](#12-introduction/sec-2) · [Synchronization → volatile](#12-introduction/sec-3)
 
 ### 1.2. Counters
+
+`static long Counters.run(Variant variant, int threads, int perThread)` starts `threads` threads, each incrementing a shared counter `perThread` times in the `variant` way, waits for all of them and returns the final value of the counter (the correct one is `threads × perThread`).
 
 8 threads × 10 million increments of a shared counter. The program prints a table (the median of 5 runs):
 
@@ -79,33 +81,33 @@ VarHandle.getAndAdd     ...
 
 Add a `LongAdder + sum() after each increment` row, where `sum()` is read after every increment — it must be noticeably slower.
 
-📖 **Reading:** [Synchronization → The Atomic Classes](#12-introduction/sec-5-h0) · [Synchronization → LongAdder](#12-introduction/sec-5-h2)
+**Reading:** [Synchronization → The Atomic Classes](#12-introduction/sec-5-h0) · [Synchronization → LongAdder](#12-introduction/sec-5-h2)
 
 ### 1.3. TicketIds — CAS
 
-A ticket number generator `LO-0001`, `LO-0002`, ... that **resets daily**:
+A ticket number generator that **resets daily**: each call to `String next()` returns the next number of the day — `LO-0001`, `LO-0002`, …; on the first call of a new day numbering starts again from `LO-0001`. Safe for many threads: two calls never get the same number.
 
 * the state is an `AtomicReference<State>`, `record State(LocalDate day, int seq)`;
 * updates via `compareAndSet` in a loop (or `updateAndGet`);
-* the date comes from a `Clock`, so a test can "roll over" the day.
+* the current date comes from the constructor's `Supplier<LocalDate> today`, so a test can "roll over" the day.
 
 Test: 8 threads × 10,000 numbers → all unique; after the day changes, numbering starts at `0001` again.
 
-📖 **Reading:** [Synchronization → Compare-and-Set](#12-introduction/sec-5-h1)
+**Reading:** [Synchronization → Compare-and-Set](#12-introduction/sec-5-h1)
 
 ### 1.4. LockFreeStack
 
-A Treiber stack `LockFreeStack<T>` on an `AtomicReference<Node<T>>`: `push`, `pop` (returns `Optional<T>`), with no lock at all.
+A Treiber stack `LockFreeStack<T>` on an `AtomicReference<Node<T>>`, with no lock at all: `push(T)` puts an element on top, `Optional<T> pop()` removes and returns the top element (an empty stack → `Optional.empty()`).
 
 Test: 4 threads with 1 million `push`es each, then 4 threads `pop` — no element is lost or duplicated.
 
-📖 **Reading:** [Synchronization → Compare-and-Set](#12-introduction/sec-5-h1) · [Synchronization → VarHandle](#12-introduction/sec-5-h3)
+**Reading:** [Synchronization → Compare-and-Set](#12-introduction/sec-5-h1) · [Synchronization → VarHandle](#12-introduction/sec-5-h3)
 
 ## Stage 2: Exclusive Locking
 
 ### 2.1. Gate and Transfers — a Deadlock
 
-A `Gate` has an `id` and a passenger count. `Transfers.move(Gate from, Gate to, int pax)`.
+A `Gate` has an `id` and a passenger count. The `Transfers` methods move `pax` passengers from gate `from` to gate `to`: `from` loses `pax`, `to` gains `pax`, and nobody else sees the state in between. Three versions: `moveNaive` (given), `moveOrdered`, `moveTryLock`.
 
 1. **Naively:** `synchronized (from) { synchronized (to) { ... } }`. Two threads simultaneously move `A → B` and `B → A` in a loop — the program hangs.
 2. **A watchdog:** a thread calls `ManagementFactory.getThreadMXBean().findDeadlockedThreads()` once a second and prints the participants and the locks they wait for.
@@ -114,7 +116,7 @@ A `Gate` has an `id` and a passenger count. `Transfers.move(Gate from, Gate to, 
 
 The invariant (a test for both fixes): the total number of passengers across all gates is unchanged after 1 million moves.
 
-📖 **Reading:** [Exclusive Locking → Deadlocks](#12-exclusive-locking/sec-3)
+**Reading:** [Exclusive Locking → Deadlocks](#12-exclusive-locking/sec-3)
 
 ### 2.2. A Private Lock and Reentrancy
 
@@ -122,7 +124,7 @@ The invariant (a test for both fixes): the total number of passengers across all
 * A `synchronized` method calls another `synchronized` method of the same object — without hanging.
 * For a `ReentrantLock`, print `getHoldCount()` at every nesting level.
 
-📖 **Reading:** [Exclusive Locking → Choosing the Lock Object](#12-exclusive-locking/sec-1-h0) · [Exclusive Locking → Reentrancy](#12-exclusive-locking/sec-1-h1)
+**Reading:** [Exclusive Locking → Choosing the Lock Object](#12-exclusive-locking/sec-1-h0) · [Exclusive Locking → Reentrancy](#12-exclusive-locking/sec-1-h1)
 
 ### 2.3. LockBench
 
@@ -136,17 +138,18 @@ A program with `main` prints a table for 8 threads:
 
 `SpinLock` — on an `AtomicBoolean` with `Thread.onSpinWait()`.
 
-📖 **Reading:** [Exclusive Locking → ReentrantLock](#12-exclusive-locking/sec-2) · [Exclusive Locking → Busy Waiting](#12-exclusive-locking/sec-4)
+**Reading:** [Exclusive Locking → ReentrantLock](#12-exclusive-locking/sec-2) · [Exclusive Locking → Busy Waiting](#12-exclusive-locking/sec-4)
 
 ### 2.4. DispatcherLock — Locking Across Processes
 
 The dispatcher runs as **one** instance only:
 
+* `static Optional<DispatcherLock> tryAcquire(Path file)` returns the lock if no other process holds it, otherwise `Optional.empty()`; `close()` releases the lock;
 * on startup — `FileChannel.tryLock()` on `airport.lock`;
 * a second launch prints `another dispatcher is running` and exits with code 1;
 * the lock is released on exit (try-with-resources).
 
-📖 **Reading:** [Exclusive Locking → Inter-Process Locking](#12-exclusive-locking/sec-5)
+**Reading:** [Exclusive Locking → Inter-Process Locking](#12-exclusive-locking/sec-5)
 
 ## Stage 3: Non-Exclusive Locking
 
@@ -154,6 +157,7 @@ The dispatcher runs as **one** instance only:
 
 3 runways, 20 plane threads:
 
+* `boolean tryLand(Duration timeout, Runnable landing)` — if a runway frees up within `timeout`, runs `landing`, releases the runway and returns `true`; otherwise returns `false` (the plane is holding);
 * landing — `tryAcquire(2, SECONDS)`;
 * no runway → the plane "goes around" (prints `holding`) and tries again;
 * the runway is released in `finally`.
@@ -166,7 +170,7 @@ Tests:
 | `releaseOnException()` | a plane whose landing throws still frees its runway: after all landings `availablePermits() == 3` |
 | `releaseFromAnotherThread()` | `release()` from a thread that did not call `acquire` is allowed (unlike `unlock` of someone else's `ReentrantLock` → `IllegalMonitorStateException`) |
 
-📖 **Reading:** [Non-Exclusive Locking → Semaphore](#12-shared-locking/sec-1)
+**Reading:** [Non-Exclusive Locking → Semaphore](#12-shared-locking/sec-1)
 
 ### 3.2. DepartureBoard — Readers and Writers
 
@@ -182,7 +186,7 @@ Three implementations:
 
 A `noUpgrade()` test: in a `ReentrantReadWriteLock`, trying to take the write lock while holding the read lock fails (`tryLock(100, MILLISECONDS) == false`); downgrading write → read (take read, then release write) works.
 
-📖 **Reading:** [Non-Exclusive Locking → ReentrantReadWriteLock](#12-shared-locking/sec-2) · [Non-Exclusive Locking → StampedLock](#12-shared-locking/sec-3)
+**Reading:** [Non-Exclusive Locking → ReentrantReadWriteLock](#12-shared-locking/sec-2) · [Non-Exclusive Locking → StampedLock](#12-shared-locking/sec-3)
 
 ## Stage 4: Signaling and Concurrent Collections
 
@@ -198,7 +202,7 @@ A buffer for 10 suitcases: 3 loaders put, 5 passengers take.
 
 A test for each version: 10,000 suitcases — each taken exactly once, never more than 10 in the buffer.
 
-📖 **Reading:** [Signaling → A Bounded Queue: Producer and Consumer](#12-signaling/sec-2) · [Signaling → wait and notify](#12-signaling/sec-1)
+**Reading:** [Signaling → A Bounded Queue: Producer and Consumer](#12-signaling/sec-2) · [Signaling → wait and notify](#12-signaling/sec-1)
 
 ### 4.2. Coordinating Flight Preparation
 
@@ -218,13 +222,13 @@ Tests:
 | `unparkBeforePark()` | `unpark(t)` before `park()` — the thread does not block |
 | `phaserDeregister()` | a passenger who left does not delay the move to `TAXI` |
 
-📖 **Reading:** [Signaling → CountDownLatch](#12-signaling/sec-3) · [Signaling → CyclicBarrier](#12-signaling/sec-4) · [Signaling → Phaser](#12-signaling/sec-5)
+**Reading:** [Signaling → CountDownLatch](#12-signaling/sec-3) · [Signaling → CyclicBarrier](#12-signaling/sec-4) · [Signaling → Phaser](#12-signaling/sec-5)
 
 ### 4.3. Concurrent Collections
 
 | Class | Requirements |
 | --- | --- |
-| `PassengerStats` | a `ConcurrentHashMap<String, LongAdder>` of passengers by destination: `computeIfAbsent(dest, k -> new LongAdder()).increment()`; the top 5 via `forEach`/`reduce` with a parallelism threshold |
+| `PassengerStats` | passenger counts by destination: `record(dest)` adds one passenger, `count(dest)` returns the count, `top(n)` — the `n` destinations with the most passengers (ties by name). Inside — a `ConcurrentHashMap<String, LongAdder>`: `computeIfAbsent(dest, k -> new LongAdder()).increment()`; the top via `forEach`/`reduce` with a parallelism threshold |
 | `Listeners` | board subscribers in a `CopyOnWriteArrayList` |
 | `Departures` | a `DelayQueue<ScheduledDeparture>` (`Delayed`): the dispatcher `take()`s flights exactly at departure time (accelerated time) |
 | takeoff clearance | `LinkedTransferQueue.transfer(...)` blocks until the pilot **accepts** the clearance |
@@ -244,4 +248,4 @@ Tests:
 
 Commit, tag it `lab24` and push.
 
-📖 **Reading:** [Thread-Safe Collections → ConcurrentHashMap](#12-concurrent-collections/sec-2) · [Thread-Safe Collections → Other Collections](#12-concurrent-collections/sec-3) · [Thread-Safe Collections → BlockingQueue](#12-concurrent-collections/sec-4)
+**Reading:** [Thread-Safe Collections → ConcurrentHashMap](#12-concurrent-collections/sec-2) · [Thread-Safe Collections → Other Collections](#12-concurrent-collections/sec-3) · [Thread-Safe Collections → BlockingQueue](#12-concurrent-collections/sec-4)

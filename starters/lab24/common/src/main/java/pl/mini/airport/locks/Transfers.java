@@ -5,7 +5,11 @@ import java.util.concurrent.TimeUnit;
 public final class Transfers {
     private Transfers() { }
 
-    /** Given: the naive version that deadlocks when A -&gt; B and B -&gt; A run at the same time. */
+    /**
+     * Each method moves pax passengers from gate from to gate to: from loses pax, to gains pax, and nobody
+     * sees the state in between.
+     * Given: the naive version that deadlocks when A -&gt; B and B -&gt; A run at the same time.
+     */
     public static void moveNaive(Gate from, Gate to, int pax) {
         synchronized (from) {
             synchronized (to) {

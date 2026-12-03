@@ -139,7 +139,7 @@ public final class TestRunner {
 > [!TIP]
 > Поміркуйте, чому JUnit створює новий екземпляр для кожного тесту. Якби екземпляр був один, \`addsElement\` залишив би в \`data\` чотири елементи, і результат \`freshDataEachTime\` залежав би від порядку тестів.
 
-📖 **Матеріал:** [Анотації → Оголошення анотації](#08-annotations/sec-1) · [Анотації → @Retention — як довго зберігається](#08-annotations/sec-3-h0) · [Рефлексія → Методи](#08-reflection/sec-3-h0)
+**Матеріал:** [Анотації → Оголошення анотації](#08-annotations/sec-1) · [Анотації → @Retention — як довго зберігається](#08-annotations/sec-3-h0) · [Рефлексія → Методи](#08-reflection/sec-3-h0)
 `
     },
     {
@@ -159,7 +159,7 @@ public final class TestRunner {
 * Виняток у \`@BeforeEach\` → тест провалений, рядок \`✗ name: помилка в @BeforeEach: ...\`.
 * «Підклас» перевіряйте через \`expected.isInstance(cause)\`.
 
-📖 **Матеріал:** [Рефлексія → Методи](#08-reflection/sec-3-h0) · [Винятки → Повторне кидання та ланцюжки причин](#05-exceptions/sec-4)
+**Матеріал:** [Рефлексія → Методи](#08-reflection/sec-3-h0) · [Винятки → Повторне кидання та ланцюжки причин](#05-exceptions/sec-4)
 `
     },
     {
@@ -191,7 +191,7 @@ public final class Json {
 > [!NOTE]
 > Анотація на компоненті record «розповсюджується» на поле, аксесор і параметр конструктора лише тоді, коли її \`@Target\` це дозволяє. З \`@Target(RECORD_COMPONENT)\` її видно саме через \`RecordComponent.getAnnotation\`. Так працюють анотації Jackson на records.
 
-📖 **Матеріал:** [Рефлексія → Члени класу](#08-reflection/sec-2-h1) · [Рефлексія → Власні анотації під час виконання](#08-reflection/sec-7) · [Анотації → @Target — до чого можна прикріпити](#08-annotations/sec-3-h1)
+**Матеріал:** [Рефлексія → Члени класу](#08-reflection/sec-2-h1) · [Рефлексія → Власні анотації під час виконання](#08-reflection/sec-7) · [Анотації → @Target — до чого можна прикріпити](#08-annotations/sec-3-h1)
 `
     },
     {
@@ -227,7 +227,7 @@ public final class PluginRegistry {
 > [!TIP]
 > Додатково: завантажте плагін з окремого JAR через \`URLClassLoader\` або \`ServiceLoader\` (файл \`META-INF/services/pl.mini.reflect.plugins.Plugin\`), як описано на сторінці «Модулі й завантажувачі класів».
 
-📖 **Матеріал:** [Рефлексія → Конструктори](#08-reflection/sec-3-h1) · [Модулі й завантажувачі класів → Динамічне завантаження класів](#08-modules-classloaders/sec-4) · [Модулі й завантажувачі класів → Система плагінів на ServiceLoader](#08-modules-classloaders/sec-5)
+**Матеріал:** [Рефлексія → Конструктори](#08-reflection/sec-3-h1) · [Модулі й завантажувачі класів → Динамічне завантаження класів](#08-modules-classloaders/sec-4) · [Модулі й завантажувачі класів → Система плагінів на ServiceLoader](#08-modules-classloaders/sec-5)
 `
     },
     {
@@ -250,7 +250,7 @@ public final class Proxies {
 * успіх: \`name(arg1, arg2) -> result\` (аргументи через \`String.valueOf\`, без аргументів — \`name()\`);
 * виняток: \`name(args) !! SimpleName\`, після чого **той самий** виняток прокидається далі (а не \`InvocationTargetException\` чи \`UndeclaredThrowableException\`).
 
-📖 **Матеріал:** [Рефлексія → Динамічні проксі](#08-reflection/sec-8)
+**Матеріал:** [Рефлексія → Динамічні проксі](#08-reflection/sec-8)
 
 ### cached
 
@@ -263,7 +263,7 @@ public final class Proxies {
 
 Закомітьте, позначте тегом \`lab07\` і запуште.
 
-📖 **Матеріал:** [Рефлексія → Динамічні проксі](#08-reflection/sec-8) · [Колекції → Типові ідіоми з Map](#06-collections/sec-3-h0)
+**Матеріал:** [Рефлексія → Динамічні проксі](#08-reflection/sec-8) · [Колекції → Типові ідіоми з Map](#06-collections/sec-3-h0)
 `
     }
   ]

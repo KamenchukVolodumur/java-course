@@ -72,23 +72,23 @@ vh.set(instance, 8080);
 * \`@Target\` — \`FIELD\`, \`RECORD_COMPONENT\`, \`PARAMETER\` і **\`TYPE_USE\`** (щоб писати \`List<@NotBlank String> tags\`).
 * \`message\` за замовчуванням — ключ у фігурних дужках (\`"{range.out}"\`); на етапі 4 він розв'язується через \`ResourceBundle\`.
 
-📖 **Матеріал:** [Анотації → Оголошення анотації](#08-annotations/sec-1) · [Анотації → Параметри анотацій](#08-annotations/sec-2) · [Анотації → Мета-анотації](#08-annotations/sec-3)
+**Матеріал:** [Анотації → Оголошення анотації](#08-annotations/sec-1) · [Анотації → Параметри анотацій](#08-annotations/sec-2) · [Анотації → Мета-анотації](#08-annotations/sec-3)
 
 ### 1.2. Вбудовані анотації
 
 | Де | Що зробити |
 | --- | --- |
 | старий \`Validator.check(Object)\` | \`@Deprecated(since = "2.0", forRemoval = true)\`; виклик у демо — з точковим \`@SuppressWarnings("removal")\` |
-| \`static <T> List<Violation> validateAll(T... objects)\` | \`@SafeVarargs\` |
+| \`<T> List<Violation> validateAll(T... objects)\` — перевіряє кілька об'єктів і повертає всі їхні порушення одним списком | \`@SafeVarargs\` |
 | \`ConstraintCheck\` | \`@FunctionalInterface\` |
 
-📖 **Матеріал:** [Анотації → Вбудовані анотації](#08-annotations/sec-5)
+**Матеріал:** [Анотації → Вбудовані анотації](#08-annotations/sec-5)
 
 ### 1.3. Місце виклику
 
 \`Violation\` містить поле \`origin\` — клас, метод і рядок коду, **звідки викликали** \`validate\`. Отримайте його через \`StackWalker.getInstance(RETAIN_CLASS_REFERENCE)\` і \`walk(s -> s.skip(...).findFirst())\`, пропустивши кадри самого валідатора.
 
-📖 **Матеріал:** [Анотації → Інформація про місце виклику](#08-annotations/sec-6)
+**Матеріал:** [Анотації → Інформація про місце виклику](#08-annotations/sec-6)
 
 ### Тести
 
@@ -108,7 +108,7 @@ vh.set(instance, 8080);
       content: `
 ### 2.1. Validator
 
-\`List<Violation> validate(Object obj)\`, де \`record Violation(String path, String message, Object invalidValue, String origin)\`.
+\`List<Violation> validate(Object obj)\` перевіряє всі обмеження з етапу 1 на полях об'єкта і повертає список порушень; коректний об'єкт → порожній список. \`record Violation(String path, String message, Object invalidValue, String origin)\`: шлях до поля (\`age\`, \`address.city\`, \`tags[2]\`), повідомлення, хибне значення і місце виклику. Наприклад, \`User\` з \`age = 200\` і \`@Range(min = 0, max = 150)\` → одне порушення з \`path = "age"\` і \`invalidValue = 200\`. \`message\` поки що — ключ \`"{range.out}"\`, а на етапі 4 стане текстом «має бути від 0 до 150».
 
 | Що | Як |
 | --- | --- |
@@ -116,15 +116,15 @@ vh.set(instance, 8080);
 | **records** | \`getRecordComponents()\` і accessor |
 | вкладена валідація | поле, тип якого позначений \`@Validated\`, перевіряється рекурсивно; шлях — \`address.city\` |
 | TYPE_USE | \`List<@NotBlank String> tags\`: \`field.getAnnotatedType()\` → \`AnnotatedParameterizedType\` → \`getAnnotatedActualTypeArguments()[0]\`; шлях — \`tags[2]\` |
-| параметри методів | \`validateParameters(Method m, Object[] args)\` через \`m.getParameters()\`; шлях — ім'я параметра |
+| параметри методів | \`validateParameters(Method m, Object[] args)\` — перевіряє аргументи \`args\` виклику \`m\` за анотаціями на параметрах; через \`m.getParameters()\`; шлях — ім'я параметра |
 
 Щоб ім'я параметра було \`email\`, а не \`arg0\`, увімкніть у \`pom.xml\` прапорець компілятора \`-parameters\` (\`<parameters>true</parameters>\` у \`maven-compiler-plugin\`).
 
-📖 **Матеріал:** [Рефлексія → Власні анотації під час виконання](#08-reflection/sec-7) · [Рефлексія → Члени класу](#08-reflection/sec-2-h1) · [Рефлексія → Поля і приватні члени](#08-reflection/sec-3-h2)
+**Матеріал:** [Рефлексія → Власні анотації під час виконання](#08-reflection/sec-7) · [Рефлексія → Члени класу](#08-reflection/sec-2-h1) · [Рефлексія → Поля і приватні члени](#08-reflection/sec-3-h2)
 
 ### 2.2. ObjectDescriber
 
-\`String describe(Class<?> type)\` друкує в стилі Java-оголошення, з модифікаторами (\`Modifier.toString\`):
+\`String describe(Class<?> type)\` повертає опис класу в стилі Java-оголошення: заголовок класу з надкласом та інтерфейсами, далі поля, конструктори й методи з модифікаторами (\`Modifier.toString\`) і повними типами:
 
 \`\`\`text
 public class pl.mini.app.service.UserRepository extends pl.mini.app.service.Repository<pl.mini.app.model.User, java.lang.Long>
@@ -142,7 +142,7 @@ public class pl.mini.app.service.UserRepository extends pl.mini.app.service.Repo
 * Методи відсортовані за назвою.
 * Синтетичні й bridge-методи пропущені (\`isSynthetic\`, \`isBridge\`).
 
-📖 **Матеріал:** [Рефлексія → Інформація про клас](#08-reflection/sec-2-h0) · [Рефлексія → Generics і рефлексія](#08-reflection/sec-6)
+**Матеріал:** [Рефлексія → Інформація про клас](#08-reflection/sec-2-h0) · [Рефлексія → Generics і рефлексія](#08-reflection/sec-6)
 
 ### Тести
 
@@ -166,12 +166,21 @@ UserService service = c.get(UserService.class);
 
 ### 3.1. Створення об'єктів
 
+| Метод | Що робить |
+| --- | --- |
+| \`<T> Container bind(Class<T> type, Class<? extends T> impl)\` | запам'ятовує, яку реалізацію створювати, коли просять інтерфейс \`type\` |
+| \`Container properties(Path file)\` | завантажує значення для \`@Value\` з \`.properties\`-файлу |
+| \`Container scan(Class<?>... components)\` | реєструє класи, якими керуватиме контейнер |
+| \`<T> T get(Class<T> type)\` | повертає готовий об'єкт \`type\` з усіма залежностями; невідомий тип (не зареєстрований і не прив'язаний) → \`IllegalArgumentException\` |
+
+\`bind\`, \`properties\` і \`scan\` повертають \`this\`, тож їх можна з'єднувати в ланцюжок.
+
 * \`@Component\` позначає класи, якими керує контейнер; кожен — **синглтон** у межах контейнера (кеш \`Map<Class<?>, Object>\`).
 * Конструктор — єдиний з \`@Inject\` (або єдиний публічний).
 * Аргументи розв'язуються рекурсивно; інтерфейс шукається через \`bind\`.
 * **Цикли**: \`A → B → A\` → \`IllegalStateException("dependency cycle: A -> B -> A")\` (стек у \`LinkedHashSet\`).
 
-📖 **Матеріал:** [Рефлексія → Конструктори](#08-reflection/sec-3-h1) · [Рефлексія → Члени класу](#08-reflection/sec-2-h1)
+**Матеріал:** [Рефлексія → Конструктори](#08-reflection/sec-3-h1) · [Рефлексія → Члени класу](#08-reflection/sec-2-h1)
 
 ### 3.2. @Value і @PostConstruct
 
@@ -180,7 +189,7 @@ UserService service = c.get(UserService.class);
 | \`@Value("db.url") private String url;\` | \`VarHandle\` | значення з \`app.properties\`; перетворення \`String\` → \`int\`/\`long\`/\`boolean\`/\`Duration\` за типом поля |
 | \`@PostConstruct\` | \`MethodHandle\` (\`lookup.unreflect(method)\`) | викликається після ін'єкції |
 
-📖 **Матеріал:** [Рефлексія → Поля і приватні члени](#08-reflection/sec-3-h2) · [Рефлексія → Методи](#08-reflection/sec-3-h0)
+**Матеріал:** [Рефлексія → Поля і приватні члени](#08-reflection/sec-3-h2) · [Рефлексія → Методи](#08-reflection/sec-3-h0)
 
 ### 3.3. @Timed — динамічний проксі
 
@@ -189,7 +198,7 @@ UserService service = c.get(UserService.class);
 * вимірює час кожного виклику й друкує \`UserService.register took 3 ms\`;
 * винятки цільового методу розгортаються з \`InvocationTargetException\` — назовні летить оригінальний виняток.
 
-📖 **Матеріал:** [Рефлексія → Динамічні проксі](#08-reflection/sec-8)
+**Матеріал:** [Рефлексія → Динамічні проксі](#08-reflection/sec-8)
 
 ### 3.4. ReflectionBench
 
@@ -203,7 +212,7 @@ Method.invoke:             180 ms
 
 Результат кожного виклику підсумовуйте й друкуйте, щоб JIT не викинув цикл.
 
-📖 **Матеріал:** [Рефлексія → Швидкий доступ: MethodHandle і VarHandle](#08-reflection/sec-4)
+**Матеріал:** [Рефлексія → Швидкий доступ: MethodHandle і VarHandle](#08-reflection/sec-4)
 `
     },
     {
@@ -216,7 +225,7 @@ Method.invoke:             180 ms
 * \`Validator\` приймає \`Locale\`. Для \`Locale.FRENCH\` (файлу немає) повідомлення мають бути англійськими **незалежно від мови системи** — використайте \`ResourceBundle.Control.getNoFallbackControl(FORMAT_DEFAULT)\`.
 * Конфігурацію за замовчуванням читайте через \`getClass().getResourceAsStream("/app.properties")\`.
 
-📖 **Матеріал:** [Модулі й завантажувачі класів → Локалізовані ресурси](#08-modules-classloaders/sec-2) · [Модулі й завантажувачі класів → Ресурси](#08-modules-classloaders/sec-1)
+**Матеріал:** [Модулі й завантажувачі класів → Локалізовані ресурси](#08-modules-classloaders/sec-2) · [Модулі й завантажувачі класів → Ресурси](#08-modules-classloaders/sec-1)
 
 ### 4.2. ServiceLoader
 
@@ -234,7 +243,7 @@ interface ConstraintProvider {
 
 Додавши JAR до classpath/module-path, \`@Iban\` починає працювати **без змін** у коді валідатора.
 
-📖 **Матеріал:** [Модулі й завантажувачі класів → Система плагінів на ServiceLoader](#08-modules-classloaders/sec-5)
+**Матеріал:** [Модулі й завантажувачі класів → Система плагінів на ServiceLoader](#08-modules-classloaders/sec-5)
 
 ### 4.3. Ідентичність класів
 
@@ -248,7 +257,7 @@ interface ConstraintProvider {
 
 Закривайте завантажувачі через try-with-resources.
 
-📖 **Матеріал:** [Модулі й завантажувачі класів → Ідентичність класу](#08-modules-classloaders/sec-3-h0) · [Модулі й завантажувачі класів → Динамічне завантаження класів](#08-modules-classloaders/sec-4)
+**Матеріал:** [Модулі й завантажувачі класів → Ідентичність класу](#08-modules-classloaders/sec-3-h0) · [Модулі й завантажувачі класів → Динамічне завантаження класів](#08-modules-classloaders/sec-4)
 
 ### 4.4. JPMS
 
@@ -256,7 +265,7 @@ interface ConstraintProvider {
 2. \`pl.mini.app\` **не** відкриває \`pl.mini.app.model\` — запустіть і отримайте \`InaccessibleObjectException\` при \`setAccessible\`.
 3. Виправте через \`opens pl.mini.app.model to pl.mini.validation, pl.mini.di;\`.
 
-📖 **Матеріал:** [Модулі й завантажувачі класів → Модулі JPMS](#08-modules-classloaders/sec-6) · [Рефлексія на рівні модуля і пакета](#08-reflection/sec-5)
+**Матеріал:** [Модулі й завантажувачі класів → Модулі JPMS](#08-modules-classloaders/sec-6) · [Рефлексія на рівні модуля і пакета](#08-reflection/sec-5)
 
 ### Тести
 

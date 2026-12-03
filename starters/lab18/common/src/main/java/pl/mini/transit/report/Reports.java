@@ -23,6 +23,7 @@ public class Reports {
         throw new UnsupportedOperationException("TODO");
     }
 
+    /** The number of stops in each district, districts alphabetically. */
     public TreeMap<String, Long> stopsPerDistrict() { throw new UnsupportedOperationException("TODO"); }
 
     /** The n stops with the most departures, ties broken by name. */
@@ -33,31 +34,31 @@ public class Reports {
 
     public Set<String> districtsOfType(LineType type) { throw new UnsupportedOperationException("TODO"); }
 
-    /** true -&gt; tram line numbers, false -&gt; the others. */
+    /** Line numbers split into tram (true) and the others (false). */
     public Map<Boolean, List<String>> byType() { throw new UnsupportedOperationException("TODO"); }
 
-    /** Ids of stops served by at least 2 lines. */
+    /** Ids of transfer stops: those served by at least 2 lines. */
     public Set<String> transferStops() { throw new UnsupportedOperationException("TODO"); }
 
-    /** Ids of stops shared by two lines. */
+    /** Ids of stops served by both lines a and b. */
     public Set<String> commonStops(String a, String b) { throw new UnsupportedOperationException("TODO"); }
 
     /** Ids of stops served by some line, but by no tram. */
     public Set<String> onlyBus() { throw new UnsupportedOperationException("TODO"); }
 
-    /** Intervals between consecutive departures, in minutes. */
+    /** Statistics (min, max, average, count) of the intervals in minutes between consecutive departures of the line from the stop. */
     public IntSummaryStatistics headwayStats(String line, String stop) { throw new UnsupportedOperationException("TODO"); }
 
     /** The first departure at or after t. */
     public Optional<Departure> firstAfter(String stop, LocalTime t) { throw new UnsupportedOperationException("TODO"); }
 
-    /** In descending order of length (ties by number), a LinkedHashMap. */
+    /** Line number -&gt; the number of its stops, in descending order (ties by number), a LinkedHashMap. */
     public Map<String, Integer> lineLengths() { throw new UnsupportedOperationException("TODO"); }
 
-    /** Collectors.teeing. */
+    /** The earliest and the latest departure in the whole timetable. Collectors.teeing. */
     public Span earliestAndLatest() { throw new UnsupportedOperationException("TODO"); }
 
-    /** Hops x LineType.minutesPerHop(). */
+    /** The travel time along the line from the first to the terminal stop: hops x LineType.minutesPerHop(). */
     public int totalMinutes(String line) { throw new UnsupportedOperationException("TODO"); }
 
     /** Stream.iterate(seed, hasNext, next): from, from + step, ... while not after to. */

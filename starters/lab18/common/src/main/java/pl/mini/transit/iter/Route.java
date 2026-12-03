@@ -6,7 +6,10 @@ import pl.mini.transit.model.Stop;
 import java.util.Iterator;
 import java.util.Map;
 
-/** Stores a Stop[]; the iterator is fail-fast through modCount. */
+/**
+ * The stops of one line in travel order; iteration goes from the first stop to the terminal one.
+ * Stores a Stop[]; the iterator is fail-fast through modCount.
+ */
 public class Route implements Iterable<Stop> {
 
     public Route(Line line, Map<String, Stop> stopsById) {

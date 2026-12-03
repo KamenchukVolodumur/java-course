@@ -19,7 +19,7 @@ public final class IndexFile {
     /** The offset of the count field: after the int magic and the short version. */
     public static final long COUNT_OFFSET = 6;
 
-    /** path -&gt; entry, used by ZipBackup to find changes. */
+    /** The index's entries as a map path -&gt; entry, used by ZipBackup to find changes. */
     public static Map<String, FileEntry> load(Path file) throws IOException {
         throw new UnsupportedOperationException("TODO");
     }

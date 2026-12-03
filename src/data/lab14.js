@@ -78,7 +78,7 @@ blob before commit: ce013625030ba8dba906f756967f9e9ca394464a
 stored: .git/objects/ce/013625030ba8dba906f756967f9e9ca394464a
 \`\`\`
 
-📖 **Матеріал:** [Git → Об'єкти](#02-git/sec-0-h0)
+**Матеріал:** [Git → Об'єкти](#02-git/sec-0-h0)
 
 ### 1.2. Ланцюжок commit → tree → blob
 
@@ -90,7 +90,7 @@ tree   4d5e6f...
 blob   ce0136...  a.txt
 \`\`\`
 
-📖 **Матеріал:** [Git → Об'єкти](#02-git/sec-0-h0)
+**Матеріал:** [Git → Об'єкти](#02-git/sec-0-h0)
 
 ### 1.3. Однаковий вміст
 
@@ -102,13 +102,13 @@ git cat-file --batch-all-objects --batch-check | grep -c blob
 
 Очікується \`blobs: 1\`.
 
-📖 **Матеріал:** [Git → Об'єкти](#02-git/sec-0-h0)
+**Матеріал:** [Git → Об'єкти](#02-git/sec-0-h0)
 
 ### 1.4. Гілка без git branch
 
 Створіть гілку \`feature\` **лише** записом хешу HEAD у файл \`.git/refs/heads/feature\`. Надрукуйте \`git branch\` — у списку має бути \`feature\`.
 
-📖 **Матеріал:** [Git → Гілки](#02-git/sec-0-h1)
+**Матеріал:** [Git → Гілки](#02-git/sec-0-h1)
 
 ### 1.5. Порятунок detached-коміту
 
@@ -117,7 +117,7 @@ git cat-file --batch-all-objects --batch-check | grep -c blob
 3. Знайдіть цей коміт через \`git reflog\` і створіть на ньому гілку \`rescued\`.
 4. Надрукуйте \`git log --oneline -1 rescued\` — має бути \`detached work\`.
 
-📖 **Матеріал:** [Git → HEAD](#02-git/sec-0-h2)
+**Матеріал:** [Git → HEAD](#02-git/sec-0-h2)
 `
     },
     {
@@ -129,7 +129,7 @@ git cat-file --batch-all-objects --batch-check | grep -c blob
 
 Змініть \`a.txt\`, додайте до індексу, змініть ще раз. Надрукуйте по черзі \`git diff\`, \`git diff --staged\` і \`git ls-files -s a.txt\` із заголовками \`--- worktree vs index\`, \`--- index vs HEAD\`, \`--- index entry\`.
 
-📖 **Матеріал:** [Git → Індекс](#02-git/sec-0-h3)
+**Матеріал:** [Git → Індекс](#02-git/sec-0-h3)
 
 ### 2.2. Таблиця режимів reset
 
@@ -152,7 +152,7 @@ mode     HEAD  staged  modified
 
 Після \`--hard\` поверніть \`c3\` через \`git reflog\` і надрукуйте \`restored: c3\`.
 
-📖 **Матеріал:** [Git → Reset](#02-git/sec-0-h4)
+**Матеріал:** [Git → Reset](#02-git/sec-0-h4)
 
 ### 2.3. Злиття
 
@@ -172,7 +172,7 @@ mode     HEAD  staged  modified
 * \`merges: 2\` — через \`git rev-list --merges --count main\`;
 * \`parents: 2\` — кількість рядків \`parent\` у \`git cat-file -p HEAD\`.
 
-📖 **Матеріал:** [Git → Merge](#02-git/sec-0-h5)
+**Матеріал:** [Git → Merge](#02-git/sec-0-h5)
 
 ### 2.4. Віддалений репозиторій
 
@@ -181,7 +181,7 @@ mode     HEAD  staged  modified
 3. У першому репозиторії виконайте \`git fetch\` і надрукуйте \`behind: 1\` — через \`git rev-list --count main..origin/main\`.
 4. \`git pull\` — і знову \`behind: 0\`.
 
-📖 **Матеріал:** [Git → Віддалені репозиторії](#02-git/sec-0-h6)
+**Матеріал:** [Git → Віддалені репозиторії](#02-git/sec-0-h6)
 
 ### 2.5. .gitignore
 
@@ -196,7 +196,7 @@ mode     HEAD  staged  modified
 | файл на диску | є |
 | \`git log --oneline -- secret.properties\` | коміт, де його додали (файл лишився в історії) |
 
-📖 **Матеріал:** [Git → .gitignore](#02-git/sec-0-h7)
+**Матеріал:** [Git → .gitignore](#02-git/sec-0-h7)
 `
     },
     {
@@ -216,7 +216,7 @@ mode     HEAD  staged  modified
 **\`units-core\`** — бібліотека
 
 * \`enum Unit { METER, KILOMETER, MILE, ..., CELSIUS, FAHRENHEIT, KELVIN }\` з категорією;
-* \`Converter.convert(double value, Unit from, Unit to)\`; різні категорії → \`IllegalArgumentException\`;
+* \`double Converter.convert(double value, Unit from, Unit to)\` переводить значення з одиниці \`from\` в одиницю \`to\` тієї самої категорії: \`convert(5, KILOMETER, MILE)\` → \`3.107…\`, \`convert(100, CELSIUS, FAHRENHEIT)\` → \`212.0\`; різні категорії (метри в кельвіни) → \`IllegalArgumentException\`;
 * власний \`ConverterTest\` (scope \`test\`) — щонайменше 6 параметризованих випадків.
 
 **\`units-cli\`** — консольна програма
@@ -227,7 +227,7 @@ mode     HEAD  staged  modified
 
 Перевірка: \`./mvnw clean install\` у корені збирає обидва модулі.
 
-📖 **Матеріал:** [Maven і Gradle → Багатомодульні проєкти](#02-build-tools/sec-3) · [Maven і Gradle → Super POM і батьківський POM](#02-build-tools/sec-2-h2) · [Maven і Gradle → Координати](#02-build-tools/sec-1-h0)
+**Матеріал:** [Maven і Gradle → Багатомодульні проєкти](#02-build-tools/sec-3) · [Maven і Gradle → Super POM і батьківський POM](#02-build-tools/sec-2-h2) · [Maven і Gradle → Координати](#02-build-tools/sec-1-h0)
 
 ### 3.2. Конфлікт версій
 
@@ -236,7 +236,7 @@ mode     HEAD  staged  modified
 3. Зафіксуйте версію \`commons-lang3\` **3.17.0** для всіх модулів через \`<dependencyManagement>\` батьківського POM — без прямої залежності з версією в \`units-cli\`.
 4. Перевірте: \`./mvnw dependency:tree -pl units-cli -Dverbose\` показує \`commons-lang3:3.17.0\`.
 
-📖 **Матеріал:** [Maven і Gradle → Транзитивні залежності та конфлікти версій](#02-build-tools/sec-1-h3) · [Maven і Gradle → Корисні команди та діагностика](#02-build-tools/sec-4)
+**Матеріал:** [Maven і Gradle → Транзитивні залежності та конфлікти версій](#02-build-tools/sec-1-h3) · [Maven і Gradle → Корисні команди та діагностика](#02-build-tools/sec-4)
 
 ### 3.3. Області залежностей
 
@@ -254,13 +254,13 @@ org.jetbrains.annotations.NotNull: no
 org.apache.commons.text.WordUtils: yes
 \`\`\`
 
-📖 **Матеріал:** [Maven і Gradle → Залежності та їхні області дії](#02-build-tools/sec-1-h2)
+**Матеріал:** [Maven і Gradle → Залежності та їхні області дії](#02-build-tools/sec-1-h2)
 
 ### 3.4. Плагін у фазі життєвого циклу
 
 У батьківському POM підключіть \`maven-enforcer-plugin\` з правилом \`requireJavaVersion\` (\`[21,)\`), прив'язавши ціль \`enforce\` до фази \`validate\`. Перевірте: \`./mvnw validate\` друкує виконання \`enforcer\`.
 
-📖 **Матеріал:** [Maven і Gradle → Maven: життєвий цикл, фази й цілі](#02-build-tools/sec-2) · [Maven і Gradle → Плагіни та цілі](#02-build-tools/sec-2-h0)
+**Матеріал:** [Maven і Gradle → Maven: життєвий цикл, фази й цілі](#02-build-tools/sec-2) · [Maven і Gradle → Плагіни та цілі](#02-build-tools/sec-2-h0)
 
 ### 3.5. Профілі
 
@@ -271,7 +271,7 @@ org.apache.commons.text.WordUtils: yes
 
 Перевірка: \`./mvnw help:active-profiles\` з і без \`CI=true\`.
 
-📖 **Матеріал:** [Maven і Gradle → Профілі — умовна конфігурація](#02-build-tools/sec-2-h1)
+**Матеріал:** [Maven і Gradle → Профілі — умовна конфігурація](#02-build-tools/sec-2-h1)
 `
     },
     {
@@ -285,7 +285,7 @@ org.apache.commons.text.WordUtils: yes
 * плагіни \`java-library\` (core) і \`application\` (cli);
 * \`toolchain\` на Java 21.
 
-📖 **Матеріал:** [Maven і Gradle → Gradle](#02-build-tools/sec-5)
+**Матеріал:** [Maven і Gradle → Gradle](#02-build-tools/sec-5)
 
 ### 4.2. api чи implementation
 
@@ -297,7 +297,7 @@ org.apache.commons.text.WordUtils: yes
 
 У \`units-cli\` додайте короткий формат аргументів через \`split\`: \`./gradlew :units-cli:run --args="5km mi"\` → \`5 km = 3.107 mi\`.
 
-📖 **Матеріал:** [Maven і Gradle → Gradle](#02-build-tools/sec-5) · [Maven і Gradle → Залежності та їхні області дії](#02-build-tools/sec-1-h2)
+**Матеріал:** [Maven і Gradle → Gradle](#02-build-tools/sec-5) · [Maven і Gradle → Залежності та їхні області дії](#02-build-tools/sec-1-h2)
 
 ### 4.3. Власні задачі
 
@@ -306,7 +306,7 @@ org.apache.commons.text.WordUtils: yes
 
 Перевірка: \`./gradlew release --dry-run\` показує порядок задач.
 
-📖 **Матеріал:** [Maven і Gradle → Задачі та граф залежностей](#02-build-tools/sec-5-h0)
+**Матеріал:** [Maven і Gradle → Задачі та граф залежностей](#02-build-tools/sec-5-h0)
 
 ### 4.4. Конфлікт версій у Gradle
 
@@ -314,7 +314,7 @@ org.apache.commons.text.WordUtils: yes
 2. Розв'яжіть конфлікт так само, як у Maven: \`constraints { implementation("org.apache.commons:commons-lang3:3.17.0") }\`.
 3. \`./gradlew :units-cli:dependencies --configuration runtimeClasspath\` має показати \`3.17.0\`.
 
-📖 **Матеріал:** [Maven і Gradle → Gradle](#02-build-tools/sec-5) · [Maven і Gradle → Транзитивні залежності та конфлікти версій](#02-build-tools/sec-1-h3)
+**Матеріал:** [Maven і Gradle → Gradle](#02-build-tools/sec-5) · [Maven і Gradle → Транзитивні залежності та конфлікти версій](#02-build-tools/sec-1-h3)
 
 ### 4.5. Units.java — один файл без проєкту
 
@@ -328,7 +328,7 @@ java Units.java 100 C F          # 100 C = 212.000 F
 
 Закомітьте \`git/\`, \`units-maven\`, \`units-gradle\`, \`Units.java\` і позначте тегом \`lab14\`.
 
-📖 **Матеріал:** [Maven і Gradle → Запуск одного файлу без проєкту](#02-build-tools/sec-6)
+**Матеріал:** [Maven і Gradle → Запуск одного файлу без проєкту](#02-build-tools/sec-6)
 `
     }
   ]

@@ -4,5 +4,6 @@ package pl.mini.shortener.service;
 @FunctionalInterface
 public interface CodeGenerator {
 
+    /** Returns the code for a new short link to url. */
     String next(String url);
 }

@@ -9,6 +9,7 @@ public class EventLoop implements Executor, AutoCloseable {
         throw new UnsupportedOperationException("TODO");
     }
 
+    /** Queues the task; the loop's thread runs tasks one at a time, in arrival order. */
     public void post(Runnable task) {
         throw new UnsupportedOperationException("TODO");
     }

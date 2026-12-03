@@ -6,7 +6,7 @@ public class ResultFormatter {
 
     private final int precision;
 
-    /** precision — the maximum number of digits after the decimal point. */
+    /** Formats results for people and for machines; precision — the maximum number of digits after the decimal point. */
     public ResultFormatter(int precision) {
         this.precision = precision;
     }
@@ -31,7 +31,7 @@ public class ResultFormatter {
         throw new UnsupportedOperationException("TODO");
     }
 
-    /** getPercentInstance(locale). */
+    /** A percentage in the locale's format: 0.12 -&gt; "12%". getPercentInstance(locale). */
     public String percent(double v, Locale locale) {
         throw new UnsupportedOperationException("TODO");
     }

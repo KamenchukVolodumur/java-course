@@ -71,31 +71,32 @@ String r = switch (o) {                          // зіставлення зі 
 
 **Цілі числа і переповнення**
 
-| Метод | Вимоги |
-| --- | --- |
-| \`int saturatedAdd(int a, int b)\` | при переповненні «прилипає» до \`Integer.MAX_VALUE\`/\`MIN_VALUE\`; без \`addExact\` — обчисліть у \`long\` |
-| \`byte toByteExact(int v)\` | не вміщується в \`byte\` → \`ArithmeticException("out of byte range: 200")\` |
-| \`int unsignedByte(byte b)\` | значення байта як беззнакове (0..255) |
-| \`long factorialExact(int n)\` | через \`multiplyExact\`; переповнення → \`ArithmeticException\` |
-| \`BigInteger factorial(int n)\` | без обмежень розміру |
+| Метод | Що робить | Як / обмеження |
+| --- | --- | --- |
+| \`int saturatedAdd(int a, int b)\` | повертає \`a + b\`; якщо сума не вміщується в \`int\` — повертає \`Integer.MAX_VALUE\` (або \`MIN_VALUE\` для від'ємних). \`saturatedAdd(MAX_VALUE, 1)\` → \`2147483647\` | без \`addExact\` — обчисліть у \`long\` |
+| \`byte toByteExact(int v)\` | повертає \`v\` як \`byte\`, якщо воно в межах -128..127; інакше кидає \`ArithmeticException("out of byte range: 200")\` (у повідомленні — саме \`v\`) | |
+| \`int unsignedByte(byte b)\` | повертає значення байта як беззнакове число 0..255: \`(byte) -1\` → \`255\` | |
+| \`long factorialExact(int n)\` | повертає \`n!\`; якщо результат не вміщується в \`long\` (\`n > 20\`) — кидає \`ArithmeticException\` | через \`multiplyExact\` |
+| \`BigInteger factorial(int n)\` | повертає \`n!\` будь-якого розміру: \`factorial(25)\` → \`15511210043330985984000000\` | |
 
 **Дробові числа і гроші**
 
-| Метод | Вимоги |
-| --- | --- |
-| \`double average(int... values)\` | суму рахуйте в \`long\`; порожній список → \`Double.NaN\` |
-| \`BigDecimal[] splitBill(BigDecimal total, int people)\` | частки до копійок; сума часток **точно** дорівнює \`total\`; «зайві» копійки — першим учасникам |
+| Метод | Що робить | Як / обмеження |
+| --- | --- | --- |
+| \`double average(int... values)\` | повертає середнє арифметичне аргументів: \`average(1, 2)\` → \`1.5\`; без аргументів → \`Double.NaN\` | суму рахуйте в \`long\` |
+| \`BigDecimal[] splitBill(BigDecimal total, int people)\` | ділить рахунок \`total\` на \`people\` часток з точністю до копійок; сума часток **точно** дорівнює \`total\`, «зайві» копійки отримують перші учасники: \`splitBill(100.00, 3)\` → \`[33.34, 33.33, 33.33]\` | |
 
 **Розбір і порівняння**
 
-| Метод | Вимоги |
-| --- | --- |
-| \`int parseOrDefault(String s, int def)\` | \`Integer.parseInt(s.strip())\`; \`null\` або некоректний рядок → \`def\` |
-| \`int parseBinary(String bits)\` / \`String toBinary(int v)\` | \`Integer.parseInt(s, 2)\` / \`Integer.toBinaryString\` |
-| \`boolean sameValue(Integer a, Integer b)\` | порівняння значень, безпечне для \`null\` (обидва \`null\` → \`true\`) |
-| \`int countLetters(String s)\` | кількість **кодових точок**-літер (\`codePoints()\` + \`Character.isLetter\`) |
+| Метод | Що робить | Як / обмеження |
+| --- | --- | --- |
+| \`int parseOrDefault(String s, int def)\` | повертає число з рядка \`s\` (пробіли по краях ігноруються): \`" 42 "\` → \`42\`; для \`null\` або некоректного рядка (\`"4x"\`) повертає \`def\` | \`Integer.parseInt(s.strip())\` |
+| \`int parseBinary(String bits)\` | повертає число, записане у двійковій системі: \`"1011"\` → \`11\` | \`Integer.parseInt(s, 2)\` |
+| \`String toBinary(int v)\` | повертає двійковий запис числа: \`11\` → \`"1011"\` | \`Integer.toBinaryString\` |
+| \`boolean sameValue(Integer a, Integer b)\` | \`true\`, якщо обидва містять однакове значення або обидва \`null\`: \`sameValue(128, 128)\` → \`true\` | без \`==\` для \`Integer\`; безпечно для \`null\` |
+| \`int countLetters(String s)\` | повертає кількість літер у рядку (емодзі, пробіли, знаки — не літери): \`"Їжак 🦔!"\` → \`4\` | рахуйте **кодові точки**: \`codePoints()\` + \`Character.isLetter\` |
 
-📖 **Матеріал:** [Примітивні типи → Переповнення](#03-primitive-types/sec-1-h2) · [Примітивні типи → Перетворення числових типів](#03-primitive-types/sec-1) · [Примітивні типи → Тип char і Unicode](#03-primitive-types/sec-4) · [Примітивні типи → Перетворення рядків і чисел](#03-primitive-types/sec-5)
+**Матеріал:** [Примітивні типи → Переповнення](#03-primitive-types/sec-1-h2) · [Примітивні типи → Перетворення числових типів](#03-primitive-types/sec-1) · [Примітивні типи → Тип char і Unicode](#03-primitive-types/sec-4) · [Примітивні типи → Перетворення рядків і чисел](#03-primitive-types/sec-5)
 
 ### Перевірка
 
@@ -118,7 +119,7 @@ new BigDecimal("2.50").equals(new BigDecimal("2.5"))
 * \`assertThrows(NullPointerException.class, ...)\` — автоматичне розпакування \`Integer n = null; int m = n;\`.
 * \`assertNotEquals(new BigDecimal("0.1"), new BigDecimal(0.1))\`.
 
-📖 **Матеріал:** [Примітивні типи → Числові підвищення в виразах](#03-primitive-types/sec-1-h3) · [Примітивні типи → Особливі значення дробових типів](#03-primitive-types/sec-1-h4) · [Примітивні типи → Автоупакування](#03-primitive-types/sec-6)
+**Матеріал:** [Примітивні типи → Числові підвищення в виразах](#03-primitive-types/sec-1-h3) · [Примітивні типи → Особливі значення дробових типів](#03-primitive-types/sec-1-h4) · [Примітивні типи → Автоупакування](#03-primitive-types/sec-6)
 `
     },
     {
@@ -128,19 +129,19 @@ new BigDecimal("2.50").equals(new BigDecimal("2.5"))
 
 Клас \`pl.mini.textkit.text.Strings\`.
 
-| Метод | Вимоги |
-| --- | --- |
-| \`boolean isPalindrome(String s)\` | ігнорує регістр і все, крім літер і цифр; \`StringBuilder.reverse\` |
-| \`String capitalizeWords(String s)\` | прибирає зайві пробіли; кожне слово — з великої літери, решта — малі |
-| \`String compress(String s)\` | RLE: \`"aaabccdddd"\` → \`"a3bc2d4"\`; цифри у вхідному рядку → \`IllegalArgumentException\` |
-| \`String decompress(String s)\` | зворотне до \`compress\`; лічильник може бути багатоцифровим |
-| \`String caesar(String s, int shift)\` | зсув латинських літер зі збереженням регістру; решта без змін; будь-який \`shift\` через \`Math.floorMod\` |
-| \`int countOccurrences(String text, String word)\` | з перекриттям, через \`indexOf(word, from)\` |
-| \`String escapeJson(String s)\` | \`"\` → \`\\"\`, \`\\\` → \`\\\\\`, перенос рядка → \`\\n\`, табуляція → \`\\t\` |
-| \`String table(String[] headers, String[][] rows)\` | ширина стовпця — максимальна довжина значення; без пробілів у кінці рядків (\`stripTrailing\`) |
-| \`String receipt(String customer, String[] names, double[] prices)\` | **текстовий блок** + \`String.format(Locale.ROOT, ...)\` |
+| Метод | Що робить | Як / обмеження |
+| --- | --- | --- |
+| \`boolean isPalindrome(String s)\` | \`true\`, якщо рядок читається однаково в обидва боки, якщо не зважати на регістр і все, крім літер і цифр: \`"А роза упала на лапу Азора"\` → \`true\` | \`StringBuilder.reverse\` |
+| \`String capitalizeWords(String s)\` | повертає слова через один пробіл, кожне з великої літери, решта літер — малі; пробіли на краях прибрано: \`"  hello   wORLD of java "\` → \`"Hello World Of Java"\` | |
+| \`String compress(String s)\` | стискає серії однакових символів (RLE): символ, а за ним довжина серії, якщо вона більша за 1: \`"aaabccdddd"\` → \`"a3bc2d4"\`; рядок з цифрами → \`IllegalArgumentException\` | \`StringBuilder\` |
+| \`String decompress(String s)\` | розгортає результат \`compress\` назад: \`"a3bc2d4"\` → \`"aaabccdddd"\`, \`"x12"\` → 12 літер \`x\` | лічильник може мати кілька цифр |
+| \`String caesar(String s, int shift)\` | шифр Цезаря: зсуває кожну латинську літеру на \`shift\` позицій по колу алфавіту, регістр зберігається, решта символів без змін: \`("Hello, World!", 3)\` → \`"Khoor, Zruog!"\`; \`shift\` може бути від'ємним або більшим за 26 | \`Math.floorMod\` |
+| \`int countOccurrences(String text, String word)\` | повертає, скільки разів \`word\` трапляється в \`text\`, враховуючи перекриття: \`("aaaa", "aa")\` → \`3\` | цикл з \`indexOf(word, from)\` |
+| \`String escapeJson(String s)\` | повертає рядок, придатний для JSON-літерала: \`"\` → \`\\"\`, \`\\\` → \`\\\\\`, перенос рядка → \`\\n\`, табуляція → \`\\t\`; решта символів без змін | |
+| \`String table(String[] headers, String[][] rows)\` | будує текстову таблицю: рядок заголовків, лінія з \`-\` (на стиках стовпців — \`+\`), далі рядки даних; стовпці розділені \`" \\| "\`, кожне значення доповнене пробілами справа до ширини стовпця. Приклад — нижче, у «Перевірці» | ширина стовпця — найдовше значення в ньому (разом із заголовком); без пробілів у кінці рядків (\`stripTrailing\`) |
+| \`String receipt(String customer, String[] names, double[] prices)\` | будує чек: заголовок \`=== RECEIPT ===\`, рядок \`Customer: …\`, по рядку на товар і рядок \`Total:\` із сумою цін. Приклад — нижче, у «Перевірці» | **текстовий блок** + \`String.format(Locale.ROOT, ...)\`; товари й підсумок — у форматі \`%-10s%7.2f\` |
 
-📖 **Матеріал:** [Рядки → Основні методи](#03-strings/sec-4) · [Рядки → Змінювані рядки: StringBuilder](#03-strings/sec-3) · [Рядки → Форматування рядків](#03-strings/sec-7)
+**Матеріал:** [Рядки → Основні методи](#03-strings/sec-4) · [Рядки → Змінювані рядки: StringBuilder](#03-strings/sec-3) · [Рядки → Форматування рядків](#03-strings/sec-7)
 
 ### Перевірка
 
@@ -189,7 +190,7 @@ String e = fpart + "va";
 "apple".compareTo("banana") < 0    "Ab".equalsIgnoreCase("aB")       " ".isEmpty()       " ".isBlank()
 \`\`\`
 
-📖 **Матеріал:** [Рядки → Порівняння рядків і String Pool](#03-strings/sec-1) · [Рядки → Екранування символів](#03-strings/sec-5)
+**Матеріал:** [Рядки → Порівняння рядків і String Pool](#03-strings/sec-1) · [Рядки → Екранування символів](#03-strings/sec-5)
 
 ### Вимір у TextKitDemo
 
@@ -199,7 +200,7 @@ String e = fpart + "va";
 concat +=: 1234 ms, StringBuilder: 2 ms
 \`\`\`
 
-📖 **Матеріал:** [Рядки → Змінювані рядки: StringBuilder](#03-strings/sec-3)
+**Матеріал:** [Рядки → Змінювані рядки: StringBuilder](#03-strings/sec-3)
 `
     },
     {
@@ -207,17 +208,17 @@ concat +=: 1234 ms, StringBuilder: 2 ms
       content: `
 ### ArrayTools
 
-| Метод | Вимоги |
-| --- | --- |
-| \`int[][] pascal(int n)\` | «рваний» масив: рядок \`i\` має довжину \`i + 1\` |
-| \`int[][] rotateRight(int[][] m)\` | поворот на 90° за годинниковою стрілкою; рваний або порожній масив → \`IllegalArgumentException\` |
-| \`int[] topK(int[] a, int k)\` | k найбільших за спаданням; **не змінює** вхідний масив (\`copyOf\`, \`sort\`, \`copyOfRange\`) |
-| \`boolean containsSorted(int[] sorted, int key)\` | \`Arrays.binarySearch\` |
-| \`int insertionPoint(int[] sorted, int key)\` | індекс, куди треба вставити \`key\`, щоб масив лишився відсортованим; з результату \`binarySearch\` |
-| \`int max(int first, int... rest)\` | хоча б один аргумент гарантовано на етапі компіляції |
-| \`void fillAll(Object[] target, Object value)\` | \`Arrays.fill\` |
+| Метод | Що робить | Як / обмеження |
+| --- | --- | --- |
+| \`int[][] pascal(int n)\` | повертає перші \`n\` рядків трикутника Паскаля: \`pascal(5)\` → \`[[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]\` | «рваний» масив: рядок \`i\` має довжину \`i + 1\` |
+| \`int[][] rotateRight(int[][] m)\` | повертає **нову** матрицю — \`m\`, повернуту на 90° за годинниковою стрілкою: \`{{1,2,3},{4,5,6}}\` → \`{{4,1},{5,2},{6,3}}\`; рваний або порожній масив → \`IllegalArgumentException\` | |
+| \`int[] topK(int[] a, int k)\` | повертає \`k\` найбільших елементів за спаданням: \`({5,1,9,3,7}, 3)\` → \`[9, 7, 5]\` | **не змінює** вхідний масив (\`copyOf\`, \`sort\`, \`copyOfRange\`) |
+| \`boolean containsSorted(int[] sorted, int key)\` | \`true\`, якщо \`key\` є у відсортованому масиві | \`Arrays.binarySearch\` |
+| \`int insertionPoint(int[] sorted, int key)\` | повертає індекс, куди треба вставити \`key\`, щоб масив лишився відсортованим; якщо \`key\` уже є — його індекс: \`({1,3,5,7}, 4)\` → \`2\`, \`(…, 5)\` → \`2\`, \`(…, 9)\` → \`4\` | з результату \`binarySearch\` (від'ємний = \`-(точка вставки) - 1\`) |
+| \`int max(int first, int... rest)\` | повертає найбільший з аргументів: \`max(4, 9, 2)\` → \`9\` | сигнатура гарантує хоча б один аргумент на етапі компіляції |
+| \`void fillAll(Object[] target, Object value)\` | записує \`value\` в усі комірки \`target\`; для \`fillAll(new String[2], 42)\` має вилетіти \`ArrayStoreException\` | \`Arrays.fill\` |
 
-📖 **Матеріал:** [Масиви → Клас Arrays](#03-arrays/sec-1) · [Масиви → Багатовимірні масиви](#03-arrays/sec-3) · [Масиви → Змінна кількість аргументів (varargs)](#03-arrays/sec-4)
+**Матеріал:** [Масиви → Клас Arrays](#03-arrays/sec-1) · [Масиви → Багатовимірні масиви](#03-arrays/sec-3) · [Масиви → Змінна кількість аргументів (varargs)](#03-arrays/sec-4)
 
 ### Перевірка
 
@@ -231,7 +232,7 @@ concat +=: 1234 ms, StringBuilder: 2 ms
 * \`equals\` через \`getClass()\`;
 * \`hashCode\` через \`Objects.hash\`, узгоджений з \`equals\`.
 
-📖 **Матеріал:** [Клас Object → equals і hashCode](#03-object/sec-4) · [Клас Object → toString](#03-object/sec-3)
+**Матеріал:** [Клас Object → equals і hashCode](#03-object/sec-4) · [Клас Object → toString](#03-object/sec-3)
 
 ### Polygon
 
@@ -241,7 +242,7 @@ concat +=: 1234 ms, StringBuilder: 2 ms
 * \`clone()\` повертає \`Polygon\` (коваріантний тип), не кидає checked-винятку;
 * \`clone()\` копіює **масив**: після \`copy.move(0, ...)\` оригінал не змінюється. \`Point\` незмінний, тож самі точки копіювати не треба.
 
-📖 **Матеріал:** [Клас Object → clone](#03-object/sec-6) · [Масиви примітивів і масиви посилань](#03-arrays/sec-0-h0)
+**Матеріал:** [Клас Object → clone](#03-object/sec-6) · [Масиви примітивів і масиви посилань](#03-arrays/sec-0-h0)
 
 ### PitfallsTest: масиви
 
@@ -255,7 +256,7 @@ concat +=: 1234 ms, StringBuilder: 2 ms
 | \`Arrays.binarySearch(new int[]{1, 3, 5, 7}, 4)\` | \`assertEquals\` |
 | \`copy.move(0, ...)\` після \`clone()\` | вершина оригіналу не змінилась |
 
-📖 **Матеріал:** [Масиви → Коваріантність масивів](#03-arrays/sec-2) · [Масиви → Клас Arrays](#03-arrays/sec-1)
+**Матеріал:** [Масиви → Коваріантність масивів](#03-arrays/sec-2) · [Масиви → Клас Arrays](#03-arrays/sec-1)
 `
     },
     {
@@ -276,21 +277,21 @@ concat +=: 1234 ms, StringBuilder: 2 ms
 | \`Point p\` | \`"point (1, 2)"\` |
 | решта | \`"other: " + назва класу\` |
 
-📖 **Матеріал:** [Інструкції → Зіставлення зі зразком у switch (Java 21)](#03-statements/sec-4)
+**Матеріал:** [Інструкції → Зіставлення зі зразком у switch (Java 21)](#03-statements/sec-4)
 
 ### Describer: daysIn — стрілки й yield
 
-\`int daysIn(String month, int year)\`:
+\`int daysIn(String month, int year)\` повертає кількість днів у місяці \`month\` (\`"JAN"\`, \`"FEB"\`, …, \`"DEC"\`) року \`year\`: \`daysIn("feb", 2024)\` → \`29\`, \`daysIn("APR", 2025)\` → \`30\`.
 
 * switch-вираз зі стрілками і кількома мітками: \`case "APR", "JUN", "SEP", "NOV" -> 30;\`;
 * для лютого — блок з \`yield\` і перевіркою високосного року;
 * регістр не важливий; невідомий місяць → \`IllegalArgumentException\`.
 
-📖 **Матеріал:** [Інструкції → Вираз switch](#03-statements/sec-3) · [Інструкції → Стрілкові гілки](#03-statements/sec-2-h1)
+**Матеріал:** [Інструкції → Вираз switch](#03-statements/sec-3) · [Інструкції → Стрілкові гілки](#03-statements/sec-2-h1)
 
 ### Describer: perks — класичний switch
 
-\`String perks(int level)\` — **класичний** switch з навмисним fall-through:
+\`String perks(int level)\` повертає перелік бонусів рівня: кожен рівень отримує свій бонус і всі бонуси нижчих рівнів. Реалізація — **класичний** switch з навмисним fall-through:
 
 | level | Результат |
 | --- | --- |
@@ -299,27 +300,28 @@ concat +=: 1234 ms, StringBuilder: 2 ms
 | 1 | \`"bronze"\` |
 | інше | виняток |
 
-📖 **Матеріал:** [Інструкції → Класичний switch: fall-through](#03-statements/sec-2-h0)
+**Матеріал:** [Інструкції → Класичний switch: fall-through](#03-statements/sec-2-h0)
 
 ### Describer: мітки
 
-* \`record Cell(int row, int col)\` і \`Cell find(int[][] m, int target)\` — пошук з \`break outer;\`; не знайдено → \`null\`.
-* \`int rowsWithoutNegatives(int[][] m)\` — з \`continue outer;\`.
+* \`record Cell(int row, int col)\` і \`Cell find(int[][] m, int target)\` — повертає позицію першого входження \`target\` (рядок за рядком, зліва направо); не знайдено → \`null\`. Вихід з обох циклів — \`break outer;\`.
+* \`int rowsWithoutNegatives(int[][] m)\` — повертає кількість рядків, у яких немає жодного від'ємного числа: \`{{1, 2}, {3, -1}, {0}}\` → \`2\`. Щойно в рядку знайдено від'ємне — \`continue outer;\`.
 
-📖 **Матеріал:** [Інструкції → Мітки, break і continue](#03-statements/sec-1)
+**Матеріал:** [Інструкції → Мітки, break і continue](#03-statements/sec-1)
 
 ### Params
 
 | Метод | Що робить |
 | --- | --- |
-| \`MinMax minMax(int first, int... rest)\` | повертає кілька значень через \`record MinMax(int min, int max)\` |
-| \`void swap(int a, int b)\` | міняє місцями параметри |
-| \`void swap(int[] arr, int i, int j)\` | міняє місцями елементи масиву |
-| \`void reset(StringBuilder sb)\` | \`sb = new StringBuilder()\` |
-| \`void clear(StringBuilder sb)\` | \`sb.setLength(0)\` |
-| \`greet(String name)\` | значення за замовчуванням через перевантаження: \`greet(name, "Hello")\` |
+| \`MinMax minMax(int first, int... rest)\` | повертає найменший і найбільший аргумент одним об'єктом \`record MinMax(int min, int max)\`: \`minMax(4, 9, 2)\` → \`MinMax[min=2, max=9]\` |
+| \`void swap(int a, int b)\` | міняє місцями значення параметрів \`a\` і \`b\` (усередині методу) |
+| \`void swap(int[] arr, int i, int j)\` | міняє місцями елементи \`arr[i]\` і \`arr[j]\` |
+| \`void reset(StringBuilder sb)\` | присвоює параметру новий порожній об'єкт: \`sb = new StringBuilder()\` |
+| \`void clear(StringBuilder sb)\` | очищає вміст переданого об'єкта: \`sb.setLength(0)\` |
+| \`String greet(String name, String greeting)\` | повертає привітання: \`greet("Ann", "Hi")\` → \`"Hi, Ann!"\` |
+| \`String greet(String name)\` | те саме з привітанням за замовчуванням — просто викликає \`greet(name, "Hello")\`: \`greet("Ann")\` → \`"Hello, Ann!"\` |
 
-📖 **Матеріал:** [Параметри методів → Лише за значенням](#03-parameters/sec-0) · [Параметри методів → Як повернути кілька значень](#03-parameters/sec-1) · [Параметри методів → Змінна кількість аргументів (varargs)](#03-parameters/sec-3)
+**Матеріал:** [Параметри методів → Лише за значенням](#03-parameters/sec-0) · [Параметри методів → Як повернути кілька значень](#03-parameters/sec-1) · [Параметри методів → Змінна кількість аргументів (varargs)](#03-parameters/sec-3)
 
 ### PitfallsTest: параметри і перевантаження
 
@@ -342,14 +344,14 @@ f(5)   f(5L)   f('a')   f((short) 1)   f(Integer.valueOf(5))   f("s")   f()
 
 **\`@Test void defaults()\`** — клас з полями \`int\`, \`boolean\`, \`char\`, \`double\`, \`String\` без ініціалізації; перевірте їхні значення за замовчуванням.
 
-📖 **Матеріал:** [Параметри методів → Перевантаження методів](#03-parameters/sec-4) · [Параметри методів → Лише за значенням](#03-parameters/sec-0)
+**Матеріал:** [Параметри методів → Перевантаження методів](#03-parameters/sec-4) · [Параметри методів → Лише за значенням](#03-parameters/sec-0)
 
 ### Змінні
 
 * У \`TextKitDemo\` перепишіть щонайменше 5 оголошень через \`var\`.
 * Додайте лямбду, що захоплює лічильник циклу. Прямо так вона не компілюється — виправте через effectively final копію.
 
-📖 **Матеріал:** [Змінні → Виведення типу: var](#03-variables/sec-2) · [Змінні → final і effectively final](#03-variables/sec-3) · [Змінні → Область видимості](#03-variables/sec-5)
+**Матеріал:** [Змінні → Виведення типу: var](#03-variables/sec-2) · [Змінні → final і effectively final](#03-variables/sec-3) · [Змінні → Область видимості](#03-variables/sec-5)
 
 ### Пакети
 
@@ -360,7 +362,7 @@ f(5)   f(5L)   f('a')   f((short) 1)   f(Integer.valueOf(5))   f("s")   f()
 
 Закомітьте, позначте тегом \`lab15\` і запуште.
 
-📖 **Матеріал:** [Пакети та import → Інструкція import](#03-packages/sec-1) · [Пакети та import → Статичний імпорт](#03-packages/sec-2) · [Пакети та import → package-info.java](#03-packages/sec-4)
+**Матеріал:** [Пакети та import → Інструкція import](#03-packages/sec-1) · [Пакети та import → Статичний імпорт](#03-packages/sec-2) · [Пакети та import → package-info.java](#03-packages/sec-4)
 `
     }
   ]

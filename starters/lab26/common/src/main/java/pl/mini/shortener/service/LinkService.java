@@ -15,6 +15,7 @@ public class LinkService {
         throw new UnsupportedOperationException("TODO");
     }
 
+    /** Subscribes a listener to visits. */
     public void addListener(ClickListener listener) {
         throw new UnsupportedOperationException("TODO");
     }
@@ -40,6 +41,7 @@ public class LinkService {
         throw new UnsupportedOperationException("TODO");
     }
 
+    /** Deletes the link; true if it existed. */
     public boolean delete(String code) {
         throw new UnsupportedOperationException("TODO");
     }

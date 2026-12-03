@@ -8,12 +8,15 @@ import java.util.List;
 public final class Cleanup {
     private Cleanup() { }
 
-    /** Files.find with a BiPredicate and a PathMatcher("glob:" + glob); older = last modified more than olderThan ago. */
+    /**
+     * The files in root and its subdirectories that match glob ("**&#47;*.tmp") and were last modified more than
+     * olderThan ago. Files.find with a BiPredicate and a PathMatcher("glob:" + glob).
+     */
     public static List<Path> findOld(Path root, String glob, Duration olderThan) throws IOException {
         throw new UnsupportedOperationException("TODO");
     }
 
-    /** A DirectoryStream with the filter "*.{zip,idx}", sorted by name. */
+    /** The *.zip and *.idx files directly in dir (no subdirectories), sorted by name. A DirectoryStream with the filter "*.{zip,idx}". */
     public static List<Path> listTop(Path dir) throws IOException {
         throw new UnsupportedOperationException("TODO");
     }

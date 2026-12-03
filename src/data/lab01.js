@@ -99,7 +99,7 @@ ssh -T git@github.com            # перевірка
 > [!TIP]
 > Якщо SSH заблоковано в мережі університету, використовуйте HTTPS з персональним токеном доступу (Personal Access Token) замість пароля.
 
-📖 **Матеріал:** [Платформа Java → Hello World](#01-java-platform/sec-1) · [Git](#02-git)
+**Матеріал:** [Платформа Java → Hello World](#01-java-platform/sec-1) · [Git](#02-git)
 `
     },
     {
@@ -149,7 +149,7 @@ java WordStats.java < sample.txt
 
 Закомітьте: \`git add WordStats.java sample.txt && git commit -m "WordStats: підрахунок рядків, слів, символів"\`.
 
-📖 **Матеріал:** [Платформа Java → Стандартне введення і виведення](#01-java-platform/sec-2-h0) · [Платформа Java → Тип String](#01-java-platform/sec-2-h1) · [Рядки → Основні методи](#03-strings/sec-4)
+**Матеріал:** [Платформа Java → Стандартне введення і виведення](#01-java-platform/sec-2-h0) · [Платформа Java → Тип String](#01-java-platform/sec-2-h1) · [Рядки → Основні методи](#03-strings/sec-4)
 `
     },
     {
@@ -185,7 +185,7 @@ java WordStats.java --top 2 < sample.txt
 
 Невідомий аргумент або неправильне число після \`--top\` — повідомлення в \`System.err\` і код виходу 1 (\`System.exit(1)\`).
 
-📖 **Матеріал:** [Git → Гілки](#02-git/sec-0-h1) · [Масиви](#03-arrays/sec-0) · [Інструкції → Умови та цикли](#03-statements/sec-0)
+**Матеріал:** [Git → Гілки](#02-git/sec-0-h1) · [Масиви](#03-arrays/sec-0) · [Інструкції → Умови та цикли](#03-statements/sec-0)
 `
     },
     {
@@ -215,7 +215,7 @@ Git повідомить про конфлікт і позначить фраг�
 > [!TIP]
 > В IntelliJ є зручний тристоронній інструмент злиття: *Git → Resolve Conflicts*.
 
-📖 **Матеріал:** [Git → Merge](#02-git/sec-0-h5)
+**Матеріал:** [Git → Merge](#02-git/sec-0-h5)
 `
     },
     {
@@ -243,7 +243,7 @@ git push origin main --tags
 > [!CAUTION]
 > Ніколи не робіть \`git commit --amend\` чи \`git push --force\` для комітів, які вже запушено в спільну гілку: так ви перепишете історію, на якій працюють інші.
 
-📖 **Матеріал:** [Git → .gitignore](#02-git/sec-0-h7) · [Git → Віддалені репозиторії](#02-git/sec-0-h6)
+**Матеріал:** [Git → .gitignore](#02-git/sec-0-h7) · [Git → Віддалені репозиторії](#02-git/sec-0-h6)
 `
     },
     {
@@ -253,7 +253,7 @@ git push origin main --tags
 * Додайте опцію \`--chars\`: гістограма 10 найчастіших літер із «стовпчиками» \`#\`.
 * Перегляньте, що лежить у \`.git/objects\` після кількох комітів (\`git cat-file -p HEAD\`, \`git cat-file -p HEAD^{tree}\`), і як Git зберігає знімки.
 
-📖 **Матеріал:** [Git → Об'єкти](#02-git/sec-0-h0)
+**Матеріал:** [Git → Об'єкти](#02-git/sec-0-h0)
 `
     }
   ]

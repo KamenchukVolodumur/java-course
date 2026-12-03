@@ -16,17 +16,21 @@ public class ExecutorSearch implements AutoCloseable {
         throw new UnsupportedOperationException("TODO");
     }
 
-    /** invokeAll(tasks, timeout): success, ExecutionException (log getCause()), CancellationException (too late). */
+    /**
+     * The offers of all providers that answered within timeout.
+     * invokeAll(tasks, timeout): success, ExecutionException (log getCause()), CancellationException (too late).
+     */
     public List<Offer> searchAll(Query q, Duration timeout) throws InterruptedException {
         throw new UnsupportedOperationException("TODO");
     }
 
-    /** invokeAny: the result of the first provider that answered successfully. */
+    /** The offers of only one provider — the first that answered successfully; the other tasks are cancelled. invokeAny. */
     public List<Offer> searchFastest(Query q) throws InterruptedException, ExecutionException {
         throw new UnsupportedOperationException("TODO");
     }
 
     /**
+     * Stops the pool: lets tasks finish within timeout and interrupts those that did not.
      * shutdown -&gt; awaitTermination -&gt; shutdownNow -&gt; awaitTermination; restores the interrupt flag.
      * Returns true if the pool terminated.
      */

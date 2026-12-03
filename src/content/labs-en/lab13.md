@@ -92,7 +92,7 @@ public class Hello {
 1. Compile it into the `out` directory and run it with the argument `Ann` and without arguments.
 2. Run `java Hello.java Ann` — without an explicit `javac`.
 
-📖 **Reading:** [The Java Platform → Hello World](#01-java-platform/sec-1) · [The Java Platform → How Java Code Is Executed: Bytecode and JIT](#01-java-platform/sec-0-h1)
+**Reading:** [The Java Platform → Hello World](#01-java-platform/sec-1) · [The Java Platform → How Java Code Is Executed: Bytecode and JIT](#01-java-platform/sec-0-h1)
 
 ### 1.2. ClassVersion — the Class File Version
 
@@ -108,7 +108,7 @@ Write `ClassVersion.java`: the program takes a file path and prints the class fi
 | the same after `javac --release 17 -d out Hello.java` | `major=61 (Java 17)` |
 | `java ClassVersion.java Hello.java` | `error: not a class file`, code `1` |
 
-📖 **Reading:** [The Java Platform → How Java Code Is Executed: Bytecode and JIT](#01-java-platform/sec-0-h1) · [I/O Streams → Adapters: Binary Data](#07-io-streams/sec-5)
+**Reading:** [The Java Platform → How Java Code Is Executed: Bytecode and JIT](#01-java-platform/sec-0-h1) · [I/O Streams → Adapters: Binary Data](#07-io-streams/sec-5)
 
 ### 1.3. CountOps — Instruction Statistics
 
@@ -124,7 +124,7 @@ javap -c -p out/Hello.class | java CountOps.java
 
 The output must contain the lines `iadd 1` (the `sum` method) and `invokedynamic 1` (the concatenation in `greet`).
 
-📖 **Reading:** [The Java Platform → Standard Input and Output](#01-java-platform/sec-2-h0) · [The Java Platform → How Java Code Is Executed: Bytecode and JIT](#01-java-platform/sec-0-h1)
+**Reading:** [The Java Platform → Standard Input and Output](#01-java-platform/sec-2-h0) · [The Java Platform → How Java Code Is Executed: Bytecode and JIT](#01-java-platform/sec-0-h1)
 
 ### 1.4. build.sh
 
@@ -138,7 +138,7 @@ Put all the steps into a `build.sh` script:
 
 The script must stop at the first error (`set -e`).
 
-📖 **Reading:** [The Java Platform → Hello World](#01-java-platform/sec-1) · [Maven and Gradle → Running a Single File without a Project](#02-build-tools/sec-6)
+**Reading:** [The Java Platform → Hello World](#01-java-platform/sec-1) · [Maven and Gradle → Running a Single File without a Project](#02-build-tools/sec-6)
 
 ## Stage 2: The JIT in Action
 
@@ -170,7 +170,7 @@ summary: first=180 ms best=20 ms speedup=x9.0
 > [!TIP]
 > Always print the `acc` result. If the result is never used, the JIT is allowed to throw the computation away entirely — and the measurement becomes meaningless.
 
-📖 **Reading:** [The Java Platform → How Java Code Is Executed: Bytecode and JIT](#01-java-platform/sec-0-h1)
+**Reading:** [The Java Platform → How Java Code Is Executed: Bytecode and JIT](#01-java-platform/sec-0-h1)
 
 ### 2.2. bench.sh — Comparing the Modes
 
@@ -192,7 +192,7 @@ jit.log: 6 lines with Bench::work
 
 The `-Xint` mode does not speed up — make sure its `speedup` is close to `x1.0`.
 
-📖 **Reading:** [The Java Platform → How Java Code Is Executed: Bytecode and JIT](#01-java-platform/sec-0-h1)
+**Reading:** [The Java Platform → How Java Code Is Executed: Bytecode and JIT](#01-java-platform/sec-0-h1)
 
 ## Stage 3: The Shopping List — Commands
 
@@ -208,7 +208,7 @@ Create a `ShoppingList` class with a nested record `Item(String name, int quanti
 | `total` | the number of entries and the sum of units | `items=2 units=5` |
 | `quit` | finish | `bye` |
 
-📖 **Reading:** [The Java Platform → Standard Input and Output](#01-java-platform/sec-2-h0) · [The Java Platform → The ArrayList Type](#01-java-platform/sec-2-h2)
+**Reading:** [The Java Platform → Standard Input and Output](#01-java-platform/sec-2-h0) · [The Java Platform → The ArrayList Type](#01-java-platform/sec-2-h2)
 
 ### Parsing the Input
 
@@ -217,7 +217,7 @@ Create a `ShoppingList` class with a nested record `Item(String name, int quanti
 * The command name is case-insensitive: `ADD`, `Add`, `add`.
 * An item name is stored as it was first entered but compared case-insensitively.
 
-📖 **Reading:** [The Java Platform → The String Type](#01-java-platform/sec-2-h1) · [Strings → Main Methods](#03-strings/sec-4)
+**Reading:** [The Java Platform → The String Type](#01-java-platform/sec-2-h1) · [Strings → Main Methods](#03-strings/sec-4)
 
 ### Errors
 
@@ -228,7 +228,7 @@ Create a `ShoppingList` class with a nested record `Item(String name, int quanti
 > [!TIP]
 > `Item` is a record, i.e. immutable. "Increase the quantity" means replacing the element: `items.set(i, new Item(...))`.
 
-📖 **Reading:** [The Java Platform → Standard Input and Output](#01-java-platform/sec-2-h0) · [Primitive Types → Converting Between Strings and Numbers](#03-primitive-types/sec-5)
+**Reading:** [The Java Platform → Standard Input and Output](#01-java-platform/sec-2-h0) · [Primitive Types → Converting Between Strings and Numbers](#03-primitive-types/sec-5)
 
 ### Check
 
@@ -277,14 +277,14 @@ Implementation hints:
 * **sort** — `items.sort(Comparator.comparing(Item::name, String.CASE_INSENSITIVE_ORDER))`.
 * **export** — with a `StringBuilder` or `String.join`, no trailing comma.
 
-📖 **Reading:** [The Java Platform → The ArrayList Type](#01-java-platform/sec-2-h2) · [Strings → Main Methods](#03-strings/sec-4)
+**Reading:** [The Java Platform → The ArrayList Type](#01-java-platform/sec-2-h2) · [Strings → Main Methods](#03-strings/sec-4)
 
 ### 4.2. Exit Code and --quiet
 
 * Exit code **0** if there were no errors, and **2** if there was at least one (`System.exit`).
 * With the `--quiet` argument the `added …`/`removed …` lines are not printed; the rest of the output is unchanged.
 
-📖 **Reading:** [The Java Platform → Standard Input and Output](#01-java-platform/sec-2-h0)
+**Reading:** [The Java Platform → Standard Input and Output](#01-java-platform/sec-2-h0)
 
 ### 4.3. run.sh — the Pipeline
 
@@ -303,4 +303,4 @@ errors: 1
 
 Commit, tag it `lab13` and push.
 
-📖 **Reading:** [The Java Platform → Standard Input and Output](#01-java-platform/sec-2-h0) · [Processes and Pipes → Pipes](#10-processes-pipes/sec-0)
+**Reading:** [The Java Platform → Standard Input and Output](#01-java-platform/sec-2-h0) · [Processes and Pipes → Pipes](#10-processes-pipes/sec-0)

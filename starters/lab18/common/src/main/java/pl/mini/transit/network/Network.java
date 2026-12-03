@@ -19,34 +19,37 @@ public class Network {
         throw new UnsupportedOperationException("TODO");
     }
 
+    /** The stop with this id, or Optional.empty(). */
     public Optional<Stop> stop(String id) {
         throw new UnsupportedOperationException("TODO");
     }
 
-    /** Sorted line numbers. */
+    /** The numbers of the lines passing through the stop, sorted. */
     public Set<String> linesAt(String stopId) {
         throw new UnsupportedOperationException("TODO");
     }
 
+    /** The links from the stop to its neighbouring stops. */
     public List<Connection> connections(String stopId) {
         throw new UnsupportedOperationException("TODO");
     }
 
+    /** The lines of this type. */
     public List<Line> linesOfType(LineType type) {
         throw new UnsupportedOperationException("TODO");
     }
 
-    /** Updates every structure. */
+    /** Adds a line and updates every structure. */
     public void addLine(Line line) {
         throw new UnsupportedOperationException("TODO");
     }
 
-    /** Collections.unmodifiableList — a live view. */
+    /** A live read-only view of the lines: sees lines added later. Collections.unmodifiableList. */
     public List<Line> lines() {
         throw new UnsupportedOperationException("TODO");
     }
 
-    /** List.copyOf — a snapshot. */
+    /** An immutable copy of the lines as they are now. List.copyOf. */
     public List<Line> snapshot() {
         throw new UnsupportedOperationException("TODO");
     }

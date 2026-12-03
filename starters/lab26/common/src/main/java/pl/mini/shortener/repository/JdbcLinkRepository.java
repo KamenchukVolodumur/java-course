@@ -35,6 +35,7 @@ public class JdbcLinkRepository implements LinkReader, LinkWriter {
     }
 
     /**
+     * Records a visit to the link and increments its counter.
      * One transaction: INSERT into clicks + UPDATE links SET clicks = clicks + 1; rollback on any failure.
      * An unknown code -&gt; LinkNotFoundException and nothing is written.
      */
@@ -42,12 +43,18 @@ public class JdbcLinkRepository implements LinkReader, LinkWriter {
         throw new UnsupportedOperationException("TODO");
     }
 
-    /** Lines "code,url"; addBatch / executeBatch in one transaction; returns the number of imported links. */
+    /**
+     * Adds the links from a CSV file with lines "code,url" and returns the number of imported links.
+     * addBatch / executeBatch in one transaction.
+     */
     public int importCsv(Path file, Instant createdAt) throws IOException {
         throw new UnsupportedOperationException("TODO");
     }
 
-    /** The top links by clicks since the given moment: JOIN + GROUP BY + ORDER BY + LIMIT (ties by code). */
+    /**
+     * The limit links with the most clicks after since (ties by code), e.g. the top 10 over the last 7 days.
+     * JOIN + GROUP BY + ORDER BY + LIMIT.
+     */
     public List<LinkCount> topLinks(Instant since, int limit) {
         throw new UnsupportedOperationException("TODO");
     }

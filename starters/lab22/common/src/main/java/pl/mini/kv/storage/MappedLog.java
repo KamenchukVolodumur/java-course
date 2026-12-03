@@ -17,15 +17,17 @@ public class MappedLog implements AutoCloseable {
         throw new UnsupportedOperationException("TODO");
     }
 
+    /** Appends a PUT record for key and value. */
     public void appendPut(String key, byte[] value) throws IOException {
         throw new UnsupportedOperationException("TODO");
     }
 
+    /** Appends a DEL record for key. */
     public void appendDelete(String key) throws IOException {
         throw new UnsupportedOperationException("TODO");
     }
 
-    /** Reads the log up to the first zero len and returns the resulting state. */
+    /** Reads the log up to the first zero len and returns the resulting state: key -&gt; the last value written, deleted keys absent. */
     public Map<String, byte[]> replay() {
         throw new UnsupportedOperationException("TODO");
     }

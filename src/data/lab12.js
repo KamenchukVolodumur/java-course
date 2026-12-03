@@ -72,7 +72,7 @@ public record AppConfig(String dbUrl, String dbUser, String dbPassword, int http
 > [!TIP]
 > Це принцип **12-factor app**: той самий артефакт (JAR, образ) працює в dev, test і prod, а відрізняються лише змінні середовища.
 
-📖 **Матеріал:** [Бази даних і JDBC → Пул з'єднань](#14-jdbc/sec-4-h2) · [Docker → Конфігурація через змінні середовища](#14-docker/sec-3-h0) · [Records → Конструктори](#05-records/sec-1)
+**Матеріал:** [Бази даних і JDBC → Пул з'єднань](#14-jdbc/sec-4-h2) · [Docker → Конфігурація через змінні середовища](#14-docker/sec-3-h0) · [Records → Конструктори](#05-records/sec-1)
 `
     },
     {
@@ -107,7 +107,7 @@ curl -i localhost:8080/clients/44051401359
 curl -i -X POST localhost:8080/transfers -d '{"from":"44051401359","to":"02070803628","amount":"1000.00"}'
 \`\`\`
 
-📖 **Матеріал:** [HTTP, REST і JSON → Найпростіший HTTP-сервер без фреймворків](#14-http-rest/sec-6) · [HTTP, REST і JSON → REST API](#14-http-rest/sec-2) · [HTTP, REST і JSON → Формат помилки](#14-http-rest/sec-2-h1) · [Віртуальні потоки → Створення](#09-virtual-threads/sec-1)
+**Матеріал:** [HTTP, REST і JSON → Найпростіший HTTP-сервер без фреймворків](#14-http-rest/sec-6) · [HTTP, REST і JSON → REST API](#14-http-rest/sec-2) · [HTTP, REST і JSON → Формат помилки](#14-http-rest/sec-2-h1) · [Віртуальні потоки → Створення](#09-virtual-threads/sec-1)
 `
     },
     {
@@ -132,7 +132,7 @@ curl -i -X POST localhost:8080/transfers -d '{"from":"44051401359","to":"0207080
 
 Покажіть у звіті (у \`README.md\` лабораторної) фрагмент логу двох паралельних запитів, у якому рядки перемішані, але розділяються за \`requestId\`.
 
-📖 **Матеріал:** [Логування і Mockito → MDC — контекст запиту](#14-logging-mockito/sec-2-h0) · [Винятки → Блок finally](#05-exceptions/sec-6)
+**Матеріал:** [Логування і Mockito → MDC — контекст запиту](#14-logging-mockito/sec-2-h0) · [Винятки → Блок finally](#05-exceptions/sec-6)
 `
     },
     {
@@ -169,7 +169,7 @@ class PostgresClientRepositoryIT {
 > [!NOTE]
 > Чим H2 відрізняється від PostgreSQL? Наприклад, порівнянням рядків з урахуванням регістру, типами \`TIMESTAMP\`, \`ON CONFLICT\`, кодами помилок (\`SQLState\`). Тест «на H2 зелений» не гарантує, що код працює на production-базі.
 
-📖 **Матеріал:** [Тестування з JUnit 5 → JUnit 5: основи](#14-testing/sec-1) · [Docker → Що таке Docker і навіщо він](#14-docker/sec-0) · [Бази даних і JDBC → Патерн Repository і огляд ORM](#14-jdbc/sec-5)
+**Матеріал:** [Тестування з JUnit 5 → JUnit 5: основи](#14-testing/sec-1) · [Docker → Що таке Docker і навіщо він](#14-docker/sec-0) · [Бази даних і JDBC → Патерн Repository і огляд ORM](#14-jdbc/sec-5)
 `
     },
     {
@@ -181,14 +181,14 @@ class PostgresClientRepositoryIT {
 * етап запуску: \`eclipse-temurin:21-jre-alpine\`, лише fat-JAR, **не** root-користувач, \`EXPOSE 8080\`, \`ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]\`;
 * \`.dockerignore\`: \`target/\`, \`.git/\`, \`.idea/\`, \`.env\`.
 
-📖 **Матеріал:** [Dockerfile для Java-застосунку](#14-docker/sec-1) · [Docker → Багатоетапне збирання і кешування шарів](#14-docker/sec-2) · [Docker → JVM у контейнері](#14-docker/sec-2-h0)
+**Матеріал:** [Dockerfile для Java-застосунку](#14-docker/sec-1) · [Docker → Багатоетапне збирання і кешування шарів](#14-docker/sec-2) · [Docker → JVM у контейнері](#14-docker/sec-2-h0)
 
 ### compose.yaml
 
 * сервіс \`db\`: \`postgres:16-alpine\`, том для даних, \`healthcheck\` через \`pg_isready\`;
 * сервіс \`app\`: \`build: .\`, \`ports: "8080:8080"\`, змінні середовища з \`.env\` (\`DB_URL=jdbc:postgresql://db:5432/bank\`), \`depends_on: db: condition: service_healthy\`, власний \`healthcheck\` на \`/health\` (\`wget -qO- localhost:8080/health\`).
 
-📖 **Матеріал:** [Docker Compose: застосунок + база даних](#14-docker/sec-3) · [Docker → Конфігурація через змінні середовища](#14-docker/sec-3-h0)
+**Матеріал:** [Docker Compose: застосунок + база даних](#14-docker/sec-3) · [Docker → Конфігурація через змінні середовища](#14-docker/sec-3-h0)
 
 ### Приймання (покажіть викладачу)
 

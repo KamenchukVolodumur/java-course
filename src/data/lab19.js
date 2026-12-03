@@ -59,14 +59,14 @@ try (FileSystem zip = FileSystems.newFileSystem(zipPath, Map.of("create", "true"
       content: `
 ### 1.1. Потоки і декоратори
 
-| Метод / клас | Вимоги |
-| --- | --- |
-| \`long copy(InputStream in, OutputStream out, int bufferSize)\` | ручний цикл \`read(byte[])\`/\`write(byte[], 0, n)\`; повертає кількість байтів; потоки **не** закриває |
-| \`class CountingInputStream extends FilterInputStream\` | рахує прочитані байти (\`getCount()\`); перевизначте \`read()\`, \`read(byte[], int, int)\` і \`skip\` |
-| \`long Checksums.crc32(Path file)\` | \`CheckedInputStream\` з \`CRC32\`, буфер 8 КБ |
-| \`Gzip.compress(Path src, Path dst)\` / \`Gzip.decompress(Path src, Path dst)\` | |
+| Метод / клас | Що робить | Вимоги |
+| --- | --- | --- |
+| \`long Streams.copy(InputStream in, OutputStream out, int bufferSize)\` | копіює все з \`in\` в \`out\` порціями по \`bufferSize\` байтів і повертає кількість скопійованих байтів | ручний цикл \`read(byte[])\`/\`write(byte[], 0, n)\`; потоки **не** закриває |
+| \`class CountingInputStream extends FilterInputStream\` | обгортка над потоком: читає так само, як вкладений потік, і рахує прочитані (і пропущені) байти — \`getCount()\` | перевизначте \`read()\`, \`read(byte[], int, int)\` і \`skip\` |
+| \`long Checksums.crc32(Path file)\` | повертає контрольну суму CRC32 вмісту файлу | \`CheckedInputStream\` з \`CRC32\`, буфер 8 КБ |
+| \`Gzip.compress(Path src, Path dst)\` / \`Gzip.decompress(Path src, Path dst)\` | стискає файл \`src\` у GZIP-файл \`dst\` / розпаковує назад; \`decompress(compress(f))\` дає байти, ідентичні \`f\` | \`GZIPOutputStream\` / \`GZIPInputStream\` |
 
-📖 **Матеріал:** [Потоки введення-виведення → Декоратори потоків](#07-io-streams/sec-3) · [Потоки введення-виведення → Буферизація](#07-io-streams/sec-3-h0) · [Потоки введення-виведення → Копіювання потоку](#07-io-streams/sec-1-h2)
+**Матеріал:** [Потоки введення-виведення → Декоратори потоків](#07-io-streams/sec-3) · [Потоки введення-виведення → Буферизація](#07-io-streams/sec-3-h0) · [Потоки введення-виведення → Копіювання потоку](#07-io-streams/sec-1-h2)
 
 ### 1.2. Команда bkp bench
 
@@ -80,22 +80,22 @@ buffered:   95 ms
 * без буфера — \`Files.newOutputStream\`;
 * з буфером — \`new BufferedOutputStream(Files.newOutputStream(...))\`.
 
-📖 **Матеріал:** [Потоки введення-виведення → Буферизація](#07-io-streams/sec-3-h0)
+**Матеріал:** [Потоки введення-виведення → Буферизація](#07-io-streams/sec-3-h0)
 
 ### 1.3. Довільний доступ
 
-\`byte[] readRange(Path file, long offset, int length)\` — через \`RandomAccessFile\` (\`seek\` + \`readFully\`).
+\`byte[] Streams.readRange(Path file, long offset, int length)\` повертає \`length\` байтів файлу, починаючи з позиції \`offset\`, не читаючи файл з початку. Через \`RandomAccessFile\` (\`seek\` + \`readFully\`).
 
-📖 **Матеріал:** [Потоки введення-виведення → Довільний доступ](#07-io-streams/sec-1-h3)
+**Матеріал:** [Потоки введення-виведення → Довільний доступ](#07-io-streams/sec-1-h3)
 
 ### 1.4. Текст і кодування
 
-| Метод | Вимоги |
-| --- | --- |
-| \`Charsets.convert(Path src, Charset from, Path dst, Charset to)\` | \`Files.newBufferedReader\`/\`newBufferedWriter\` |
-| \`Optional<Charset> detectBom(Path file)\` | розпізнає BOM UTF-8 (\`EF BB BF\`), UTF-16 LE/BE |
+| Метод | Що робить | Вимоги |
+| --- | --- | --- |
+| \`Charsets.convert(Path src, Charset from, Path dst, Charset to)\` | перекодовує текстовий файл: читає \`src\` у кодуванні \`from\` і записує той самий текст у \`dst\` у кодуванні \`to\` | \`Files.newBufferedReader\`/\`newBufferedWriter\` |
+| \`Optional<Charset> detectBom(Path file)\` | визначає кодування за BOM на початку файлу: UTF-8 (\`EF BB BF\`), UTF-16LE (\`FF FE\`), UTF-16BE (\`FE FF\`); без BOM → \`Optional.empty()\` | |
 
-📖 **Матеріал:** [Потоки введення-виведення → Адаптери: текст](#07-io-streams/sec-4) · [Потоки введення-виведення → Кодування](#07-io-streams/sec-4-h0)
+**Матеріал:** [Потоки введення-виведення → Адаптери: текст](#07-io-streams/sec-4) · [Потоки введення-виведення → Кодування](#07-io-streams/sec-4-h0)
 
 ### Тести
 
@@ -115,23 +115,23 @@ buffered:   95 ms
 
 \`record FileEntry(String path, long size, long modified, long crc)\`: \`path\` — відносний шлях з \`/\` як роздільником на всіх ОС (\`root.relativize(p)\` + об'єднання \`getName(i)\`).
 
-\`Snapshot.scan(Path root, Set<String> excludedDirs)\` через \`Files.walkFileTree\` + \`SimpleFileVisitor\`:
+\`Snapshot.scan(Path root, Set<String> excludedDirs)\` описує поточний стан каталогу \`root\`: \`entries()\` — по одному \`FileEntry\` на кожен файл у всіх підкаталогах, \`warnings()\` — файли, які не вдалося прочитати. Через \`Files.walkFileTree\` + \`SimpleFileVisitor\`:
 
 * каталоги з \`excludedDirs\` (\`.git\`, \`target\`) пропускаються через \`SKIP_SUBTREE\`;
 * символьні посилання не відвідуються;
 * помилки доступу (\`visitFileFailed\`) потрапляють у список попереджень, обхід продовжується;
 * розмір і час зміни — з \`BasicFileAttributes\`, а не окремими \`Files.size\`/\`getLastModifiedTime\`.
 
-📖 **Матеріал:** [Файлова система → Рекурсивний обхід і пошук](#07-filesystem/sec-3-h1) · [Файлова система → Інформація про файл і атрибути](#07-filesystem/sec-2-h0)
+**Матеріал:** [Файлова система → Рекурсивний обхід і пошук](#07-filesystem/sec-3-h1) · [Файлова система → Інформація про файл і атрибути](#07-filesystem/sec-2-h0)
 
 ### 2.2. Пошук і очищення
 
-| Метод | Через |
-| --- | --- |
-| \`Cleanup.findOld(Path root, String glob, Duration olderThan)\` | \`Files.find\` + \`BiPredicate<Path, BasicFileAttributes>\` + \`PathMatcher\` (\`"glob:**/*.tmp"\`) |
-| \`Cleanup.listTop(Path dir)\` | \`DirectoryStream\` з фільтром \`"*.{zip,idx}"\` |
+| Метод | Що робить | Через |
+| --- | --- | --- |
+| \`List<Path> Cleanup.findOld(Path root, String glob, Duration olderThan)\` | знаходить у \`root\` і підкаталогах файли, що відповідають шаблону \`glob\` (\`"**/*.tmp"\`) і змінювалися востаннє давніше, ніж \`olderThan\` тому | \`Files.find\` + \`BiPredicate<Path, BasicFileAttributes>\` + \`PathMatcher\` (\`"glob:" + glob\`) |
+| \`List<Path> Cleanup.listTop(Path dir)\` | повертає файли \`*.zip\` і \`*.idx\` безпосередньо в \`dir\` (без підкаталогів), за назвою | \`DirectoryStream\` з фільтром \`"*.{zip,idx}"\` |
 
-📖 **Матеріал:** [Файлова система → Рекурсивний обхід і пошук](#07-filesystem/sec-3-h1) · [Файлова система → Операції з файлами: Files](#07-filesystem/sec-2)
+**Матеріал:** [Файлова система → Рекурсивний обхід і пошук](#07-filesystem/sec-3-h1) · [Файлова система → Операції з файлами: Files](#07-filesystem/sec-2)
 
 ### 2.3. Атрибути і шляхи
 
@@ -139,14 +139,14 @@ buffered:   95 ms
 * \`bkp backup\` приймає відносні шляхи і \`~\`: \`~\` → \`System.getProperty("user.home")\`, решта — \`toAbsolutePath()\`/\`toRealPath()\`.
 * Метод зі «старим» параметром \`java.io.File\` перепишіть на \`Path\` (\`toPath()\`).
 
-📖 **Матеріал:** [Файлова система → Інформація про файл і атрибути](#07-filesystem/sec-2-h0) · [Файлова система → Поєднання шляхів](#07-filesystem/sec-1-h0)
+**Матеріал:** [Файлова система → Інформація про файл і атрибути](#07-filesystem/sec-2-h0) · [Файлова система → Поєднання шляхів](#07-filesystem/sec-1-h0)
 
 ### 2.4. DiskSpace
 
-* \`DiskSpace.check(Path target, long needed)\` перевіряє \`FileStore.getUsableSpace()\`; не вистачає → \`IOException("not enough space on <store>: need X MB, have Y MB")\`.
+* \`DiskSpace.check(Path target, long needed)\` перевіряє, що на томі, де лежить \`target\`, вільно щонайменше \`needed\` байтів (\`FileStore.getUsableSpace()\`); якщо так — нічого не робить, інакше → \`IOException("not enough space on <store>: need X MB, have Y MB")\`.
 * \`bkp list\` друкує також усі томи \`FileSystems.getDefault().getFileStores()\` з типом і вільним місцем.
 
-📖 **Матеріал:** [Файлова система → Дискові томи](#07-filesystem/sec-4)
+**Матеріал:** [Файлова система → Дискові томи](#07-filesystem/sec-4)
 
 ### Тести: шляхи
 
@@ -161,7 +161,7 @@ Path.of("/x/y").relativize(Path.of("/x/z/w"))
 
 Для \`toRealPath()\` створіть у \`@TempDir\` файл і перевірте, що \`toRealPath()\` неіснуючого шляху → \`NoSuchFileException\`.
 
-📖 **Матеріал:** [Файлова система → Шляхи: Path](#07-filesystem/sec-1) · [Файлова система → Поєднання шляхів](#07-filesystem/sec-1-h0)
+**Матеріал:** [Файлова система → Шляхи: Path](#07-filesystem/sec-1) · [Файлова система → Поєднання шляхів](#07-filesystem/sec-1-h0)
 `
     },
     {
@@ -183,22 +183,26 @@ long    createdAt (epoch millis)
 
 ### 3.1. IndexWriter
 
+\`new IndexWriter(Path file, long createdAt)\` створює файл індексу, \`add(FileEntry)\` дописує запис, \`close()\` завершує файл (\`IndexWriter implements AutoCloseable\`). Кількість записів наперед невідома, тому:
+
 1. \`DataOutputStream(BufferedOutputStream(...))\`.
 2. Спочатку записує \`count = 0\` і дописує записи по одному.
 3. Наприкінці **оновлює заголовок на місці** через \`RandomAccessFile\`: \`seek(6)\` + \`writeInt(count)\`.
 
-📖 **Матеріал:** [Потоки введення-виведення → Адаптери: бінарні дані](#07-io-streams/sec-5)
+**Матеріал:** [Потоки введення-виведення → Адаптери: бінарні дані](#07-io-streams/sec-5)
 
 ### 3.2. IndexReader
+
+\`List<FileEntry> IndexReader.read(Path file)\` читає індекс і повертає записи в тому порядку, в якому їх записано.
 
 | Ситуація | Результат |
 | --- | --- |
 | невірний \`magic\` | \`IOException("not a bkp index")\` |
 | обрізаний файл | \`EOFException\` з повідомленням, скільки записів прочитано |
 
-\`Map<String, FileEntry> IndexFile.load(Path)\` знадобиться на етапі 4 для пошуку змін.
+\`Map<String, FileEntry> IndexFile.load(Path)\` повертає ті самі записи як мапу «шлях → запис»; знадобиться на етапі 4 для пошуку змін.
 
-📖 **Матеріал:** [Потоки введення-виведення → Адаптери: бінарні дані](#07-io-streams/sec-5) · [Потоки введення-виведення → Довільний доступ](#07-io-streams/sec-1-h3)
+**Матеріал:** [Потоки введення-виведення → Адаптери: бінарні дані](#07-io-streams/sec-5) · [Потоки введення-виведення → Довільний доступ](#07-io-streams/sec-1-h3)
 
 ### Тести
 
@@ -214,6 +218,8 @@ long    createdAt (epoch millis)
       content: `
 ### 4.1. ZipBackup
 
+\`Path ZipBackup.backup(Path source, Path backupDir)\` робить чергову інкрементальну копію каталогу \`source\` у \`backupDir\` (каталоги \`.git\` і \`target\` не копіюються) і повертає шлях до створеного архіву:
+
 1. Порівняйте поточний \`Snapshot\` з індексом попередньої копії.
 2. Нові або змінені файли (інший \`size\`, \`modified\` або \`crc\`) запишіть у \`backup-NNNN.zip\` через \`ZipOutputStream\` з \`ZipEntry.setLastModifiedTime\`.
 3. Видалені файли перелічіть у \`deleted.txt\` усередині архіву.
@@ -221,16 +227,16 @@ long    createdAt (epoch millis)
 
 Перша копія — повна. Перевірка: після змін 1 і 5 файлів \`bkp list\` показує, що 2-га і 3-тя копії містять рівно 1 і 5 файлів.
 
-📖 **Матеріал:** [Архіви → Створення архіву з каталогу](#07-archives/sec-1-h0)
+**Матеріал:** [Архіви → Створення архіву з каталогу](#07-archives/sec-1-h0)
 
 ### 4.2. ZipRestore
 
-* Відновлює стан на копію N: послідовно розпаковує копії 1..N, видаляючи файли з \`deleted.txt\`.
+* \`ZipRestore.restore(Path backupDir, int number, Path target)\` відновлює в \`target\` стан джерела на момент копії \`number\`: послідовно розпаковує копії 1..\`number\`, видаляючи файли з \`deleted.txt\`. Самі \`manifest.properties\` і \`deleted.txt\` не відновлюються.
 * **Захист від Zip Slip:** перед записом перевірте \`target.resolve(name).normalize().startsWith(target)\`.
 * Тест: «зловмисний» архів із записом \`../../evil.txt\` → відновлення кидає виняток, файл поза \`target\` не створюється.
 * \`bkp list\` читає кількість записів і \`manifest.properties\` через \`ZipFile\` — без розпакування всього архіву.
 
-📖 **Матеріал:** [Архіви → Розпакування і захист від Zip Slip](#07-archives/sec-1-h1) · [Архіви → Довільний доступ: ZipFile](#07-archives/sec-1-h2)
+**Матеріал:** [Архіви → Розпакування і захист від Zip Slip](#07-archives/sec-1-h1) · [Архіви → Довільний доступ: ZipFile](#07-archives/sec-1-h2)
 
 ### 4.3. Watcher
 
@@ -241,7 +247,7 @@ long    createdAt (epoch millis)
 * запускає \`backup\` не частіше, ніж раз на 5 секунд після останньої події (debounce);
 * обробляє \`OVERFLOW\`.
 
-📖 **Матеріал:** [Файлова система → Події файлової системи](#07-filesystem/sec-5)
+**Матеріал:** [Файлова система → Події файлової системи](#07-filesystem/sec-5)
 
 ### 4.4. JAR і GZIP
 
@@ -251,7 +257,7 @@ long    createdAt (epoch millis)
 
 Закомітьте, позначте тегом \`lab19\` і запуште.
 
-📖 **Матеріал:** [Архіви → JAR](#07-archives/sec-1-h4) · [Архіви → GZIP і TAR](#07-archives/sec-2)
+**Матеріал:** [Архіви → JAR](#07-archives/sec-1-h4) · [Архіви → GZIP і TAR](#07-archives/sec-2)
 `
     }
   ]

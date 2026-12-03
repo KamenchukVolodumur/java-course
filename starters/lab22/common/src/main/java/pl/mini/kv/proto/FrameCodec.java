@@ -10,12 +10,13 @@ import java.util.Optional;
 public final class FrameCodec {
     private FrameCodec() { }
 
+    /** Writes the frame to the stream: int length + byte type + payload. */
     public static void write(DataOutputStream out, Frame frame) throws IOException {
         throw new UnsupportedOperationException("TODO");
     }
 
     /**
-     * readInt + readFully. Returns null on a clean end of stream before a frame;
+     * Reads one whole frame (readInt + readFully). Returns null on a clean end of stream before a frame;
      * a length below 1 or above Frame.MAX_LENGTH -&gt; ProtocolException.
      */
     public static Frame read(DataInputStream in) throws IOException {

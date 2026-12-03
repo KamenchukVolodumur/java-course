@@ -67,23 +67,23 @@ vh.set(instance, 8080);
 * `@Target` — `FIELD`, `RECORD_COMPONENT`, `PARAMETER` and **`TYPE_USE`** (to write `List<@NotBlank String> tags`).
 * The default `message` is a key in braces (`"{range.out}"`); in stage 4 it is resolved through a `ResourceBundle`.
 
-📖 **Reading:** [Annotations → Declaring an Annotation](#08-annotations/sec-1) · [Annotations → Annotation Parameters](#08-annotations/sec-2) · [Annotations → Meta-Annotations](#08-annotations/sec-3)
+**Reading:** [Annotations → Declaring an Annotation](#08-annotations/sec-1) · [Annotations → Annotation Parameters](#08-annotations/sec-2) · [Annotations → Meta-Annotations](#08-annotations/sec-3)
 
 ### 1.2. Built-in Annotations
 
 | Where | What to do |
 | --- | --- |
 | the old `Validator.check(Object)` | `@Deprecated(since = "2.0", forRemoval = true)`; the call in the demo has a targeted `@SuppressWarnings("removal")` |
-| `static <T> List<Violation> validateAll(T... objects)` | `@SafeVarargs` |
+| `<T> List<Violation> validateAll(T... objects)` — validates several objects and returns all their violations in one list | `@SafeVarargs` |
 | `ConstraintCheck` | `@FunctionalInterface` |
 
-📖 **Reading:** [Annotations → Built-in Annotations](#08-annotations/sec-5)
+**Reading:** [Annotations → Built-in Annotations](#08-annotations/sec-5)
 
 ### 1.3. The Call Site
 
 `Violation` has an `origin` field — the class, method and line **that called** `validate`. Get it with `StackWalker.getInstance(RETAIN_CLASS_REFERENCE)` and `walk(s -> s.skip(...).findFirst())`, skipping the validator's own frames.
 
-📖 **Reading:** [Annotations → Caller Information](#08-annotations/sec-6)
+**Reading:** [Annotations → Caller Information](#08-annotations/sec-6)
 
 ### Tests
 
@@ -101,7 +101,7 @@ Your own `AnnotationsTest`:
 
 ### 2.1. Validator
 
-`List<Violation> validate(Object obj)`, where `record Violation(String path, String message, Object invalidValue, String origin)`.
+`List<Violation> validate(Object obj)` checks every stage 1 constraint on the object's fields and returns the list of violations; a valid object → an empty list. `record Violation(String path, String message, Object invalidValue, String origin)`: the path to the field (`age`, `address.city`, `tags[2]`), the message, the invalid value and the call site. For example, a `User` with `age = 200` and `@Range(min = 0, max = 150)` → one violation with `path = "age"` and `invalidValue = 200`. For now `message` is the key `"{range.out}"`; in stage 4 it becomes the text "must be between 0 and 150".
 
 | What | How |
 | --- | --- |
@@ -109,15 +109,15 @@ Your own `AnnotationsTest`:
 | **records** | `getRecordComponents()` and the accessor |
 | nested validation | a field whose type is `@Validated` is checked recursively; the path is `address.city` |
 | TYPE_USE | `List<@NotBlank String> tags`: `field.getAnnotatedType()` → `AnnotatedParameterizedType` → `getAnnotatedActualTypeArguments()[0]`; the path is `tags[2]` |
-| method parameters | `validateParameters(Method m, Object[] args)` via `m.getParameters()`; the path is the parameter name |
+| method parameters | `validateParameters(Method m, Object[] args)` — checks the arguments `args` of a call to `m` against the annotations on its parameters; via `m.getParameters()`; the path is the parameter name |
 
 To get the parameter name `email` rather than `arg0`, enable the `-parameters` compiler flag in `pom.xml` (`<parameters>true</parameters>` in `maven-compiler-plugin`).
 
-📖 **Reading:** [Reflection → Custom Annotations at Run Time](#08-reflection/sec-7) · [Reflection → Class Members](#08-reflection/sec-2-h1) · [Reflection → Fields and Private Members](#08-reflection/sec-3-h2)
+**Reading:** [Reflection → Custom Annotations at Run Time](#08-reflection/sec-7) · [Reflection → Class Members](#08-reflection/sec-2-h1) · [Reflection → Fields and Private Members](#08-reflection/sec-3-h2)
 
 ### 2.2. ObjectDescriber
 
-`String describe(Class<?> type)` prints in the style of a Java declaration, with modifiers (`Modifier.toString`):
+`String describe(Class<?> type)` returns a description of the class in the style of a Java declaration: the class header with its superclass and interfaces, then fields, constructors and methods with modifiers (`Modifier.toString`) and full types:
 
 ```text
 public class pl.mini.app.service.UserRepository extends pl.mini.app.service.Repository<pl.mini.app.model.User, java.lang.Long>
@@ -135,7 +135,7 @@ public class pl.mini.app.service.UserRepository extends pl.mini.app.service.Repo
 * Methods are sorted by name.
 * Synthetic and bridge methods are skipped (`isSynthetic`, `isBridge`).
 
-📖 **Reading:** [Reflection → Class Information](#08-reflection/sec-2-h0) · [Reflection → Generics and Reflection](#08-reflection/sec-6)
+**Reading:** [Reflection → Class Information](#08-reflection/sec-2-h0) · [Reflection → Generics and Reflection](#08-reflection/sec-6)
 
 ### Tests
 
@@ -157,12 +157,21 @@ UserService service = c.get(UserService.class);
 
 ### 3.1. Creating Objects
 
+| Method | What it does |
+| --- | --- |
+| `<T> Container bind(Class<T> type, Class<? extends T> impl)` | remembers which implementation to create when the interface `type` is requested |
+| `Container properties(Path file)` | loads the values for `@Value` from a `.properties` file |
+| `Container scan(Class<?>... components)` | registers the classes the container will manage |
+| `<T> T get(Class<T> type)` | returns a ready object of `type` with all its dependencies; an unknown type (neither registered nor bound) → `IllegalArgumentException` |
+
+`bind`, `properties` and `scan` return `this`, so they can be chained.
+
 * `@Component` marks the classes the container manages; each is a **singleton** within the container (a `Map<Class<?>, Object>` cache).
 * The constructor is the only one with `@Inject` (or the only public one).
 * Arguments are resolved recursively; an interface is looked up via `bind`.
 * **Cycles**: `A → B → A` → `IllegalStateException("dependency cycle: A -> B -> A")` (the stack in a `LinkedHashSet`).
 
-📖 **Reading:** [Reflection → Constructors](#08-reflection/sec-3-h1) · [Reflection → Class Members](#08-reflection/sec-2-h1)
+**Reading:** [Reflection → Constructors](#08-reflection/sec-3-h1) · [Reflection → Class Members](#08-reflection/sec-2-h1)
 
 ### 3.2. @Value and @PostConstruct
 
@@ -171,7 +180,7 @@ UserService service = c.get(UserService.class);
 | `@Value("db.url") private String url;` | `VarHandle` | the value from `app.properties`; `String` → `int`/`long`/`boolean`/`Duration` conversion by the field type |
 | `@PostConstruct` | `MethodHandle` (`lookup.unreflect(method)`) | called after injection |
 
-📖 **Reading:** [Reflection → Fields and Private Members](#08-reflection/sec-3-h2) · [Reflection → Methods](#08-reflection/sec-3-h0)
+**Reading:** [Reflection → Fields and Private Members](#08-reflection/sec-3-h2) · [Reflection → Methods](#08-reflection/sec-3-h0)
 
 ### 3.3. @Timed — a Dynamic Proxy
 
@@ -180,7 +189,7 @@ UserService service = c.get(UserService.class);
 * it measures every call and prints `UserService.register took 3 ms`;
 * exceptions from the target method are unwrapped from `InvocationTargetException` — the original exception propagates.
 
-📖 **Reading:** [Reflection → Dynamic Proxies](#08-reflection/sec-8)
+**Reading:** [Reflection → Dynamic Proxies](#08-reflection/sec-8)
 
 ### 3.4. ReflectionBench
 
@@ -194,7 +203,7 @@ Method.invoke:             180 ms
 
 Sum and print the result of every call so that the JIT cannot drop the loop.
 
-📖 **Reading:** [Reflection → Fast Access: MethodHandle and VarHandle](#08-reflection/sec-4)
+**Reading:** [Reflection → Fast Access: MethodHandle and VarHandle](#08-reflection/sec-4)
 
 ## Stage 4: Resources, Class Loaders, Modules
 
@@ -205,7 +214,7 @@ Sum and print the result of every call so that the JIT cannot drop the loop.
 * `Validator` takes a `Locale`. For `Locale.FRENCH` (no file) the messages must be English **regardless of the system language** — use `ResourceBundle.Control.getNoFallbackControl(FORMAT_DEFAULT)`.
 * Read the default configuration via `getClass().getResourceAsStream("/app.properties")`.
 
-📖 **Reading:** [Modules and Class Loaders → Localized Resources](#08-modules-classloaders/sec-2) · [Modules and Class Loaders → Resources](#08-modules-classloaders/sec-1)
+**Reading:** [Modules and Class Loaders → Localized Resources](#08-modules-classloaders/sec-2) · [Modules and Class Loaders → Resources](#08-modules-classloaders/sec-1)
 
 ### 4.2. ServiceLoader
 
@@ -223,7 +232,7 @@ A separate `iban-plugin` JAR registers `IbanConstraintProvider`:
 
 Once the JAR is on the classpath/module path, `@Iban` starts working **without changes** to the validator code.
 
-📖 **Reading:** [Modules and Class Loaders → A Plugin System on ServiceLoader](#08-modules-classloaders/sec-5)
+**Reading:** [Modules and Class Loaders → A Plugin System on ServiceLoader](#08-modules-classloaders/sec-5)
 
 ### 4.3. Class Identity
 
@@ -237,7 +246,7 @@ Load a class from `iban-plugin` with two different `URLClassLoader`s (with `pare
 
 Close the loaders with try-with-resources.
 
-📖 **Reading:** [Modules and Class Loaders → Class Identity](#08-modules-classloaders/sec-3-h0) · [Modules and Class Loaders → Dynamic Class Loading](#08-modules-classloaders/sec-4)
+**Reading:** [Modules and Class Loaders → Class Identity](#08-modules-classloaders/sec-3-h0) · [Modules and Class Loaders → Dynamic Class Loading](#08-modules-classloaders/sec-4)
 
 ### 4.4. JPMS
 
@@ -245,7 +254,7 @@ Close the loaders with try-with-resources.
 2. `pl.mini.app` does **not** open `pl.mini.app.model` — run it and get an `InaccessibleObjectException` on `setAccessible`.
 3. Fix it with `opens pl.mini.app.model to pl.mini.validation, pl.mini.di;`.
 
-📖 **Reading:** [Modules and Class Loaders → JPMS Modules](#08-modules-classloaders/sec-6) · [Reflection → Module- and Package-Level Reflection](#08-reflection/sec-5)
+**Reading:** [Modules and Class Loaders → JPMS Modules](#08-modules-classloaders/sec-6) · [Reflection → Module- and Package-Level Reflection](#08-reflection/sec-5)
 
 ### Tests
 

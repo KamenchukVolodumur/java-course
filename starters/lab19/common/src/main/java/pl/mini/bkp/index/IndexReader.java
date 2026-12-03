@@ -10,6 +10,7 @@ public final class IndexReader {
     private IndexReader() { }
 
     /**
+     * Reads the index and returns the entries in the order they were written.
      * DataInputStream; a wrong magic -&gt; IOException("not a bkp index");
      * a truncated file -&gt; EOFException whose message says how many entries were read.
      */

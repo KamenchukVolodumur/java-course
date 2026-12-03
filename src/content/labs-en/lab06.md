@@ -139,7 +139,7 @@ public final class LogParser {
 > [!TIP]
 > Why `Optional` and not `null`? The signature immediately tells the caller: "there may be no result". Besides, `parse` is convenient to use in streams: `lines.map(LogParser::parse).flatMap(Optional::stream)`.
 
-📖 **Reading:** [Enumerations (enum) → Enumerations](#04-enums/sec-0) · [Records (Java 16)](#05-records/sec-0) · [null and Optional → Creating](#05-null-optional/sec-2-h0)
+**Reading:** [Enumerations (enum) → Enumerations](#04-enums/sec-0) · [Records (Java 16)](#05-records/sec-0) · [null and Optional → Creating](#05-null-optional/sec-2-h0)
 
 ## Stage 2: Streaming Analysis of One File
 
@@ -166,7 +166,7 @@ public final class LogAnalyzer {
 > [!WARNING]
 > An `EnumMap` cannot be created from an empty ordinary map with the `new EnumMap<>(map)` constructor: it throws an `IllegalArgumentException`. Use `new EnumMap<>(Level.class)` + `putAll`.
 
-📖 **Reading:** [I/O Streams → Adapters: Text](#07-io-streams/sec-4) · [I/O Streams → Buffering](#07-io-streams/sec-3-h0) · [Enumerations (enum) → EnumMap](#04-enums/sec-6)
+**Reading:** [I/O Streams → Adapters: Text](#07-io-streams/sec-4) · [I/O Streams → Buffering](#07-io-streams/sec-3-h0) · [Enumerations (enum) → EnumMap](#04-enums/sec-6)
 
 ## Stage 3: Analyzing a Directory
 
@@ -183,7 +183,7 @@ public final class DirectoryAnalyzer {
 > [!TIP]
 > `merge` for maps — one line per key: `result.merge(level, count, Long::sum)`. Hence `analyzeAll` is simply `reduce(LogStats.empty(), LogStats::merge)` over all the files.
 
-📖 **Reading:** [File System → Recursive Traversal and Search](#07-filesystem/sec-3-h1) · [I/O Streams → Compression](#07-io-streams/sec-3-h1) · [Exceptions → Catching Exceptions](#05-exceptions/sec-2)
+**Reading:** [File System → Recursive Traversal and Search](#07-filesystem/sec-3-h1) · [I/O Streams → Compression](#07-io-streams/sec-3-h1) · [Exceptions → Catching Exceptions](#05-exceptions/sec-2)
 
 ## Stage 4: A CSV Report and a ZIP Archive
 
@@ -207,7 +207,7 @@ if (!target.startsWith(targetDir.normalize()))
 > [!CAUTION]
 > **Zip Slip** is a real vulnerability that once affected thousands of projects. A `../../.bashrc` entry in an archive downloaded from the internet would overwrite the user's file.
 
-📖 **Reading:** [Archives → Creating an Archive from a Directory](#07-archives/sec-1-h0) · [Archives → Extracting and Protecting against Zip Slip](#07-archives/sec-1-h1) · [I/O Streams → Encodings](#07-io-streams/sec-4-h0)
+**Reading:** [Archives → Creating an Archive from a Directory](#07-archives/sec-1-h0) · [Archives → Extracting and Protecting against Zip Slip](#07-archives/sec-1-h1) · [I/O Streams → Encodings](#07-io-streams/sec-4-h0)
 
 ## Stage 5: A Log Watcher with Events
 
@@ -236,7 +236,7 @@ public class LogWatcher {
 > [!NOTE]
 > Count the position in **bytes**, not in characters: Cyrillic in UTF-8 takes 2 bytes per letter, and an emoji 4. That is why use a `FileChannel` or a `RandomAccessFile`, not `BufferedReader.skip`.
 
-📖 **Reading:** [Events](#05-events/sec-0) · [I/O Streams → Random Access](#07-io-streams/sec-1-h3)
+**Reading:** [Events](#05-events/sec-0) · [I/O Streams → Random Access](#07-io-streams/sec-1-h3)
 
 ### Extra: a Real WatchService
 
@@ -244,4 +244,4 @@ Add a `watchForever()` method that, instead of a loop with `Thread.sleep`, waits
 
 Commit, tag it `lab06` and push.
 
-📖 **Reading:** [File System Events](#07-filesystem/sec-5)
+**Reading:** [File System Events](#07-filesystem/sec-5)

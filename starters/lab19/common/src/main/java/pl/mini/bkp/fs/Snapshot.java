@@ -17,10 +17,12 @@ public class Snapshot {
         throw new UnsupportedOperationException("TODO");
     }
 
+    /** One entry for every file in all subdirectories, sorted by path. */
     public List<FileEntry> entries() {
         throw new UnsupportedOperationException("TODO");
     }
 
+    /** The files that could not be read. */
     public List<String> warnings() {
         throw new UnsupportedOperationException("TODO");
     }

@@ -62,7 +62,7 @@ long n = (long) strlen.invokeExact(arena.allocateFrom("Привіт"));
 
 Виділіть 10 млн \`int\` в \`Arena.ofConfined()\`, заповніть \`i * 3\`, порахуйте суму через \`getAtIndex\`. Надрукуйте час поруч із тим самим для \`int[]\`.
 
-📖 **Матеріал:** [Нативна пам'ять → MemorySegment і арени](#11-foreign-memory/sec-1)
+**Матеріал:** [Нативна пам'ять → MemorySegment і арени](#11-foreign-memory/sec-1)
 
 ### 1.2. Захисти FFM
 
@@ -74,7 +74,7 @@ long n = (long) strlen.invokeExact(arena.allocateFrom("Привіт"));
 | те саме з \`Arena.ofShared()\` | виняток не виникає |
 | \`Arena.global().close()\` і \`Arena.ofAuto().close()\` | \`UnsupportedOperationException\` |
 
-📖 **Матеріал:** [Нативна пам'ять → Безпечна мова і нативна пам'ять](#11-foreign-memory/sec-0) · [Нативна пам'ять → MemorySegment і арени](#11-foreign-memory/sec-1)
+**Матеріал:** [Нативна пам'ять → Безпечна мова і нативна пам'ять](#11-foreign-memory/sec-0) · [Нативна пам'ять → MemorySegment і арени](#11-foreign-memory/sec-1)
 
 ### 1.3. Зрізи і сегменти купи
 
@@ -82,7 +82,7 @@ long n = (long) strlen.invokeExact(arena.allocateFrom("Привіт"));
 * \`MemorySegment.ofArray(new int[]{...})\` → копіювання в нативний сегмент через \`MemorySegment.copy\` → назад \`toArray(JAVA_INT)\`.
 * \`heapSegment.isNative()\` — \`false\`, \`nativeSegment.isNative()\` — \`true\`.
 
-📖 **Матеріал:** [Нативна пам'ять → Сегменти масивів купи](#11-foreign-memory/sec-5) · [Нативна пам'ять → «Арифметика вказівників»](#11-foreign-memory/sec-2-h0)
+**Матеріал:** [Нативна пам'ять → Сегменти масивів купи](#11-foreign-memory/sec-5) · [Нативна пам'ять → «Арифметика вказівників»](#11-foreign-memory/sec-2-h0)
 
 ### 1.4. Bits — біти і порядок байтів
 
@@ -95,7 +95,7 @@ long n = (long) strlen.invokeExact(arena.allocateFrom("Привіт"));
 | \`getAtIndex(JAVA_INT, ...)\` на зміщенні 1 | виняток вирівнювання |
 | \`get(JAVA_INT_UNALIGNED, 1)\` | працює |
 
-📖 **Матеріал:** [Нативна пам'ять → Переосмислення бітів](#11-foreign-memory/sec-6) · [Нативна пам'ять → ValueLayout і зміщення](#11-foreign-memory/sec-2)
+**Матеріал:** [Нативна пам'ять → Переосмислення бітів](#11-foreign-memory/sec-6) · [Нативна пам'ять → ValueLayout і зміщення](#11-foreign-memory/sec-2)
 `
     },
     {
@@ -130,15 +130,15 @@ typedef struct {
 
 Тест \`missingPadding()\`: та сама структура без padding → \`IllegalArgumentException\` при створенні розкладки.
 
-📖 **Матеріал:** [Нативна пам'ять → Структури](#11-foreign-memory/sec-3) · [Нативна пам'ять → Масиви структур](#11-foreign-memory/sec-3-h1)
+**Матеріал:** [Нативна пам'ять → Структури](#11-foreign-memory/sec-3) · [Нативна пам'ять → Масиви структур](#11-foreign-memory/sec-3-h1)
 
 ### 2.2. Image
 
-* \`Image.allocate(Arena arena, int w, int h)\` виділяє структуру \`Image\` і окремо масив пікселів \`sequenceLayout(w * h, PIXEL)\`; вказівник на масив записується в поле \`data\` (\`ADDRESS\`).
+* \`Image.allocate(Arena arena, int w, int h)\` створює зображення \`w × h\` у нативній пам'яті \`arena\`: записує \`width\`, \`height\`, \`channels = 4\`. Виділяє структуру \`Image\` і окремо масив пікселів \`sequenceLayout(w * h, PIXEL)\`; вказівник на масив записується в поле \`data\` (\`ADDRESS\`).
 * Доступ через \`VarHandle\` з шляхами: \`IMAGE.varHandle(groupElement("width"))\`; піксель \`(x, y)\` — \`PIXELS.varHandle(sequenceElement(), groupElement("r"))\` з індексом \`y * w + x\`.
 * Вказівник \`data\` прочитайте назад як \`MemorySegment\` нульового розміру і розширте через \`reinterpret(w * h * 4)\` (або \`ADDRESS.withTargetLayout(...)\`).
 
-📖 **Матеріал:** [Нативна пам'ять → Масиви структур](#11-foreign-memory/sec-3-h1) · [Нативна пам'ять → Вказівники між структурами](#11-foreign-memory/sec-4)
+**Матеріал:** [Нативна пам'ять → Масиви структур](#11-foreign-memory/sec-3-h1) · [Нативна пам'ять → Вказівники між структурами](#11-foreign-memory/sec-4)
 
 ### 2.3. Операції над пікселями
 
@@ -146,15 +146,15 @@ typedef struct {
 
 | Метод | Що робить |
 | --- | --- |
-| \`fill(Color)\` | заливка |
-| \`gradient()\` | горизонтальний градієнт |
-| \`grayscale()\` | \`0.299 R + 0.587 G + 0.114 B\` |
-| \`invert()\` | \`255 - канал\` |
-| \`writePpm(Path)\` | формат PPM (\`P6\`, заголовок + RGB-байти) через \`FileChannel.write(segment.asByteBuffer())\`, без копіювання в \`byte[]\` |
+| \`fill(Color)\` | зафарбовує всі пікселі одним кольором |
+| \`gradient()\` | малює горизонтальний градієнт: \`r\` рівномірно зростає від 0 при \`x = 0\` до 255 при \`x = width - 1\` |
+| \`grayscale()\` | перетворює на відтінки сірого: \`r = g = b = round(0.299 R + 0.587 G + 0.114 B)\`, альфа без змін |
+| \`invert()\` | негатив: кожен канал \`r\`, \`g\`, \`b\` стає \`255 - канал\`, альфа без змін |
+| \`writePpm(Path)\` | записує зображення у файл формату PPM: заголовок \`"P6\\n<w> <h>\\n255\\n"\` і RGB-байти (без альфи). Через \`FileChannel.write(segment.asByteBuffer())\`, без копіювання в \`byte[]\` |
 
 Відкрийте результат переглядачем зображень (або GIMP).
 
-📖 **Матеріал:** [Нативна пам'ять → ValueLayout і зміщення](#11-foreign-memory/sec-2) · [Нативна пам'ять → «Арифметика вказівників»](#11-foreign-memory/sec-2-h0)
+**Матеріал:** [Нативна пам'ять → ValueLayout і зміщення](#11-foreign-memory/sec-2) · [Нативна пам'ять → «Арифметика вказівників»](#11-foreign-memory/sec-2-h0)
 `
     },
     {
@@ -176,7 +176,7 @@ typedef struct {
 * Компаратор для \`qsort\` перехоплює **всі** винятки всередині upcall і повертає \`0\`; лічильник помилок доступний через \`LibC.callbackErrors()\`.
 * \`size_t\` описуйте через \`linker.canonicalLayouts().get("size_t")\`, а не вручну \`JAVA_LONG\`.
 
-📖 **Матеріал:** [Нативні функції → Огляд](#11-foreign-functions/sec-0) · [Нативні функції → Рядки](#11-foreign-functions/sec-3) · [Нативні функції → Зворотні виклики](#11-foreign-functions/sec-6) · [Нативні функції → Обробка помилок: errno](#11-foreign-functions/sec-8)
+**Матеріал:** [Нативні функції → Огляд](#11-foreign-functions/sec-0) · [Нативні функції → Рядки](#11-foreign-functions/sec-3) · [Нативні функції → Зворотні виклики](#11-foreign-functions/sec-6) · [Нативні функції → Обробка помилок: errno](#11-foreign-functions/sec-8)
 
 ### CallBench
 
@@ -188,7 +188,7 @@ abs (normal):    210 ms
 abs (critical):   60 ms
 \`\`\`
 
-📖 **Матеріал:** [Нативні функції → Критичні виклики](#11-foreign-functions/sec-9)
+**Матеріал:** [Нативні функції → Критичні виклики](#11-foreign-functions/sec-9)
 `
     },
     {
@@ -215,7 +215,7 @@ const char *imgproc_version(void);
 | macOS | \`gcc -O2 -dynamiclib -o libimgproc.dylib imgproc.c\` |
 | Windows | \`cl /O2 /LD imgproc.c\` (з \`__declspec(dllexport)\`) |
 
-📖 **Матеріал:** [Нативні функції → Власна бібліотека C](#11-foreign-functions/sec-1)
+**Матеріал:** [Нативні функції → Власна бібліотека C](#11-foreign-functions/sec-1)
 
 ### 4.2. ImgProc — обгортка
 
@@ -225,20 +225,20 @@ const char *imgproc_version(void);
 * \`close()\` закриває арену і вивантажує бібліотеку;
 * жоден \`MethodHandle\` чи \`MemorySegment\` не «витікає» в публічний API: методи приймають і повертають \`Image\`, \`int[]\`, \`Point\`.
 
-| Метод | Вимоги |
-| --- | --- |
-| \`blur(Image img, int radius, IntConsumer progress)\` | колбек прогресу — upcall у **confined**-арені на час виклику; код помилки → виняток |
-| \`int[] histogram(Image)\` | \`int32_t[256]\` виділяється в тимчасовій арені й копіюється в \`int[]\` |
-| \`Point brightest(Image)\` | два вихідні параметри \`int32_t*\` |
-| \`String version()\` | \`getString(0)\` з \`reinterpret\` |
+| Метод | Що робить | Вимоги |
+| --- | --- | --- |
+| \`void blur(Image img, int radius, IntConsumer progress)\` | розмиває зображення на місці функцією \`blur\` з C і передає в \`progress\` відсоток виконання кожні 10% рядків | колбек прогресу — upcall у **confined**-арені на час виклику; код помилки (\`radius < 1\`) → виняток |
+| \`int[] histogram(Image)\` | повертає гістограму яскравості: елемент \`i\` — кількість пікселів з яскравістю \`i\` (0..255) | \`int32_t[256]\` виділяється в тимчасовій арені й копіюється в \`int[]\` |
+| \`Point brightest(Image)\` | повертає координати найяскравішого пікселя | два вихідні параметри \`int32_t*\` |
+| \`String version()\` | повертає рядок версії бібліотеки з \`imgproc_version()\` | \`getString(0)\` з \`reinterpret\` |
 
-📖 **Матеріал:** [Нативні функції → Обгортка](#11-foreign-functions/sec-1-h1) · [Нативні функції → Структури](#11-foreign-functions/sec-5) · [Нативні функції → Нативні ресурси](#11-foreign-functions/sec-7)
+**Матеріал:** [Нативні функції → Обгортка](#11-foreign-functions/sec-1-h1) · [Нативні функції → Структури](#11-foreign-functions/sec-5) · [Нативні функції → Нативні ресурси](#11-foreign-functions/sec-7)
 
 ### 4.3. BlurBench
 
 Програма з \`main\`: \`blur\` радіусом 5 для зображення 4000×3000 — реалізація на Java (над тим самим \`MemorySegment\`) проти C. Друкує час обох і час 1 млн порожніх викликів \`imgproc_version\` (ціна самого переходу Java → C).
 
-📖 **Матеріал:** [Нативні функції → Критичні виклики](#11-foreign-functions/sec-9)
+**Матеріал:** [Нативні функції → Критичні виклики](#11-foreign-functions/sec-9)
 
 ### 4.4. jextract і JNI (бонус)
 
@@ -247,7 +247,7 @@ const char *imgproc_version(void);
 
 Закомітьте (без скомпільованих \`.so/.dll/.dylib\`), позначте тегом \`lab23\` і запуште.
 
-📖 **Матеріал:** [Нативні функції → jextract](#11-foreign-functions/sec-10) · [Нативні функції → JNI](#11-foreign-functions/sec-11)
+**Матеріал:** [Нативні функції → jextract](#11-foreign-functions/sec-10) · [Нативні функції → JNI](#11-foreign-functions/sec-11)
 `
     }
   ]

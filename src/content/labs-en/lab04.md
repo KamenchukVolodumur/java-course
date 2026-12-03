@@ -145,7 +145,7 @@ public class RingBuffer<T> implements Iterable<T> {
 > [!TIP]
 > Draw an array of 3 cells on paper and go through `add("a")` … `add("d")`, writing down `head` and `size` after each step.
 
-📖 **Reading:** [Generics → Generic Classes](#04-generics/sec-2) · [Generics → Type Erasure](#04-generics/sec-8) · [Iterators → Iterable](#06-iterators/sec-1)
+**Reading:** [Generics → Generic Classes](#04-generics/sec-2) · [Generics → Type Erasure](#04-generics/sec-8) · [Iterators → Iterable](#06-iterators/sec-1)
 
 ## Stage 2: A Fail-Fast Iterator and toString
 
@@ -158,7 +158,7 @@ public class RingBuffer<T> implements Iterable<T> {
 > [!NOTE]
 > Why a `ConcurrentModificationException`, if there is only one thread? The name is historical: the exception means "the collection was modified during traversal", not "a race between threads". In our example `add("e")` moves `head`, and the iterator would otherwise silently return the wrong elements.
 
-📖 **Reading:** [Iterators → Iterator](#06-iterators/sec-0) · [Iterators → Fail-Fast Iterators](#06-iterators/sec-7) · [Strings → Mutable Strings: StringBuilder](#03-strings/sec-3)
+**Reading:** [Iterators → Iterator](#06-iterators/sec-0) · [Iterators → Fail-Fast Iterators](#06-iterators/sec-7) · [Strings → Mutable Strings: StringBuilder](#03-strings/sec-3)
 
 ## Stage 3: Generic Methods and PECS
 
@@ -181,7 +181,7 @@ Try to explain to yourself (or to the instructor) why:
 * `copyInto(List<Integer>, List<Object>)` compiles, but with the signature `copyInto(Iterable<T>, Collection<T>)` it does not;
 * `max` has `Comparable<? super T>`: with `Comparable<T>` it would be impossible to find the maximum in a `List<java.sql.Timestamp>`, because `Timestamp` implements `Comparable<Date>`.
 
-📖 **Reading:** [Generics → Generic Methods](#04-generics/sec-3) · [Generics → The PECS Rule](#04-generics/sec-7-h2) · [Generics → Recursive Bounds](#04-generics/sec-5)
+**Reading:** [Generics → Generic Methods](#04-generics/sec-3) · [Generics → The PECS Rule](#04-generics/sec-7-h2) · [Generics → Recursive Bounds](#04-generics/sec-5)
 
 ## Stage 4: MultiMap<K, V>
 
@@ -205,7 +205,7 @@ public class MultiMap<K, V> {
 > [!WARNING]
 > If `remove` does not clean up empty lists, `keys()` will return "dead" keys, and the map will gradually grow. The invariant: **there are no empty lists in the map**.
 
-📖 **Reading:** [Collections → Typical Map Idioms](#06-collections/sec-3-h0) · [Collections → TreeMap and LinkedHashMap](#06-collections/sec-3-h3) · [Collections → Read-Only Views and Immutable Collections](#06-collections/sec-6)
+**Reading:** [Collections → Typical Map Idioms](#06-collections/sec-3-h0) · [Collections → TreeMap and LinkedHashMap](#06-collections/sec-3-h3) · [Collections → Read-Only Views and Immutable Collections](#06-collections/sec-6)
 
 ## Stage 5: An LRU Cache and a Frequency Index
 
@@ -219,7 +219,7 @@ public class LruCache<K, V> extends LinkedHashMap<K, V> {
 
 Use the `LinkedHashMap(int, float, boolean accessOrder)` constructor and override `removeEldestEntry`.
 
-📖 **Reading:** [Collections → TreeMap and LinkedHashMap](#06-collections/sec-3-h3) · [Inheritance → Virtual Methods](#04-inheritance/sec-2)
+**Reading:** [Collections → TreeMap and LinkedHashMap](#06-collections/sec-3-h3) · [Inheritance → Virtual Methods](#04-inheritance/sec-2)
 
 ### WordIndex
 
@@ -238,4 +238,4 @@ public class WordIndex {
 
 Commit, tag it `lab04` and push.
 
-📖 **Reading:** [Collections → Typical Map Idioms](#06-collections/sec-3-h0) · [Collections → TreeMap and LinkedHashMap](#06-collections/sec-3-h3)
+**Reading:** [Collections → Typical Map Idioms](#06-collections/sec-3-h0) · [Collections → TreeMap and LinkedHashMap](#06-collections/sec-3-h3)

@@ -69,26 +69,31 @@ try (var log = new HistoryLog(path); var calc = new Calculator()) {   // зак�
 \`enum Op { ADD("+", 1), SUB("-", 1), MUL("*", 2), DIV("/", 2), POW("^", 3) }\`:
 
 * поля — символ і пріоритет;
-* \`double apply(double a, double b)\`;
-* ділення на нуль → \`EvalException("division by zero")\`.
+* \`double apply(double a, double b)\` — застосовує операцію до двох чисел: \`MUL.apply(3, 4)\` → \`12.0\`, \`POW.apply(2, 10)\` → \`1024.0\`;
+* ділення на нуль → \`EvalException("division by zero")\`;
+* лише \`POW\` правоасоціативний: \`2 ^ 3 ^ 2 = 2 ^ (3 ^ 2)\`.
 
 **Records**
 
-| Record | Вимоги |
-| --- | --- |
-| \`Num(double value)\` | лише скінченні числа; додатковий конструктор \`Num(int value)\` |
-| \`Var(String name)\` | ім'я — непорожній ідентифікатор (перевірка в компактному конструкторі) |
-| \`Neg(Expr inner)\` | |
-| \`Bin(Op op, Expr left, Expr right)\` | |
-| \`Call(String function, Expr argument)\` | |
+| Record | Що позначає | Вимоги |
+| --- | --- | --- |
+| \`Num(double value)\` | число: \`3.5\` | лише скінченні числа, інакше \`IllegalArgumentException\`; додатковий конструктор \`Num(int value)\` |
+| \`Var(String name)\` | змінна: \`x\` | ім'я — непорожній ідентифікатор: літера, далі літери, цифри або \`_\` (перевірка в компактному конструкторі) |
+| \`Neg(Expr inner)\` | унарний мінус: \`-x\` | |
+| \`Bin(Op op, Expr left, Expr right)\` | бінарна операція: \`x + 3\` | |
+| \`Call(String function, Expr argument)\` | виклик функції: \`sqrt(16)\` | |
 
 Усі поля — non-null (\`Objects.requireNonNull\`). Статична фабрика \`Expr.parse(String)\` делегує парсеру з етапу 2.
 
-📖 **Матеріал:** [Records → Компактний конструктор](#05-records/sec-1-h0) · [Records → Додаткові конструктори](#05-records/sec-1-h1) · [Зіставлення зі зразком → Вичерпність і sealed-ієрархії](#05-pattern-matching/sec-5)
+**Evaluator**
+
+\`static double eval(Expr e, Env env)\` обчислює значення виразу; значення змінних бере з \`env\`: \`2 * (x + 3) - sqrt(16)\` при \`x = 4\` → \`10.0\`. Невідома змінна → \`EvalException("unknown variable: y")\`. Реалізація — вичерпний \`switch\` без \`default\` (див. «Швидке повторення теорії»).
+
+**Матеріал:** [Records → Компактний конструктор](#05-records/sec-1-h0) · [Records → Додаткові конструктори](#05-records/sec-1-h1) · [Зіставлення зі зразком → Вичерпність і sealed-ієрархії](#05-pattern-matching/sec-5)
 
 ### 1.2. Printer
 
-\`String print(Expr e)\` друкує вираз з **мінімальною** кількістю дужок з урахуванням пріоритету й асоціативності:
+\`String print(Expr e)\` перетворює дерево назад на рядок: операції через пробіли (\`x + 3\`), функції як \`sqrt(x)\`. Друкує вираз з **мінімальною** кількістю дужок з урахуванням пріоритету й асоціативності:
 
 | Дерево | Результат |
 | --- | --- |
@@ -96,11 +101,11 @@ try (var log = new HistoryLog(path); var calc = new Calculator()) {   // зак�
 | \`Bin(SUB, a, Bin(SUB, b, c))\` | \`a - (b - c)\` |
 | \`Bin(ADD, a, Bin(ADD, b, c))\` | \`a + b + c\` |
 
-📖 **Матеріал:** [Зіставлення зі зразком → Зразки records](#05-pattern-matching/sec-4) · [Перелічення (enum) → Поля, конструктори й методи](#04-enums/sec-2)
+**Матеріал:** [Зіставлення зі зразком → Зразки records](#05-pattern-matching/sec-4) · [Перелічення (enum) → Поля, конструктори й методи](#04-enums/sec-2)
 
 ### 1.3. Simplifier
 
-\`Expr simplify(Expr e)\` — рекурсивно, через \`switch\` з **вкладеними** record patterns і \`when\`:
+\`Expr simplify(Expr e)\` повертає **новий** вираз, рівносильний \`e\`, але простіший: спершу спрощує операнди, потім застосовує до самого вузла правила з таблиці. Реалізація — рекурсивно, через \`switch\` з **вкладеними** record patterns і \`when\`:
 
 | Правило | Приклад |
 | --- | --- |
@@ -120,7 +125,7 @@ switch (new Pair(l, r)) {
 }
 \`\`\`
 
-📖 **Матеріал:** [Зіставлення зі зразком → Зразки records](#05-pattern-matching/sec-4) · [Зіставлення зі зразком → Guard-умови when](#05-pattern-matching/sec-3) · [Records → Локальні records замість анонімних типів](#05-records/sec-4)
+**Матеріал:** [Зіставлення зі зразком → Зразки records](#05-pattern-matching/sec-4) · [Зіставлення зі зразком → Guard-умови when](#05-pattern-matching/sec-3) · [Records → Локальні records замість анонімних типів](#05-records/sec-4)
 
 ### 1.4. Новий вузол Abs
 
@@ -129,13 +134,17 @@ switch (new Pair(l, r)) {
 3. Доповніть \`eval\`, \`Printer\` (\`|x - 3|\`) і \`Simplifier\` (\`|Num v|\` → \`Num(|v|)\`, \`||x||\` → \`|x|\`).
 4. Парсер: \`abs(...)\` і далі розбирається як \`Call\`; \`Simplifier\` перетворює \`Call("abs", e)\` на \`Abs(e)\`.
 
-📖 **Матеріал:** [Зіставлення зі зразком → Вичерпність і sealed-ієрархії](#05-pattern-matching/sec-5) · [Зіставлення зі зразком → Домінування гілок](#05-pattern-matching/sec-6)
+**Матеріал:** [Зіставлення зі зразком → Вичерпність і sealed-ієрархії](#05-pattern-matching/sec-5) · [Зіставлення зі зразком → Домінування гілок](#05-pattern-matching/sec-6)
 `
     },
     {
       title: "Етап 2: Розбір, винятки й Optional",
       content: `
 ### 2.1. Parser — рекурсивний спуск
+
+\`static Expr parse(String input) throws ParseException\` перетворює рядок на дерево виразу: \`"2 * (x + 3)"\` → \`Bin(MUL, Num(2), Bin(ADD, Var(x), Num(3)))\`. Пробіли між елементами не важливі. Синтаксична помилка (незакрита дужка, оператор без операнда, невідомий символ) → \`ParseException\` з позицією помилки: \`"2 * (3 + 4"\` → \`"expected ')' at position 10"\`.
+
+\`Lexer\` спершу розбиває рядок на токени (числа, ідентифікатори, оператори, дужки) з їхніми позиціями, а \`Parser\` будує з них дерево за граматикою (\`^\` правоасоціативний: \`2 ^ 3 ^ 2\` → \`512\`; \`-x ^ 2\` при \`x = 3\` → \`-9\`):
 
 \`\`\`text
 expr    := term (('+'|'-') term)*
@@ -145,7 +154,7 @@ power   := primary ('^' unary)?
 primary := число | ідентифікатор | ідентифікатор '(' expr ')' | '(' expr ')'
 \`\`\`
 
-📖 **Матеріал:** [Винятки → Checked і unchecked](#05-exceptions/sec-1) · [Винятки → Кидання винятків](#05-exceptions/sec-3)
+**Матеріал:** [Винятки → Checked і unchecked](#05-exceptions/sec-1) · [Винятки → Кидання винятків](#05-exceptions/sec-3)
 
 ### 2.2. Винятки
 
@@ -156,17 +165,19 @@ primary := число | ідентифікатор | ідентифікатор 
 
 \`Functions.get(name)\` для невідомої функції кидає \`EvalException("unknown function: foo")\`, обгорнувши внутрішній \`NoSuchElementException\` як **причину**. У \`CalcDemo\` надрукуйте ланцюжок причин через \`getCause()\`.
 
-📖 **Матеріал:** [Винятки → Власні типи винятків](#05-exceptions/sec-5) · [Винятки → Повторне кидання та ланцюжки причин](#05-exceptions/sec-4) · [Винятки → Checked і unchecked](#05-exceptions/sec-1)
+**Матеріал:** [Винятки → Власні типи винятків](#05-exceptions/sec-5) · [Винятки → Повторне кидання та ланцюжки причин](#05-exceptions/sec-4) · [Винятки → Checked і unchecked](#05-exceptions/sec-1)
 
 ### 2.3. Env і Optional
 
-| Метод | Вимоги |
-| --- | --- |
-| \`Optional<Double> lookup(String name)\` | змінні — у \`Map<String, Double>\` |
-| \`OptionalDouble lookupDouble(String name)\` | |
-| \`Env with(String name, double value)\` | **новий** незмінний \`Env\` |
-| \`double sumDefined(List<Double> values)\` | пропускає \`null\`-елементи; \`Objects.requireNonNullElse\` |
-| \`List<String> variables(Expr e)\` | імена змінних виразу в порядку появи; без змінних — **порожній список**, а не \`Optional\` |
+\`Env\` — незмінний набір значень змінних. \`Env.empty()\` — без жодної змінної.
+
+| Метод | Що робить | Вимоги |
+| --- | --- | --- |
+| \`Optional<Double> lookup(String name)\` | значення змінної або \`Optional.empty()\`, якщо її немає | змінні — у \`Map<String, Double>\` |
+| \`OptionalDouble lookupDouble(String name)\` | те саме, але як \`OptionalDouble\` | |
+| \`Env with(String name, double value)\` | повертає **новий** \`Env\` з доданою (або заміненою) змінною; старий не змінюється | |
+| \`double sumDefined(List<Double> values)\` | сума елементів списку без \`null\`: \`[1.0, null, 2.5]\` → \`3.5\` | \`Objects.requireNonNullElse\` |
+| \`List<String> variables(Expr e)\` | імена змінних виразу в порядку появи, без повторів: \`x * y + x\` → \`[x, y]\` | без змінних — **порожній список**, а не \`Optional\` |
 
 Заборонено:
 
@@ -176,7 +187,7 @@ primary := число | ідентифікатор | ідентифікатор 
 
 Замість цього — \`orElse\`, \`orElseGet\`, \`orElseThrow\`, \`map\`, \`filter\`, \`ifPresentOrElse\`, \`or\`.
 
-📖 **Матеріал:** [null і Optional → Робота без розпакування](#05-null-optional/sec-2-h2) · [null і Optional → Антипатерни](#05-null-optional/sec-2-h3) · [null і Optional → Заміни операторів для null](#05-null-optional/sec-3)
+**Матеріал:** [null і Optional → Робота без розпакування](#05-null-optional/sec-2-h2) · [null і Optional → Антипатерни](#05-null-optional/sec-2-h3) · [null і Optional → Заміни операторів для null](#05-null-optional/sec-3)
 
 ### Перевірка
 
@@ -190,10 +201,11 @@ primary := число | ідентифікатор | ідентифікатор 
 
 \`Map<String, DoubleUnaryOperator>\` з \`sqrt\`, \`abs\`, \`sin\`, \`cos\`, \`ln\` через **посилання на методи** (\`Math::sqrt\`, ...).
 
-| Метод | Вимоги |
-| --- | --- |
-| \`register(String name, DoubleUnaryOperator f)\` | |
-| \`compose(String newName, String first, String second)\` | нова функція \`first.andThen(second)\`; \`compose("sqrtabs", "abs", "sqrt")\` → \`sqrtabs(-16) = 4\` |
+| Метод | Що робить | Вимоги |
+| --- | --- | --- |
+| \`DoubleUnaryOperator get(String name)\` | повертає функцію за назвою | невідома → \`EvalException\` (див. 2.2) |
+| \`void register(String name, DoubleUnaryOperator f)\` | додає (або замінює) функцію: після \`register("twice", v -> 2 * v)\` вираз \`twice(3)\` дає \`6\` | |
+| \`void compose(String newName, String first, String second)\` | реєструє під назвою \`newName\` функцію «спершу \`first\`, потім \`second\`»: \`compose("sqrtabs", "abs", "sqrt")\` → \`sqrtabs(-16) = 4\` | \`first.andThen(second)\` |
 
 Власний інтерфейс для функції \`clamp(x, lo, hi)\`:
 
@@ -202,7 +214,7 @@ primary := число | ідентифікатор | ідентифікатор 
 interface DoubleTriOperator { double apply(double a, double b, double c); }
 \`\`\`
 
-📖 **Матеріал:** [Функціональні інтерфейси й лямбди → Посилання на методи](#05-functional-interfaces/sec-3-h1) · [Функціональні інтерфейси й лямбди → Композиція функцій](#05-functional-interfaces/sec-2) · [Функціональні інтерфейси й лямбди → Функціональні інтерфейси](#05-functional-interfaces/sec-0)
+**Матеріал:** [Функціональні інтерфейси й лямбди → Посилання на методи](#05-functional-interfaces/sec-3-h1) · [Функціональні інтерфейси й лямбди → Композиція функцій](#05-functional-interfaces/sec-2) · [Функціональні інтерфейси й лямбди → Функціональні інтерфейси](#05-functional-interfaces/sec-0)
 
 ### 3.2. Стандартні функціональні інтерфейси
 
@@ -215,7 +227,7 @@ interface DoubleTriOperator { double apply(double a, double b, double c); }
 | \`Function<Expr, String>\` | \`printer\` |
 | \`BiFunction<Expr, Env, Double>\` | \`evaluator\` |
 
-📖 **Матеріал:** [Функціональні інтерфейси й лямбди → Стандартні інтерфейси java.util.function](#05-functional-interfaces/sec-1)
+**Матеріал:** [Функціональні інтерфейси й лямбди → Стандартні інтерфейси java.util.function](#05-functional-interfaces/sec-1)
 
 ### 3.3. Події
 
@@ -228,20 +240,21 @@ interface EvaluationListener {
 }
 \`\`\`
 
-\`Calculator\` — видавець:
+\`Calculator\` — видавець подій:
 
+* \`double evaluate(String input, Env env) throws ParseException\` розбирає й обчислює рядок, повертає результат і повідомляє слухачів: успіх → \`onEvaluated\` з рядком, результатом і тривалістю; помилка → \`onError\`, після чого виняток прокидається далі;
 * \`AutoCloseable subscribe(EvaluationListener l)\` повертає дескриптор; його \`close()\` відписує слухача;
 * \`int listenerCount()\`;
 * слухачі — у \`CopyOnWriteArrayList\`;
 * виняток одного слухача **не** зупиняє розсилку іншим.
 
-📖 **Матеріал:** [Події](#05-events/sec-0) · [Події → Потокобезпечність і поведінка розсилки](#05-events/sec-2) · [Події → Витоки пам'яті](#05-events/sec-3)
+**Матеріал:** [Події](#05-events/sec-0) · [Події → Потокобезпечність і поведінка розсилки](#05-events/sec-2) · [Події → Витоки пам'яті](#05-events/sec-3)
 
 ### 3.4. Властивість precision
 
-Кількість знаків після коми, з \`PropertyChangeSupport\`: \`addPropertyChangeListener\`, подія \`"precision"\` зі старим і новим значенням.
+\`Calculator.setPrecision(int precision)\` задає кількість знаків після коми в результатах і повідомляє слухачів через \`PropertyChangeSupport\`: \`addPropertyChangeListener\`, подія \`"precision"\` зі старим і новим значенням.
 
-📖 **Матеріал:** [Події → PropertyChangeSupport](#05-events/sec-4)
+**Матеріал:** [Події → PropertyChangeSupport](#05-events/sec-4)
 
 ### Тести
 
@@ -257,13 +270,15 @@ interface EvaluationListener {
       content: `
 ### 4.1. HistoryLog — AutoCloseable
 
+Журнал обчислень: \`void write(String input, double result)\` дописує у файл один рядок з часом, виразом і результатом.
+
 * \`HistoryLog(Path file)\` відкриває \`BufferedWriter\` у режимі дозапису.
 * Формат рядка: \`2025-03-01 12:00:05 | 2 + 2 = 4\` (\`DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")\`, числа — \`Locale.ROOT\`).
 * \`close()\` ідемпотентний; запис після закриття → \`IllegalStateException\`.
 
 **Cleaner як страховка.** Якщо \`HistoryLog\` став недосяжним без \`close()\`, дія очищення друкує в stderr \`HistoryLog was not closed!\`. Дія не повинна посилатися на сам \`HistoryLog\` — винесіть стан у статичний вкладений клас.
 
-📖 **Матеріал:** [Керування ресурсами → Реалізація AutoCloseable](#05-resource-management/sec-2) · [Керування ресурсами → Cleaner: страховка на випадок забутого close](#05-resource-management/sec-3)
+**Матеріал:** [Керування ресурсами → Реалізація AutoCloseable](#05-resource-management/sec-2) · [Керування ресурсами → Cleaner: страховка на випадок забутого close](#05-resource-management/sec-3)
 
 ### 4.2. Suppressed-винятки
 
@@ -273,9 +288,11 @@ interface EvaluationListener {
 
 У \`CalcDemo\` надрукуйте загальний час роботи у блоці \`finally\`.
 
-📖 **Матеріал:** [Керування ресурсами → Як компілятор розгортає try-with-resources](#05-resource-management/sec-1-h0) · [Винятки → Корисні методи Throwable](#05-exceptions/sec-7)
+**Матеріал:** [Керування ресурсами → Як компілятор розгортає try-with-resources](#05-resource-management/sec-1-h0) · [Винятки → Корисні методи Throwable](#05-exceptions/sec-7)
 
 ### 4.3. ResultFormatter
+
+\`new ResultFormatter(int precision)\` форматує результати для людини й для машини; \`precision\` — найбільша кількість знаків після коми.
 
 | Метод / формат | Приклад |
 | --- | --- |
@@ -291,7 +308,7 @@ interface EvaluationListener {
 
 Тест \`ukrainianGroupingSeparator()\`: роздільник груп для uk-UA — **не** звичайний пробіл (код 32). Перевірте \`DecimalFormatSymbols.getInstance(Locale.forLanguageTag("uk-UA")).getGroupingSeparator()\`.
 
-📖 **Матеріал:** [Форматування чисел: NumberFormat](#05-formatting/sec-2) · [Форматування → Власні шаблони: DecimalFormat](#05-formatting/sec-2-h0) · [Форматування → Змінені символи локалі](#05-formatting/sec-2-h1)
+**Матеріал:** [Форматування чисел: NumberFormat](#05-formatting/sec-2) · [Форматування → Власні шаблони: DecimalFormat](#05-formatting/sec-2-h0) · [Форматування → Змінені символи локалі](#05-formatting/sec-2-h1)
 
 ### 4.4. Formattable
 
@@ -303,14 +320,14 @@ interface EvaluationListener {
 | \`String.format("%#s", num)\` (прапорець ALTERNATE) | \`Num[3.5]\` |
 | \`String.format("[%-8s]", num)\` | \`[3.5     ]\` |
 
-📖 **Матеріал:** [Форматування → Власні типи: інтерфейс Formattable](#05-formatting/sec-3)
+**Матеріал:** [Форматування → Власні типи: інтерфейс Formattable](#05-formatting/sec-3)
 
 ### 4.5. Дата і час
 
 * \`ofLocalizedDateTime(FormatStyle.MEDIUM)\` для uk-UA і en-US;
 * власний шаблон \`"EEEE, d MMMM yyyy"\` з локаллю.
 
-📖 **Матеріал:** [Форматування → Стандартні формати](#05-formatting/sec-4-h0) · [Форматування → Власні шаблони](#05-formatting/sec-4-h1)
+**Матеріал:** [Форматування → Стандартні формати](#05-formatting/sec-4-h0) · [Форматування → Власні шаблони](#05-formatting/sec-4-h1)
 
 ### 4.6. Javadoc
 
@@ -322,7 +339,7 @@ interface EvaluationListener {
 
 Закомітьте (без згенерованого \`docs/\`), позначте тегом \`lab17\` і запуште.
 
-📖 **Матеріал:** [Javadoc → Блокові теги](#05-javadoc/sec-1) · [Javadoc → Вбудовані теги](#05-javadoc/sec-2) · [Javadoc → Документація пакетів і модулів](#05-javadoc/sec-7) · [Javadoc → Генерування документації](#05-javadoc/sec-8)
+**Матеріал:** [Javadoc → Блокові теги](#05-javadoc/sec-1) · [Javadoc → Вбудовані теги](#05-javadoc/sec-2) · [Javadoc → Документація пакетів і модулів](#05-javadoc/sec-7) · [Javadoc → Генерування документації](#05-javadoc/sec-8)
 `
     }
   ]

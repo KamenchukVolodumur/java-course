@@ -31,13 +31,16 @@ public class Booking implements Billable, Discountable {
     @Override
     public int discountPercent() { return discountPercent; }
 
-    /** The room price for the range (the season of the arrival day) minus the discount. */
+    /**
+     * The room price for the range (the season of the arrival day) minus the discount:
+     * a SingleRoom, 3 nights in July, 10% off -&gt; 729.00 PLN.
+     */
     @Override
     public Money total() {
         throw new UnsupportedOperationException("TODO");
     }
 
-    /** "total 729.00 PLN; discount 10%". */
+    /** Both parts: "total 729.00 PLN; discount 10%". */
     @Override
     public String describe() {
         throw new UnsupportedOperationException("TODO");

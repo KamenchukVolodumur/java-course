@@ -149,7 +149,7 @@ public final class MessageCodec {
 > [!TIP]
 > \`Message.Error\` конфліктує за назвою з \`java.lang.Error\`. Імпорт \`pl.mini.chat.Message.*\` цей конфлікт **не** розв'язує: і він, і неявний \`java.lang.*\` — імпорти «на вимогу», тож компілятор повідомить «reference to Error is ambiguous». Потрібен явний імпорт одного типу, \`import pl.mini.chat.Message.Error;\`, як у \`Main\`, або повна назва \`Message.Error\`.
 
-📖 **Матеріал:** [Серіалізація → Поліморфізм](#10-serialization/sec-1-h4) · [Зіставлення зі зразком → Вичерпність і sealed-ієрархії](#05-pattern-matching/sec-5) · [TCP → Межі повідомлень](#10-tcp/sec-1)
+**Матеріал:** [Серіалізація → Поліморфізм](#10-serialization/sec-1-h4) · [Зіставлення зі зразком → Вичерпність і sealed-ієрархії](#05-pattern-matching/sec-5) · [TCP → Межі повідомлень](#10-tcp/sec-1)
 `
     },
     {
@@ -172,7 +172,7 @@ public class ChatServer implements AutoCloseable {
 > [!IMPORTANT]
 > \`PrintWriter\` створюйте з \`autoFlush = true\` або викликайте \`flush()\` після кожного повідомлення. Без цього відповідь лишиться в буфері, і клієнт чекатиме вічно (див. сторінку «TCP»).
 
-📖 **Матеріал:** [TCP → Сервер](#10-tcp/sec-2) · [Керування ресурсами → Реалізація AutoCloseable](#05-resource-management/sec-2) · [Виконавці й Future → Завершення роботи пулу](#09-executors-futures/sec-6)
+**Матеріал:** [TCP → Сервер](#10-tcp/sec-2) · [Керування ресурсами → Реалізація AutoCloseable](#05-resource-management/sec-2) · [Виконавці й Future → Завершення роботи пулу](#09-executors-futures/sec-6)
 `
     },
     {
@@ -186,7 +186,7 @@ public class ChatServer implements AutoCloseable {
 > [!WARNING]
 > Запис у сокет клієнта з **кількох** потоків одночасно (розсилки від різних відправників) може перемішати байти двох повідомлень в одному рядку. Зробіть метод \`ClientHandler.send(Message)\` \`synchronized\` (або використовуйте окремий замок на writer).
 
-📖 **Матеріал:** [Потокобезпечні колекції → ConcurrentHashMap](#12-concurrent-collections/sec-2) · [Ексклюзивне блокування → synchronized](#12-exclusive-locking/sec-1)
+**Матеріал:** [Потокобезпечні колекції → ConcurrentHashMap](#12-concurrent-collections/sec-2) · [Ексклюзивне блокування → synchronized](#12-exclusive-locking/sec-1)
 `
     },
     {
@@ -208,7 +208,7 @@ public class ChatClient implements AutoCloseable {
 > [!TIP]
 > Перевірте атомарність тестом: 20 клієнтів одночасно (за сигналом \`CountDownLatch\`) приєднуються з тим самим ім'ям. Успішно має приєднатися рівно один.
 
-📖 **Матеріал:** [TCP → Клієнт](#10-tcp/sec-3) · [Потокобезпечні колекції → BlockingQueue](#12-concurrent-collections/sec-4) · [null і Optional → Optional](#05-null-optional/sec-2)
+**Матеріал:** [TCP → Клієнт](#10-tcp/sec-3) · [Потокобезпечні колекції → BlockingQueue](#12-concurrent-collections/sec-4) · [null і Optional → Optional](#05-null-optional/sec-2)
 `
     },
     {
@@ -224,7 +224,7 @@ public interface WeatherProvider {
 * Якщо текст \`Say\` починається з \`/weather \`, сервер **не** розсилає повідомлення. Він асинхронно запитує провайдера і відповідає **лише відправнику**: \`Info("<місто>: <t>°C")\` (одна цифра після коми, \`Locale.ROOT\`) або \`Error("немає даних для <місто>")\`, якщо результат \`NaN\`, сталася помилка або минув тайм-аут 3 с (\`orTimeout\`).
 * Потік обробника клієнта **не блокується** в очікуванні погоди: відповідь надсилається в \`thenAccept\`/\`whenComplete\`.
 
-📖 **Матеріал:** [Асинхронне програмування → Композиція етапів](#09-async-programming/sec-2) · [Асинхронне програмування → Тайм-аути](#09-async-programming/sec-6)
+**Матеріал:** [Асинхронне програмування → Композиція етапів](#09-async-programming/sec-2) · [Асинхронне програмування → Тайм-аути](#09-async-programming/sec-6)
 
 ### Справжній провайдер: OpenMeteoProvider
 
@@ -247,7 +247,7 @@ public class OpenMeteoProvider implements WeatherProvider {
 
 Закомітьте, позначте тегом \`lab09\` і запуште.
 
-📖 **Матеріал:** [HTTP, REST і JSON → Клієнт: HttpClient](#14-http-rest/sec-4) · [HTTP, REST і JSON → Десеріалізація JSON через Jackson](#14-http-rest/sec-5)
+**Матеріал:** [HTTP, REST і JSON → Клієнт: HttpClient](#14-http-rest/sec-4) · [HTTP, REST і JSON → Десеріалізація JSON через Jackson](#14-http-rest/sec-5)
 `
     }
   ]

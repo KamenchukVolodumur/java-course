@@ -10,6 +10,10 @@ public class TicketIds {
         throw new UnsupportedOperationException("TODO");
     }
 
+    /**
+     * The next number of the day: LO-0001, LO-0002, ...; on the first call of a new day (by today) numbering
+     * starts again from LO-0001. Thread-safe: two calls never get the same number.
+     */
     public String next() {
         throw new UnsupportedOperationException("TODO");
     }

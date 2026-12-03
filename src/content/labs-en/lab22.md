@@ -62,14 +62,14 @@ try (var socket = new MulticastSocket(4446)) {
 | --- | --- |
 | `HASH <text>` | `<sha-256 hex>` |
 
-The parent process:
+The parent process is the `Workers` class: `String hash(String text)` sends `HASH <text>` to the child and returns its answer — the SHA-256 of the text's UTF-8 bytes in hex. How it works:
 
 1. starts the child with **the same** JVM command: `ProcessHandle.current().info().command()` + `-cp` from `System.getProperty("java.class.path")`;
 2. writes requests into `getOutputStream()`, reads the answers from `getInputStream()`;
 3. redirects the child's stderr into a file (`redirectError`);
 4. after the last request closes the child's stdin and waits with `waitFor()`.
 
-📖 **Reading:** [Processes and Pipes → Parent and Child in One Program](#10-processes-pipes/sec-2) · [Processes and Pipes → Standard Streams as Pipes](#10-processes-pipes/sec-1-h0)
+**Reading:** [Processes and Pipes → Parent and Child in One Program](#10-processes-pipes/sec-2) · [Processes and Pipes → Standard Streams as Pipes](#10-processes-pipes/sec-1-h0)
 
 ### 1.2. A Deadlock and Its Fix
 
@@ -79,7 +79,7 @@ The parent process:
    * a separate thread draining stderr;
    * `redirectError(Redirect.DISCARD)` or into a file.
 
-📖 **Reading:** [Processes and Pipes → End of Data and Deadlocks](#10-processes-pipes/sec-1-h1)
+**Reading:** [Processes and Pipes → End of Data and Deadlocks](#10-processes-pipes/sec-1-h1)
 
 ### 1.3. Pipelines and ProcessHandle
 
@@ -89,7 +89,7 @@ The parent process:
 
 Bonus: a named pipe (`mkfifo` on Linux or `\\.\pipe\kv` on Windows via `RandomAccessFile`).
 
-📖 **Reading:** [Processes and Pipes → Process Pipelines](#10-processes-pipes/sec-2-h0) · [Processes and Pipes → ProcessHandle](#10-processes-pipes/sec-2-h1)
+**Reading:** [Processes and Pipes → Process Pipelines](#10-processes-pipes/sec-2-h0) · [Processes and Pipes → ProcessHandle](#10-processes-pipes/sec-2-h1)
 
 ## Stage 2: Networking
 
@@ -102,7 +102,7 @@ Bonus: a named pipe (`mkfifo` on Linux or `\\.\pipe\kv` on Windows via `RandomAc
 | special addresses | `getLoopbackAddress()`, `getLocalHost()`, `0.0.0.0` |
 | interfaces | `NetworkInterface.networkInterfaces()`: name, `isUp`, `isLoopback`, `supportsMulticast`, MTU, addresses |
 
-📖 **Reading:** [Network → Addresses and Ports](#10-network/sec-1) · [Network → DNS](#10-network/sec-2) · [Network Interfaces](#10-network/sec-4)
+**Reading:** [Network → Addresses and Ports](#10-network/sec-1) · [Network → DNS](#10-network/sec-2) · [Network Interfaces](#10-network/sec-4)
 
 ### URI
 
@@ -118,7 +118,7 @@ Also:
 * encode parameter values with `URLEncoder.encode(v, UTF_8)`;
 * get URLs only via `URI.toURL()`, without the deprecated `new URL(String)`.
 
-📖 **Reading:** [Network → URI](#10-network/sec-3)
+**Reading:** [Network → URI](#10-network/sec-3)
 
 ## Stage 3: TCP
 
@@ -136,9 +136,18 @@ A frame: an `int` length + a `byte` type + the payload.
 | 101 | `NOT_FOUND` | — |
 | 102 | `ERROR` | a message |
 
-`FrameCodec` reads a frame from a `DataInputStream` (`readInt` + `readFully`) and from a `ByteBuffer` (for NIO). A frame over 1 MB → `ProtocolException` and the connection is closed.
+`FrameCodec` turns a frame into bytes and back:
 
-📖 **Reading:** [TCP → Message Boundaries](#10-tcp/sec-1)
+| Method | What it does |
+| --- | --- |
+| `static void write(DataOutputStream out, Frame frame)` | writes the frame to the stream |
+| `static Frame read(DataInputStream in)` | reads one whole frame (`readInt` + `readFully`); if the stream ended before a frame started — `null` |
+| `static ByteBuffer encode(Frame frame)` | returns a buffer with the whole frame, ready for reading (flipped) |
+| `static Optional<Frame> tryDecode(ByteBuffer buf)` | for NIO: if `buf` already holds a whole frame, takes it out of the buffer and returns it; if only part of one — changes nothing and returns `Optional.empty()` |
+
+A length below 1 or over 1 MB → `ProtocolException`, and the server closes the connection.
+
+**Reading:** [TCP → Message Boundaries](#10-tcp/sec-1)
 
 ### 3.2. BlockingServer
 
@@ -147,7 +156,7 @@ A frame: an `int` length + a `byte` type + the payload.
 * Client socket options: `setTcpNoDelay(true)`, `setSoTimeout(30_000)` (idle clients are disconnected), `setKeepAlive(true)`.
 * Ctrl+C: a shutdown hook closes the `ServerSocket`, which unblocks `accept()`.
 
-📖 **Reading:** [TCP → The Server](#10-tcp/sec-2) · [TCP → Socket Options](#10-tcp/sec-4)
+**Reading:** [TCP → The Server](#10-tcp/sec-2) · [TCP → Socket Options](#10-tcp/sec-4)
 
 ### 3.3. NioServer
 
@@ -158,20 +167,22 @@ Every key carries the connection state:
 * a read buffer that accumulates incomplete frames;
 * a queue of buffers to write.
 
-📖 **Reading:** [TCP → Non-Blocking I/O](#10-tcp/sec-5)
+**Reading:** [TCP → Non-Blocking I/O](#10-tcp/sec-5)
 
 ### 3.4. KvClient
 
-| Method | |
+`new KvClient(String host, int port)` connects to the server; each method sends one frame and waits for the answer.
+
+| Method | What it does |
 | --- | --- |
-| `Optional<byte[]> get(String key)` | |
-| `void put(String key, byte[] value)` | |
-| `boolean delete(String key)` | |
-| `List<String> keys(String prefix)` | |
+| `Optional<byte[]> get(String key)` | the key's value; `NOT_FOUND` → `Optional.empty()` |
+| `void put(String key, byte[] value)` | stores the value (replacing the old one if the key exists) |
+| `boolean delete(String key)` | deletes the key; `true` if it was there |
+| `List<String> keys(String prefix)` | all keys starting with `prefix`, in alphabetical order (`""` — all keys) |
 
 Synchronous, over one socket. A dropped connection → one automatic reconnect attempt.
 
-📖 **Reading:** [TCP → The Client](#10-tcp/sec-3)
+**Reading:** [TCP → The Client](#10-tcp/sec-3)
 
 ### Tests and Measurements
 
@@ -194,7 +205,7 @@ Synchronous, over one socket. A dropped connection → one automatic reconnect a
 
 A `truncatedDatagram()` test: a 1000-byte datagram into a `DatagramPacket` with a 100-byte buffer — `getLength()` is `100`, the rest is lost.
 
-📖 **Reading:** [UDP → DatagramSocket](#10-udp/sec-3) · [UDP → Broadcast and Multicast](#10-udp/sec-6) · [UDP → Pitfalls](#10-udp/sec-8)
+**Reading:** [UDP → DatagramSocket](#10-udp/sec-3) · [UDP → Broadcast and Multicast](#10-udp/sec-6) · [UDP → Pitfalls](#10-udp/sec-8)
 
 ### 4.2. MappedLog — a Memory-Mapped Log
 
@@ -206,7 +217,7 @@ A `truncatedDatagram()` test: a 1000-byte datagram into a `DatagramPacket` with 
 
 A `replay()` test: write 1000 operations, close, reopen — the state is the same.
 
-📖 **Reading:** [Memory-Mapped Files → MappedByteBuffer](#10-memory-mapped-files/sec-1) · [Memory-Mapped Files → MemorySegment](#10-memory-mapped-files/sec-2)
+**Reading:** [Memory-Mapped Files → MappedByteBuffer](#10-memory-mapped-files/sec-1) · [Memory-Mapped Files → MemorySegment](#10-memory-mapped-files/sec-2)
 
 ### 4.3. SharedCounter — Shared Memory
 
@@ -224,7 +235,7 @@ naive:  131072 (expected 200000)
 atomic: 200000 (expected 200000)
 ```
 
-📖 **Reading:** [Memory-Mapped Files → Shared Memory](#10-memory-mapped-files/sec-3) · [Synchronization → VarHandle](#12-introduction/sec-5-h3)
+**Reading:** [Memory-Mapped Files → Shared Memory](#10-memory-mapped-files/sec-3) · [Synchronization → VarHandle](#12-introduction/sec-5-h3)
 
 ### 4.4. JSON with Jackson
 
@@ -232,13 +243,13 @@ atomic: 200000 (expected 200000)
 * `Snapshots.save/load` — a store snapshot in `snapshot.json`: `INDENT_OUTPUT`, dates as ISO strings (`JavaTimeModule`, `WRITE_DATES_AS_TIMESTAMPS` disabled). Write a large snapshot **as a stream** with a `JsonGenerator`.
 * `Config` from `kvd.json`: an unknown field → an error (`FAIL_ON_UNKNOWN_PROPERTIES = true`), a missing required one → `@JsonProperty(required = true)`.
 
-📖 **Reading:** [Serialization → Jackson](#10-serialization/sec-1) · [Serialization → Polymorphism](#10-serialization/sec-1-h4)
+**Reading:** [Serialization → Jackson](#10-serialization/sec-1) · [Serialization → Polymorphism](#10-serialization/sec-1-h4)
 
 ### 4.5. JSON with Gson
 
 The same for `Value` — with a `RuntimeTypeAdapterFactory` or your own `TypeAdapter`. A test: both libraries produce the same JSON for the same value.
 
-📖 **Reading:** [Serialization → Gson](#10-serialization/sec-2)
+**Reading:** [Serialization → Gson](#10-serialization/sec-2)
 
 ### 4.6. Built-in Java Serialization
 
@@ -248,4 +259,4 @@ The same for `Value` — with a `RuntimeTypeAdapterFactory` or your own `TypeAda
 
 Commit, tag it `lab22` and push.
 
-📖 **Reading:** [Serialization → Built-in Java Serialization](#10-serialization/sec-3)
+**Reading:** [Serialization → Built-in Java Serialization](#10-serialization/sec-3)

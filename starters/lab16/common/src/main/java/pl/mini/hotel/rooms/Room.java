@@ -10,7 +10,7 @@ public sealed abstract class Room permits SingleRoom, DoubleRoom, Suite {
     private final String number;
     private final int capacity;
 
-    /** Validation: number not blank, capacity &gt; 0. */
+    /** A blank number or capacity &lt;= 0 -&gt; IllegalArgumentException. */
     protected Room(String number, int capacity) {
         this.number = number;
         this.capacity = capacity;
@@ -21,9 +21,13 @@ public sealed abstract class Room permits SingleRoom, DoubleRoom, Suite {
 
     public int capacity() { return capacity; }
 
+    /** The nightly price of this room type. */
     protected abstract Money baseNightlyPrice();
 
-    /** A template method: base price x nights x season multiplier. */
+    /**
+     * The price of the stay: base price x number of nights x season multiplier (a template method).
+     * A DoubleRoom for 2 nights in HIGH -&gt; 320 x 2 x 1.35 = 864.00 PLN.
+     */
     public final Money priceFor(DateRange range, Season season) {
         throw new UnsupportedOperationException("TODO");
     }
@@ -33,5 +37,6 @@ public sealed abstract class Room permits SingleRoom, DoubleRoom, Suite {
         return "";
     }
 
+    /** A copy of this room of the same type with the same parameters but a different room number. */
     public abstract Room copyWithNumber(String number);
 }

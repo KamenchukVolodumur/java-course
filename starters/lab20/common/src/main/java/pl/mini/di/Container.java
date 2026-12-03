@@ -10,19 +10,22 @@ import java.nio.file.Path;
  */
 public class Container {
 
+    /** Remembers which implementation to create when the interface type is requested; returns this. */
     public <T> Container bind(Class<T> type, Class<? extends T> implementation) {
         throw new UnsupportedOperationException("TODO");
     }
 
+    /** Loads the values for @Value from a .properties file; returns this. */
     public Container properties(Path file) throws IOException {
         throw new UnsupportedOperationException("TODO");
     }
 
+    /** Registers the classes the container will manage; returns this. */
     public Container scan(Class<?>... components) {
         throw new UnsupportedOperationException("TODO");
     }
 
-    /** An unknown type (not scanned, not bound) -&gt; IllegalArgumentException. */
+    /** A ready object of type with all its dependencies; an unknown type (not scanned, not bound) -&gt; IllegalArgumentException. */
     public <T> T get(Class<T> type) {
         throw new UnsupportedOperationException("TODO");
     }

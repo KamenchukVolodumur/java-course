@@ -1,4 +1,4 @@
-// Checks the "📖 Матеріал / Reading" links in the labs: [Page → Heading](#pageId/sec-N-hM).
+// Checks the "Матеріал / Reading" links in the labs: [Page → Heading](#pageId/sec-N-hM).
 // Anchors are positional (the N-th "## " section, its M-th "### " heading), so after a lecture
 // gains or loses a heading the links after it point elsewhere. For every link this script checks
 // that the page and the anchor exist and that the heading there is still the one named in the link.

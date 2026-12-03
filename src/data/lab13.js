@@ -97,7 +97,7 @@ public class Hello {
 1. Скомпілюйте в каталог \`out\` і запустіть з аргументом \`Ann\` і без аргументів.
 2. Запустіть \`java Hello.java Ann\` — без явного \`javac\`.
 
-📖 **Матеріал:** [Платформа Java → Hello World](#01-java-platform/sec-1) · [Платформа Java → Як виконується код Java: байт-код і JIT](#01-java-platform/sec-0-h1)
+**Матеріал:** [Платформа Java → Hello World](#01-java-platform/sec-1) · [Платформа Java → Як виконується код Java: байт-код і JIT](#01-java-platform/sec-0-h1)
 
 ### 1.2. ClassVersion — версія class-файлу
 
@@ -113,7 +113,7 @@ public class Hello {
 | те саме після \`javac --release 17 -d out Hello.java\` | \`major=61 (Java 17)\` |
 | \`java ClassVersion.java Hello.java\` | \`error: not a class file\`, код \`1\` |
 
-📖 **Матеріал:** [Платформа Java → Як виконується код Java: байт-код і JIT](#01-java-platform/sec-0-h1) · [Потоки введення-виведення → Адаптери: бінарні дані](#07-io-streams/sec-5)
+**Матеріал:** [Платформа Java → Як виконується код Java: байт-код і JIT](#01-java-platform/sec-0-h1) · [Потоки введення-виведення → Адаптери: бінарні дані](#07-io-streams/sec-5)
 
 ### 1.3. CountOps — статистика інструкцій
 
@@ -129,7 +129,7 @@ javap -c -p out/Hello.class | java CountOps.java
 
 У виводі обов'язково мають бути рядки \`iadd 1\` (метод \`sum\`) та \`invokedynamic 1\` (конкатенація в \`greet\`).
 
-📖 **Матеріал:** [Платформа Java → Стандартне введення і виведення](#01-java-platform/sec-2-h0) · [Платформа Java → Як виконується код Java: байт-код і JIT](#01-java-platform/sec-0-h1)
+**Матеріал:** [Платформа Java → Стандартне введення і виведення](#01-java-platform/sec-2-h0) · [Платформа Java → Як виконується код Java: байт-код і JIT](#01-java-platform/sec-0-h1)
 
 ### 1.4. build.sh
 
@@ -143,7 +143,7 @@ javap -c -p out/Hello.class | java CountOps.java
 
 Скрипт має зупинятися на першій помилці (\`set -e\`).
 
-📖 **Матеріал:** [Платформа Java → Hello World](#01-java-platform/sec-1) · [Maven і Gradle → Запуск одного файлу без проєкту](#02-build-tools/sec-6)
+**Матеріал:** [Платформа Java → Hello World](#01-java-platform/sec-1) · [Maven і Gradle → Запуск одного файлу без проєкту](#02-build-tools/sec-6)
 `
     },
     {
@@ -177,7 +177,7 @@ summary: first=180 ms best=20 ms speedup=x9.0
 > [!TIP]
 > Результат \`acc\` обов'язково друкуйте. Якщо результат ніде не використовується, JIT має право викинути обчислення повністю — і вимір стане безглуздим.
 
-📖 **Матеріал:** [Платформа Java → Як виконується код Java: байт-код і JIT](#01-java-platform/sec-0-h1)
+**Матеріал:** [Платформа Java → Як виконується код Java: байт-код і JIT](#01-java-platform/sec-0-h1)
 
 ### 2.2. bench.sh — порівняння режимів
 
@@ -199,7 +199,7 @@ jit.log: 6 lines with Bench::work
 
 Режим \`-Xint\` не прискорюється — переконайтеся, що \`speedup\` близький до \`x1.0\`.
 
-📖 **Матеріал:** [Платформа Java → Як виконується код Java: байт-код і JIT](#01-java-platform/sec-0-h1)
+**Матеріал:** [Платформа Java → Як виконується код Java: байт-код і JIT](#01-java-platform/sec-0-h1)
 `
     },
     {
@@ -217,7 +217,7 @@ jit.log: 6 lines with Bench::work
 | \`total\` | кількість позицій і сума одиниць | \`items=2 units=5\` |
 | \`quit\` | завершити | \`bye\` |
 
-📖 **Матеріал:** [Платформа Java → Стандартне введення і виведення](#01-java-platform/sec-2-h0) · [Платформа Java → Тип ArrayList](#01-java-platform/sec-2-h2)
+**Матеріал:** [Платформа Java → Стандартне введення і виведення](#01-java-platform/sec-2-h0) · [Платформа Java → Тип ArrayList](#01-java-platform/sec-2-h2)
 
 ### Розбір введення
 
@@ -226,7 +226,7 @@ jit.log: 6 lines with Bench::work
 * Назва команди не залежить від регістру: \`ADD\`, \`Add\`, \`add\`.
 * Назва товару зберігається так, як її вперше ввели, але порівнюється без урахування регістру.
 
-📖 **Матеріал:** [Платформа Java → Тип String](#01-java-platform/sec-2-h1) · [Рядки → Основні методи](#03-strings/sec-4)
+**Матеріал:** [Платформа Java → Тип String](#01-java-platform/sec-2-h1) · [Рядки → Основні методи](#03-strings/sec-4)
 
 ### Помилки
 
@@ -237,7 +237,7 @@ jit.log: 6 lines with Bench::work
 > [!TIP]
 > \`Item\` — record, тобто незмінний. «Збільшити кількість» означає замінити елемент: \`items.set(i, new Item(...))\`.
 
-📖 **Матеріал:** [Платформа Java → Стандартне введення і виведення](#01-java-platform/sec-2-h0) · [Примітивні типи → Перетворення рядків і чисел](#03-primitive-types/sec-5)
+**Матеріал:** [Платформа Java → Стандартне введення і виведення](#01-java-platform/sec-2-h0) · [Примітивні типи → Перетворення рядків і чисел](#03-primitive-types/sec-5)
 
 ### Перевірка
 
@@ -288,14 +288,14 @@ java src/pl/mini/shop/ShoppingList.java < input.txt
 * **sort** — \`items.sort(Comparator.comparing(Item::name, String.CASE_INSENSITIVE_ORDER))\`.
 * **export** — через \`StringBuilder\` або \`String.join\`, без коми в кінці.
 
-📖 **Матеріал:** [Платформа Java → Тип ArrayList](#01-java-platform/sec-2-h2) · [Рядки → Основні методи](#03-strings/sec-4)
+**Матеріал:** [Платформа Java → Тип ArrayList](#01-java-platform/sec-2-h2) · [Рядки → Основні методи](#03-strings/sec-4)
 
 ### 4.2. Код завершення і --quiet
 
 * Код виходу **0**, якщо не було жодної помилки, і **2**, якщо була хоча б одна (\`System.exit\`).
 * З аргументом \`--quiet\` рядки \`added …\`/\`removed …\` не друкуються; решта виводу без змін.
 
-📖 **Матеріал:** [Платформа Java → Стандартне введення і виведення](#01-java-platform/sec-2-h0)
+**Матеріал:** [Платформа Java → Стандартне введення і виведення](#01-java-platform/sec-2-h0)
 
 ### 4.3. run.sh — конвеєр
 
@@ -314,7 +314,7 @@ errors: 1
 
 Закомітьте, позначте тегом \`lab13\` і запуште.
 
-📖 **Матеріал:** [Платформа Java → Стандартне введення і виведення](#01-java-platform/sec-2-h0) · [Процеси і канали → Канали](#10-processes-pipes/sec-0)
+**Матеріал:** [Платформа Java → Стандартне введення і виведення](#01-java-platform/sec-2-h0) · [Процеси і канали → Канали](#10-processes-pipes/sec-0)
 `
     }
   ]

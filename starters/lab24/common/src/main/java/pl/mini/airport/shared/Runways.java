@@ -9,7 +9,10 @@ public class Runways {
         throw new UnsupportedOperationException("TODO");
     }
 
-    /** tryAcquire(timeout); if a runway is free runs landing and releases it in finally. False = "holding". */
+    /**
+     * If a runway frees up within timeout, runs landing, releases the runway (in finally) and returns true;
+     * otherwise returns false (the plane is "holding"). tryAcquire(timeout).
+     */
     public boolean tryLand(Duration timeout, Runnable landing) throws InterruptedException {
         throw new UnsupportedOperationException("TODO");
     }

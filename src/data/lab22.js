@@ -67,14 +67,14 @@ try (var socket = new MulticastSocket(4446)) {
 | --- | --- |
 | \`HASH <текст>\` | \`<sha-256 hex>\` |
 
-Батьківський процес:
+Батьківський процес — клас \`Workers\`: \`String hash(String text)\` надсилає дитині \`HASH <text>\` і повертає її відповідь — SHA-256 байтів UTF-8 тексту в hex. Як він працює:
 
 1. запускає дитину **тією самою** командою JVM: \`ProcessHandle.current().info().command()\` + \`-cp\` з \`System.getProperty("java.class.path")\`;
 2. пише запити в \`getOutputStream()\`, читає відповіді з \`getInputStream()\`;
 3. stderr дитини перенаправляє у файл (\`redirectError\`);
 4. після останнього запиту закриває stdin дитини і чекає \`waitFor()\`.
 
-📖 **Матеріал:** [Процеси і канали → Батько й дитина в одній програмі](#10-processes-pipes/sec-2) · [Процеси і канали → Стандартні потоки як канали](#10-processes-pipes/sec-1-h0)
+**Матеріал:** [Процеси і канали → Батько й дитина в одній програмі](#10-processes-pipes/sec-2) · [Процеси і канали → Стандартні потоки як канали](#10-processes-pipes/sec-1-h0)
 
 ### 1.2. Взаємне блокування і його виправлення
 
@@ -84,7 +84,7 @@ try (var socket = new MulticastSocket(4446)) {
    * окремий потік, що вичитує stderr;
    * \`redirectError(Redirect.DISCARD)\` або у файл.
 
-📖 **Матеріал:** [Процеси і канали → Кінець даних і взаємні блокування](#10-processes-pipes/sec-1-h1)
+**Матеріал:** [Процеси і канали → Кінець даних і взаємні блокування](#10-processes-pipes/sec-1-h1)
 
 ### 1.3. Pipelines і ProcessHandle
 
@@ -94,7 +94,7 @@ try (var socket = new MulticastSocket(4446)) {
 
 Бонус: іменований канал (\`mkfifo\` на Linux або \`\\\\.\\pipe\\kv\` на Windows через \`RandomAccessFile\`).
 
-📖 **Матеріал:** [Процеси і канали → Ланцюжки процесів](#10-processes-pipes/sec-2-h0) · [Процеси і канали → ProcessHandle](#10-processes-pipes/sec-2-h1)
+**Матеріал:** [Процеси і канали → Ланцюжки процесів](#10-processes-pipes/sec-2-h0) · [Процеси і канали → ProcessHandle](#10-processes-pipes/sec-2-h1)
 `
     },
     {
@@ -109,7 +109,7 @@ try (var socket = new MulticastSocket(4446)) {
 | особливі адреси | \`getLoopbackAddress()\`, \`getLocalHost()\`, \`0.0.0.0\` |
 | інтерфейси | \`NetworkInterface.networkInterfaces()\`: ім'я, \`isUp\`, \`isLoopback\`, \`supportsMulticast\`, MTU, адреси |
 
-📖 **Матеріал:** [Мережа → Адреси й порти](#10-network/sec-1) · [Мережа → DNS](#10-network/sec-2) · [Мережа → Мережеві інтерфейси](#10-network/sec-4)
+**Матеріал:** [Мережа → Адреси й порти](#10-network/sec-1) · [Мережа → DNS](#10-network/sec-2) · [Мережа → Мережеві інтерфейси](#10-network/sec-4)
 
 ### URI
 
@@ -125,7 +125,7 @@ scheme=kv userInfo=admin host=localhost port=7000 path=/db/0 query=timeout=5s fr
 * значення параметрів кодуйте через \`URLEncoder.encode(v, UTF_8)\`;
 * URL отримуйте лише через \`URI.toURL()\`, без застарілого \`new URL(String)\`.
 
-📖 **Матеріал:** [Мережа → URI](#10-network/sec-3)
+**Матеріал:** [Мережа → URI](#10-network/sec-3)
 `
     },
     {
@@ -145,9 +145,18 @@ scheme=kv userInfo=admin host=localhost port=7000 path=/db/0 query=timeout=5s fr
 | 101 | \`NOT_FOUND\` | — |
 | 102 | \`ERROR\` | повідомлення |
 
-\`FrameCodec\` читає кадр з \`DataInputStream\` (\`readInt\` + \`readFully\`) і з \`ByteBuffer\` (для NIO). Кадр понад 1 МБ → \`ProtocolException\` і закриття з'єднання.
+\`FrameCodec\` перетворює кадр на байти і назад:
 
-📖 **Матеріал:** [TCP → Межі повідомлень](#10-tcp/sec-1)
+| Метод | Що робить |
+| --- | --- |
+| \`static void write(DataOutputStream out, Frame frame)\` | записує кадр у потік |
+| \`static Frame read(DataInputStream in)\` | читає один цілий кадр (\`readInt\` + \`readFully\`); якщо потік закрився до початку кадру — \`null\` |
+| \`static ByteBuffer encode(Frame frame)\` | повертає буфер з цілим кадром, готовий до читання (після \`flip\`) |
+| \`static Optional<Frame> tryDecode(ByteBuffer buf)\` | для NIO: якщо в \`buf\` уже є цілий кадр — забирає його з буфера і повертає; якщо лише частина — нічого не змінює і повертає \`Optional.empty()\` |
+
+Довжина менша за 1 або понад 1 МБ → \`ProtocolException\`, і сервер закриває з'єднання.
+
+**Матеріал:** [TCP → Межі повідомлень](#10-tcp/sec-1)
 
 ### 3.2. BlockingServer
 
@@ -156,7 +165,7 @@ scheme=kv userInfo=admin host=localhost port=7000 path=/db/0 query=timeout=5s fr
 * Опції клієнтського сокета: \`setTcpNoDelay(true)\`, \`setSoTimeout(30_000)\` (неактивних відключаємо), \`setKeepAlive(true)\`.
 * Ctrl+C: shutdown hook закриває \`ServerSocket\`, що розблоковує \`accept()\`.
 
-📖 **Матеріал:** [TCP → Сервер](#10-tcp/sec-2) · [TCP → Опції сокета](#10-tcp/sec-4)
+**Матеріал:** [TCP → Сервер](#10-tcp/sec-2) · [TCP → Опції сокета](#10-tcp/sec-4)
 
 ### 3.3. NioServer
 
@@ -167,20 +176,22 @@ scheme=kv userInfo=admin host=localhost port=7000 path=/db/0 query=timeout=5s fr
 * буфер читання, що накопичує неповні кадри;
 * черга буферів на запис.
 
-📖 **Матеріал:** [TCP → Неблокувальний ввід-вивід](#10-tcp/sec-5)
+**Матеріал:** [TCP → Неблокувальний ввід-вивід](#10-tcp/sec-5)
 
 ### 3.4. KvClient
 
-| Метод | |
+\`new KvClient(String host, int port)\` підключається до сервера; кожен метод надсилає один кадр і чекає відповіді.
+
+| Метод | Що робить |
 | --- | --- |
-| \`Optional<byte[]> get(String key)\` | |
-| \`void put(String key, byte[] value)\` | |
-| \`boolean delete(String key)\` | |
-| \`List<String> keys(String prefix)\` | |
+| \`Optional<byte[]> get(String key)\` | значення ключа; \`NOT_FOUND\` → \`Optional.empty()\` |
+| \`void put(String key, byte[] value)\` | зберігає значення (замінює старе, якщо ключ уже є) |
+| \`boolean delete(String key)\` | видаляє ключ; \`true\`, якщо він був |
+| \`List<String> keys(String prefix)\` | усі ключі, що починаються з \`prefix\`, за абеткою (\`""\` — усі ключі) |
 
 Синхронні, через один сокет. Обрив з'єднання → одна автоматична спроба перепідключення.
 
-📖 **Матеріал:** [TCP → Клієнт](#10-tcp/sec-3)
+**Матеріал:** [TCP → Клієнт](#10-tcp/sec-3)
 
 ### Тести і вимірювання
 
@@ -205,7 +216,7 @@ scheme=kv userInfo=admin host=localhost port=7000 path=/db/0 query=timeout=5s fr
 
 Тест \`truncatedDatagram()\`: датаграма 1000 байтів у \`DatagramPacket\` з буфером 100 — \`getLength()\` дорівнює \`100\`, решта втрачена.
 
-📖 **Матеріал:** [UDP → DatagramSocket](#10-udp/sec-3) · [UDP → Broadcast і multicast](#10-udp/sec-6) · [UDP → Пастки](#10-udp/sec-8)
+**Матеріал:** [UDP → DatagramSocket](#10-udp/sec-3) · [UDP → Broadcast і multicast](#10-udp/sec-6) · [UDP → Пастки](#10-udp/sec-8)
 
 ### 4.2. MappedLog — журнал, відображений у пам'ять
 
@@ -217,7 +228,7 @@ scheme=kv userInfo=admin host=localhost port=7000 path=/db/0 query=timeout=5s fr
 
 Тест \`replay()\`: записати 1000 операцій, закрити, відкрити заново — стан однаковий.
 
-📖 **Матеріал:** [Файли, відображені в пам'ять → MappedByteBuffer](#10-memory-mapped-files/sec-1) · [Файли, відображені в пам'ять → MemorySegment](#10-memory-mapped-files/sec-2)
+**Матеріал:** [Файли, відображені в пам'ять → MappedByteBuffer](#10-memory-mapped-files/sec-1) · [Файли, відображені в пам'ять → MemorySegment](#10-memory-mapped-files/sec-2)
 
 ### 4.3. SharedCounter — спільна пам'ять
 
@@ -235,7 +246,7 @@ naive:  131072 (expected 200000)
 atomic: 200000 (expected 200000)
 \`\`\`
 
-📖 **Матеріал:** [Файли, відображені в пам'ять → Спільна пам'ять](#10-memory-mapped-files/sec-3) · [Синхронізація → VarHandle](#12-introduction/sec-5-h3)
+**Матеріал:** [Файли, відображені в пам'ять → Спільна пам'ять](#10-memory-mapped-files/sec-3) · [Синхронізація → VarHandle](#12-introduction/sec-5-h3)
 
 ### 4.4. JSON через Jackson
 
@@ -243,13 +254,13 @@ atomic: 200000 (expected 200000)
 * \`Snapshots.save/load\` — знімок сховища в \`snapshot.json\`: \`INDENT_OUTPUT\`, дати як ISO-рядки (\`JavaTimeModule\`, вимкнений \`WRITE_DATES_AS_TIMESTAMPS\`). Великий знімок пишіть **потоково** через \`JsonGenerator\`.
 * \`Config\` з \`kvd.json\`: невідоме поле → помилка (\`FAIL_ON_UNKNOWN_PROPERTIES = true\`), відсутнє обов'язкове → \`@JsonProperty(required = true)\`.
 
-📖 **Матеріал:** [Серіалізація → Jackson](#10-serialization/sec-1) · [Серіалізація → Поліморфізм](#10-serialization/sec-1-h4)
+**Матеріал:** [Серіалізація → Jackson](#10-serialization/sec-1) · [Серіалізація → Поліморфізм](#10-serialization/sec-1-h4)
 
 ### 4.5. JSON через Gson
 
 Те саме для \`Value\` — через \`RuntimeTypeAdapterFactory\` або власний \`TypeAdapter\`. Тест: обидві бібліотеки дають однаковий JSON для одного й того самого значення.
 
-📖 **Матеріал:** [Серіалізація → Gson](#10-serialization/sec-2)
+**Матеріал:** [Серіалізація → Gson](#10-serialization/sec-2)
 
 ### 4.6. Вбудована серіалізація Java
 
@@ -259,7 +270,7 @@ atomic: 200000 (expected 200000)
 
 Закомітьте, позначте тегом \`lab22\` і запуште.
 
-📖 **Матеріал:** [Серіалізація → Вбудована серіалізація Java](#10-serialization/sec-3)
+**Матеріал:** [Серіалізація → Вбудована серіалізація Java](#10-serialization/sec-3)
 `
     }
   ]

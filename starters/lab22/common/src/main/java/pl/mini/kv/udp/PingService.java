@@ -15,7 +15,10 @@ public class PingService implements AutoCloseable {
         throw new UnsupportedOperationException("TODO");
     }
 
-    /** Up to attempts tries with the given timeout each; answers with a foreign id are ignored. */
+    /**
+     * Pings the service: true if a PONG with the same id arrived. Up to attempts tries with the given timeout
+     * each; answers with a foreign id are ignored.
+     */
     public static boolean ping(String host, int port, int attempts, Duration timeout) throws IOException {
         throw new UnsupportedOperationException("TODO");
     }

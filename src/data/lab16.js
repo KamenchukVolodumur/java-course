@@ -61,23 +61,28 @@ static <T> void copy(List<? super T> dst, List<? extends T> src) { ... }   // PE
       content: `
 ### Money — record
 
-| Член | Вимоги |
-| --- | --- |
-| компактний конструктор | \`cents < 0\` або \`currency == null\` → виняток |
-| \`static Money of(String amount, String currency)\` | через \`BigDecimal\`, без \`double\`: \`Money.of("12.50", "PLN")\` |
-| \`plus\`, \`minus\` | різні валюти → \`IllegalArgumentException\`; результат \`minus\` < 0 → виняток |
-| \`times(double factor)\` | округлення \`HALF_EVEN\` |
-| \`toString()\` | \`12.50 PLN\` |
+\`record Money(long cents, String currency)\` — сума грошей у копійках (грошах) і валюта.
 
-📖 **Матеріал:** [Об'єкти-значення → Records](#04-value-semantics/sec-1) · [Records → Компактний конструктор](#05-records/sec-1-h0) · [Примітивні типи → BigDecimal і BigInteger](#03-primitive-types/sec-2)
+| Член | Що робить | Як / обмеження |
+| --- | --- | --- |
+| компактний конструктор | перевіряє дані: \`cents < 0\` або \`currency == null\` → \`IllegalArgumentException\` | |
+| \`static Money of(String amount, String currency)\` | створює суму з рядка: \`Money.of("12.50", "PLN")\` → \`cents = 1250\` | через \`BigDecimal\`, без \`double\` |
+| \`Money plus(Money other)\` | повертає **нову** суму \`this + other\`; різні валюти → \`IllegalArgumentException\` | |
+| \`Money minus(Money other)\` | повертає **нову** суму \`this − other\`; різні валюти або результат < 0 → \`IllegalArgumentException\` | |
+| \`Money times(double factor)\` | повертає суму, помножену на \`factor\`, округлену до копійки: \`Money.of("10.00", "PLN").times(1.35)\` → \`13.50 PLN\` | округлення \`HALF_EVEN\` |
+| \`toString()\` | сума з двома знаками після крапки і валюта: \`12.50 PLN\` | |
+
+**Матеріал:** [Об'єкти-значення → Records](#04-value-semantics/sec-1) · [Records → Компактний конструктор](#05-records/sec-1-h0) · [Примітивні типи → BigDecimal і BigInteger](#03-primitive-types/sec-2)
 
 ### DateRange — record
 
-* \`DateRange(LocalDate from, LocalDate to)\`, вимога \`from < to\`;
-* \`long nights()\`;
-* \`boolean overlaps(DateRange other)\`.
+\`DateRange(LocalDate from, LocalDate to)\` — період проживання \`[from, to)\`: гість заїжджає \`from\` і виїжджає \`to\`.
 
-📖 **Матеріал:** [Об'єкти-значення → Records](#04-value-semantics/sec-1) · [Records → Компактний конструктор](#05-records/sec-1-h0)
+* компактний конструктор: \`from\` не раніше за \`to\` → \`IllegalArgumentException\`;
+* \`long nights()\` — кількість ночей: з 1 по 4 березня → \`3\`;
+* \`boolean overlaps(DateRange other)\` — \`true\`, якщо два періоди мають хоча б одну спільну ніч. Періоди, що лише торкаються (\`[1, 3)\` і \`[3, 5)\`), **не** перетинаються.
+
+**Матеріал:** [Об'єкти-значення → Records](#04-value-semantics/sec-1) · [Records → Компактний конструктор](#05-records/sec-1-h0)
 
 ### Guest — клас з Builder
 
@@ -91,13 +96,13 @@ static <T> void copy(List<? super T> dst, List<? extends T> src) { ... }   // PE
 * Клас незмінний: \`final\` поля, \`List.copyOf(notes)\`, гетери без сеттерів.
 * Кожен гість отримує унікальний \`id\` зі **статичного** лічильника.
 
-📖 **Матеріал:** [Класи → Створення об'єктів з багатьма параметрами](#04-classes/sec-7) · [Вкладені типи → Статичні вкладені класи](#04-nested-types/sec-1)
+**Матеріал:** [Класи → Створення об'єктів з багатьма параметрами](#04-classes/sec-7) · [Вкладені типи → Статичні вкладені класи](#04-nested-types/sec-1)
 
 ### Порядок ініціалізації
 
 Створіть окремий клас \`InitOrder\` (не \`Guest\`) зі статичним блоком, ініціалізатором поля, блоком екземпляра і конструктором. Кожен додає свою мітку до \`static List<String> LOG\`: \`static block\`, \`field init\`, \`instance block\`, \`constructor\`.
 
-📖 **Матеріал:** [Класи → Блоки ініціалізації та порядок ініціалізації](#04-classes/sec-4) · [Наслідування → Порядок ініціалізації](#04-inheritance/sec-6-h0)
+**Матеріал:** [Класи → Блоки ініціалізації та порядок ініціалізації](#04-classes/sec-4) · [Наслідування → Порядок ініціалізації](#04-inheritance/sec-6-h0)
 
 ### DesignTest: значення
 
@@ -108,7 +113,7 @@ static <T> void copy(List<? super T> dst, List<? extends T> src) { ... }   // PE
 | \`guestIsImmutable()\` | зміна списку, переданого в \`notes(...)\`, не впливає на гостя; \`g.notes().add(...)\` → \`UnsupportedOperationException\` |
 | \`initOrder()\` | після двох \`new InitOrder()\` \`LOG\` дорівнює \`[static block, field init, instance block, constructor, field init, instance block, constructor]\` |
 
-📖 **Матеріал:** [Об'єкти-значення → Ідентичність і значення](#04-value-semantics/sec-0) · [Класи → Незмінні класи](#04-classes/sec-8)
+**Матеріал:** [Об'єкти-значення → Ідентичність і значення](#04-value-semantics/sec-0) · [Класи → Незмінні класи](#04-classes/sec-8)
 `
     },
     {
@@ -124,11 +129,11 @@ Room (sealed, abstract)
 ### 2.1. Room
 
 * Поля \`private final String number\`, \`private final int capacity\`.
-* Конструктор \`protected Room(String number, int capacity)\` з валідацією.
-* \`protected abstract Money baseNightlyPrice()\`.
-* **Шаблонний метод** \`public final Money priceFor(DateRange range, Season season)\` = базова ціна × ночі × коефіцієнт сезону.
+* Конструктор \`protected Room(String number, int capacity)\`: порожній номер або \`capacity <= 0\` → \`IllegalArgumentException\`.
+* \`protected abstract Money baseNightlyPrice()\` — ціна за ніч для типу номера: \`SingleRoom\` 200 PLN, \`DoubleRoom\` 320 PLN, \`FamilyRoom\` 400 PLN, \`Suite\` 750 PLN.
+* **Шаблонний метод** \`public final Money priceFor(DateRange range, Season season)\` — повертає вартість проживання: базова ціна × кількість ночей × коефіцієнт сезону. Наприклад, \`DoubleRoom\` на 2 ночі в \`HIGH\` → \`320 × 2 × 1.35 = 864.00 PLN\`.
 
-📖 **Матеріал:** [Наслідування → Абстрактні класи](#04-inheritance/sec-3) · [Наслідування → final і sealed](#04-inheritance/sec-5)
+**Матеріал:** [Наслідування → Абстрактні класи](#04-inheritance/sec-3) · [Наслідування → final і sealed](#04-inheritance/sec-5)
 
 ### 2.2. protected між пакетами
 
@@ -136,13 +141,13 @@ Room (sealed, abstract)
 * \`FamilyRoom\` у пакеті \`rooms.family\` — дозволено, бо \`DoubleRoom\` є \`non-sealed\`.
 * У \`FamilyRoom.describeExtras()\` викличте \`super.describeExtras()\` і додайте \`"cots: 2"\`.
 
-📖 **Матеріал:** [Модифікатори доступу → Особливості protected](#04-access-modifiers/sec-1)
+**Матеріал:** [Модифікатори доступу → Особливості protected](#04-access-modifiers/sec-1)
 
 ### 2.3. Коваріантний тип повернення
 
-\`Room copyWithNumber(String number)\` у \`Room\`; \`Suite\` перевизначає його з типом повернення \`Suite\`. Перевірка: \`Suite s2 = suite.copyWithNumber("502");\` компілюється без приведення.
+\`Room copyWithNumber(String number)\` у \`Room\` повертає копію номера того самого типу з тими самими параметрами, але з іншим номером кімнати (\`new Suite("301", true).copyWithNumber("302")\` — люкс \`302\` з дворецьким); \`Suite\` перевизначає його з типом повернення \`Suite\`. Перевірка: \`Suite s2 = suite.copyWithNumber("502");\` компілюється без приведення.
 
-📖 **Матеріал:** [Наслідування → Правила перевизначення](#04-inheritance/sec-2-h0)
+**Матеріал:** [Наслідування → Правила перевизначення](#04-inheritance/sec-2-h0)
 
 ### 2.4. Приховування
 
@@ -150,7 +155,7 @@ Room (sealed, abstract)
 * Поле \`protected String label\` — в обох класах.
 * \`toString()\` — перевизначений у \`Suite\`.
 
-📖 **Матеріал:** [Наслідування → Приховування членів](#04-inheritance/sec-4)
+**Матеріал:** [Наслідування → Приховування членів](#04-inheritance/sec-4)
 
 ### 2.5. Пастка конструктора
 
@@ -159,16 +164,16 @@ Room (sealed, abstract)
 3. Виправте: конструктор \`Room\` не викликає перевизначуваних методів, а \`extrasAtCreation\` стає методом.
 4. Оновіть тест під правильну поведінку.
 
-📖 **Матеріал:** [Наслідування → Конструктори та порядок ініціалізації](#04-inheritance/sec-6)
+**Матеріал:** [Наслідування → Конструктори та порядок ініціалізації](#04-inheritance/sec-6)
 
 ### 2.6. summary(Room)
 
-\`String summary(Room r)\` у \`HotelDemo\` — двома способами:
+\`String summary(Room r)\` у \`HotelDemo\` повертає короткий опис номера, свій для кожного з чотирьох типів; для люксу з дворецьким — окремий опис. Формат рядків вільний, наприклад \`"suite 501 with butler"\`, \`"single 101"\`. Напишіть метод двома способами:
 
 * \`instanceof\` зі зразком: \`if (r instanceof Suite s && s.hasButler())\`;
 * \`switch\` з вичерпністю **без** \`default\` (завдяки \`sealed\`).
 
-📖 **Матеріал:** [Зіставлення зі зразком → Вичерпність і sealed-ієрархії](#05-pattern-matching/sec-5) · [Наслідування → Оператор instanceof](#04-inheritance/sec-1-h0)
+**Матеріал:** [Зіставлення зі зразком → Вичерпність і sealed-ієрархії](#05-pattern-matching/sec-5) · [Наслідування → Оператор instanceof](#04-inheritance/sec-1-h0)
 
 ### DesignTest: наслідування
 
@@ -178,7 +183,7 @@ Room (sealed, abstract)
 | \`constructorTrap()\` | з пункту 2.5 |
 | \`summaryIsExhaustive()\` | \`summary\` для кожного з чотирьох типів номерів |
 
-📖 **Матеріал:** [Наслідування → Поліморфізм](#04-inheritance/sec-1) · [Наслідування → Віртуальні методи](#04-inheritance/sec-2)
+**Матеріал:** [Наслідування → Поліморфізм](#04-inheritance/sec-1) · [Наслідування → Віртуальні методи](#04-inheritance/sec-2)
 `
     },
     {
@@ -194,27 +199,27 @@ Room (sealed, abstract)
 | листопад, березень | \`LOW\` |
 | решта | \`MID\` |
 
-📖 **Матеріал:** [Перелічення (enum) → Поля, конструктори й методи](#04-enums/sec-2) · [Перелічення (enum) → Enum у switch](#04-enums/sec-4)
+**Матеріал:** [Перелічення (enum) → Поля, конструктори й методи](#04-enums/sec-2) · [Перелічення (enum) → Enum у switch](#04-enums/sec-4)
 
 ### 3.2. Amenity
 
-\`enum Amenity { WIFI, PARKING, BREAKFAST, SPA }\` з абстрактним \`Money dailyCost()\`. Кожна константа реалізує його **у своєму тілі** (WIFI — 0, BREAKFAST — 45 PLN тощо).
+\`enum Amenity { WIFI, PARKING, BREAKFAST, SPA }\` з абстрактним \`Money dailyCost()\`. Кожна константа реалізує його **у своєму тілі** (WIFI — 0, PARKING — 30, BREAKFAST — 45, SPA — 120 PLN за день).
 
 Номер має \`EnumSet<Amenity> amenities\`. Додайте до \`Room\`:
 
-| Метод | Через |
-| --- | --- |
-| \`EnumSet<Amenity> missingAmenities()\` | \`EnumSet.complementOf\` |
-| \`static EnumSet<Amenity> paidAmenities()\` | \`EnumSet.range(PARKING, SPA)\` |
-| порожній набір для номера без зручностей | \`EnumSet.noneOf\` |
+| Метод | Що робить | Через |
+| --- | --- | --- |
+| \`EnumSet<Amenity> missingAmenities()\` | повертає зручності, яких у номері **немає**: номер з \`{WIFI, SPA}\` → \`[PARKING, BREAKFAST]\` | \`EnumSet.complementOf\` |
+| \`static EnumSet<Amenity> paidAmenities()\` | повертає всі платні зручності: \`[PARKING, BREAKFAST, SPA]\` | \`EnumSet.range(PARKING, SPA)\` |
+| номер без зручностей | має порожній набір, а не \`null\` | \`EnumSet.noneOf\` |
 
-📖 **Матеріал:** [Перелічення (enum) → Поведінка окремих констант](#04-enums/sec-3) · [Перелічення (enum) → Набори прапорців: EnumSet](#04-enums/sec-5)
+**Матеріал:** [Перелічення (enum) → Поведінка окремих констант](#04-enums/sec-3) · [Перелічення (enum) → Набори прапорців: EnumSet](#04-enums/sec-5)
 
 ### 3.3. Заповненість
 
-\`Hotel\` рахує заповненість \`EnumMap<Season, Integer>\`: \`Map<Season, Integer> occupancy()\`.
+\`Map<Season, Integer> occupancy()\` у \`Hotel\` повертає, скільки бронювань припадає на кожен сезон (за днем заїзду). Результат — \`EnumMap<Season, Integer>\`.
 
-📖 **Матеріал:** [Перелічення (enum) → EnumMap](#04-enums/sec-6)
+**Матеріал:** [Перелічення (enum) → EnumMap](#04-enums/sec-6)
 
 ### 3.4. Інтерфейси Billable і Discountable
 
@@ -231,9 +236,13 @@ interface Discountable {
 }
 \`\`\`
 
-\`Booking implements Billable, Discountable\` — конфлікт двох \`describe()\`. Розв'яжіть, поєднавши обидва через \`Billable.super.describe()\` і \`Discountable.super.describe()\`.
+* \`Billable.describe()\` повертає \`"total 810.00 PLN"\`; \`Billable.of(m)\` створює \`Billable\`, у якого \`total()\` дорівнює \`m\`.
+* \`Discountable.describe()\` повертає \`"discount 10%"\`.
+* \`Booking.total()\` — ціна номера за період (сезон — за днем заїзду) мінус знижка: \`SingleRoom\`, 3 ночі в липні, знижка 10% → \`729.00 PLN\`.
 
-📖 **Матеріал:** [Інтерфейси → Методи за замовчуванням (default)](#04-interfaces/sec-2) · [Інтерфейси → Конфлікти default-методів](#04-interfaces/sec-2-h0)
+\`Booking implements Billable, Discountable\` — конфлікт двох \`describe()\`. \`Booking.describe()\` має повертати обидві частини: \`"total 729.00 PLN; discount 10%"\`. Поєднайте їх через \`Billable.super.describe()\` і \`Discountable.super.describe()\`.
+
+**Матеріал:** [Інтерфейси → Методи за замовчуванням (default)](#04-interfaces/sec-2) · [Інтерфейси → Конфлікти default-методів](#04-interfaces/sec-2-h0)
 
 ### 3.5. PricingRule
 
@@ -245,15 +254,17 @@ interface PricingRule {
 }
 \`\`\`
 
-Правила «−10% для VIP» і «−15% за 7+ ночей» компонуються в ланцюжок.
+\`apply\` повертає ціну після застосування правила до бронювання \`b\`. \`andThen(next)\` повертає правило, яке спершу застосовує \`this\`, а потім \`next\` до вже зміненої ціни.
 
-📖 **Матеріал:** [Інтерфейси → Маркерні та функціональні інтерфейси](#04-interfaces/sec-5) · [Функціональні інтерфейси й лямбди → Композиція функцій](#05-functional-interfaces/sec-2)
+Складіть у ланцюжок правила «−10% для VIP» і «−15% за 7+ ночей»: для VIP на тиждень ціна 1000 PLN → \`765.00 PLN\`, для звичайного гостя на 2 ночі — без змін.
+
+**Матеріал:** [Інтерфейси → Маркерні та функціональні інтерфейси](#04-interfaces/sec-5) · [Функціональні інтерфейси й лямбди → Композиція функцій](#05-functional-interfaces/sec-2)
 
 ### 3.6. Refundable
 
-Маркерний інтерфейс \`Refundable\`. \`Booking.cancel()\` повертає повну суму лише для бронювань, що його реалізують; для решти — 50%.
+Маркерний інтерфейс \`Refundable\`. \`Money Booking.cancel()\` повертає суму, яку отримає гість при скасуванні: повну \`total()\` для бронювань, що реалізують \`Refundable\`, і 50% \`total()\` для решти.
 
-📖 **Матеріал:** [Інтерфейси → Статичні та приватні методи](#04-interfaces/sec-3)
+**Матеріал:** [Інтерфейси → Статичні та приватні методи](#04-interfaces/sec-3)
 
 ### DesignTest: перелічення
 
@@ -264,7 +275,7 @@ interface PricingRule {
 | \`describeConflict()\` | \`booking.describe()\` містить обидві частини |
 | \`refund()\` | повна і часткова сума скасування |
 
-📖 **Матеріал:** [Перелічення (enum) → Вбудовані методи](#04-enums/sec-1)
+**Матеріал:** [Перелічення (enum) → Вбудовані методи](#04-enums/sec-1)
 `
     },
     {
@@ -272,16 +283,18 @@ interface PricingRule {
       content: `
 ### 4.1. Hotel — чотири види вкладених класів
 
-| Вид | Клас | Вимоги |
-| --- | --- | --- |
-| статичний вкладений | \`Hotel.Floor(int number, List<Room> rooms)\` | record, не потребує екземпляра \`Hotel\` |
-| внутрішній | \`Hotel.Reservation\` | \`toString\` використовує \`Hotel.this.name\`; створюється в \`Hotel.book(...)\` |
-| локальний | \`class Candidate implements Comparable<Candidate>\` у \`findAvailable(DateRange range, int guests)\` | сортування за ціною; захоплює effectively final \`range\` |
-| анонімний | \`Comparator<Room>\` за номером кімнати | потім замініть на \`Comparator.comparing\` |
+| Вид | Клас | Для чого | Вимоги |
+| --- | --- | --- | --- |
+| статичний вкладений | \`Hotel.Floor(int number, List<Room> rooms)\` | поверх і його номери; \`List<Floor> floors()\` групує номери за першою цифрою номера кімнати, номери на поверсі відсортовані | record, не потребує екземпляра \`Hotel\` |
+| внутрішній | \`Hotel.Reservation\` | бронювання гостя на номер і період; \`toString\` містить назву готелю | \`toString\` використовує \`Hotel.this.name\` |
+| локальний | \`class Candidate implements Comparable<Candidate>\` у \`findAvailable(DateRange range, int guests)\` | \`findAvailable\` повертає вільні на цей період номери з місткістю ≥ \`guests\`, від найдешевшого | сортування за ціною; захоплює effectively final \`range\` |
+| анонімний | \`Comparator<Room>\` за номером кімнати | порядок номерів у \`floors()\` | потім замініть на \`Comparator.comparing\` |
+
+\`Reservation book(Guest guest, String roomNumber, DateRange range)\` бронює номер і повертає бронювання. Невідомий номер → \`IllegalArgumentException\`; номер уже зайнятий на період, що перетинається → \`IllegalStateException\`.
 
 У \`HotelDemo\` створіть \`Reservation\` ззовні через \`hotel.new Reservation(...)\`.
 
-📖 **Матеріал:** [Вкладені типи → Статичні вкладені класи](#04-nested-types/sec-1) · [Вкладені типи → Внутрішні класи](#04-nested-types/sec-2) · [Вкладені типи → Локальні класи](#04-nested-types/sec-3) · [Вкладені типи → Анонімні класи](#04-nested-types/sec-4)
+**Матеріал:** [Вкладені типи → Статичні вкладені класи](#04-nested-types/sec-1) · [Вкладені типи → Внутрішні класи](#04-nested-types/sec-2) · [Вкладені типи → Локальні класи](#04-nested-types/sec-3) · [Вкладені типи → Анонімні класи](#04-nested-types/sec-4)
 
 ### 4.2. Repository
 
@@ -289,32 +302,32 @@ interface PricingRule {
 interface Identifiable<ID extends Comparable<ID>> { ID id(); }
 
 class Repository<ID extends Comparable<ID>, T extends Identifiable<ID>> {
-    void save(T item);
-    Optional<T> findById(ID id);
-    List<T> findAll(Predicate<? super T> filter);
-    List<T> sorted();                       // за id
+    void save(T item);                      // зберегти; повторне збереження з тим самим id замінює елемент
+    Optional<T> findById(ID id);            // елемент з таким id або Optional.empty()
+    List<T> findAll(Predicate<? super T> filter);   // усі елементи, що задовольняють filter
+    List<T> sorted();                       // усі елементи за зростанням id
 }
 \`\`\`
 
-Використайте для гостей (\`Long\`) і номерів (\`String\`).
+Сховище об'єктів з ідентифікатором у пам'яті. Використайте для гостей (\`Long\`) і номерів (\`String\`).
 
-📖 **Матеріал:** [Generics → Узагальнені класи](#04-generics/sec-2) · [Generics → Обмеження типів](#04-generics/sec-4)
+**Матеріал:** [Generics → Узагальнені класи](#04-generics/sec-2) · [Generics → Обмеження типів](#04-generics/sec-4)
 
 ### 4.3. Interval і узагальнені методи
 
-| Оголошення | Вимоги |
-| --- | --- |
-| \`record Interval<T extends Comparable<? super T>>(T from, T to)\` | \`contains(T)\`, \`overlaps(Interval<T>)\`; має працювати з \`LocalDate\` |
-| \`static <T extends Comparable<? super T>> T max(Collection<? extends T> items)\` | порожня колекція → \`NoSuchElementException\` |
-| \`static <T> void transfer(Collection<? super T> dst, Collection<? extends T> src)\` | PECS |
+| Оголошення | Що робить | Вимоги |
+| --- | --- | --- |
+| \`record Interval<T extends Comparable<? super T>>(T from, T to)\` | проміжок \`[from, to)\` будь-яких порівнюваних значень. \`contains(T v)\` — \`true\`, якщо \`from ≤ v < to\`; \`overlaps(Interval<T> other)\` — \`true\`, якщо проміжки мають спільну частину (дотик кінцями не рахується) | має працювати з \`LocalDate\` |
+| \`static <T extends Comparable<? super T>> T max(Collection<? extends T> items)\` | повертає найбільший елемент колекції: \`max(List.of(3, 9, 4))\` → \`9\`; порожня колекція → \`NoSuchElementException\` | |
+| \`static <T> void transfer(Collection<? super T> dst, Collection<? extends T> src)\` | додає всі елементи \`src\` до \`dst\` | PECS |
 
-📖 **Матеріал:** [Generics → Узагальнені методи](#04-generics/sec-3) · [Generics → Правило PECS](#04-generics/sec-7-h2)
+**Матеріал:** [Generics → Узагальнені методи](#04-generics/sec-3) · [Generics → Правило PECS](#04-generics/sec-7-h2)
 
 ### 4.4. Рекурсивне обмеження
 
-\`abstract class Entity<SELF extends Entity<SELF>>\` з методом \`SELF withNote(String note)\`. Ланцюжок \`guestEntity.withNote("x").withNote("y")\` повертає конкретний тип без приведень.
+\`abstract class Entity<SELF extends Entity<SELF>>\` з методом \`SELF withNote(String note)\`: додає примітку до сутності й повертає сутність **того самого конкретного типу**, щоб виклики можна було з'єднувати. Ланцюжок \`guestEntity.withNote("x").withNote("y")\` повертає конкретний тип без приведень.
 
-📖 **Матеріал:** [Generics → Рекурсивні обмеження](#04-generics/sec-5)
+**Матеріал:** [Generics → Рекурсивні обмеження](#04-generics/sec-5)
 
 ### DesignTest: generics
 
@@ -326,7 +339,7 @@ class Repository<ID extends Comparable<ID>, T extends Identifiable<ID>> {
 | \`rawTypeHeapPollution()\` | \`List raw = new ArrayList<String>(); raw.add(42);\` — додавання проходить, а \`String s = strings.get(0)\` кидає \`ClassCastException\` |
 | \`erasure()\` | \`new ArrayList<String>().getClass() == new ArrayList<Integer>().getClass()\` |
 
-📖 **Матеріал:** [Generics → Інваріантність](#04-generics/sec-6) · [Generics → Стирання типів](#04-generics/sec-8)
+**Матеріал:** [Generics → Інваріантність](#04-generics/sec-6) · [Generics → Стирання типів](#04-generics/sec-8)
 
 ### 4.5. Модулі (бонус)
 
@@ -334,7 +347,7 @@ class Repository<ID extends Comparable<ID>, T extends Identifiable<ID>> {
 
 Закомітьте, позначте тегом \`lab16\` і запуште.
 
-📖 **Матеріал:** [Модифікатори доступу → Модулі — інкапсуляція на рівні бібліотек](#04-access-modifiers/sec-3) · [Модулі й завантажувачі класів → Модулі JPMS](#08-modules-classloaders/sec-6)
+**Матеріал:** [Модифікатори доступу → Модулі — інкапсуляція на рівні бібліотек](#04-access-modifiers/sec-3) · [Модулі й завантажувачі класів → Модулі JPMS](#08-modules-classloaders/sec-6)
 `
     }
   ]

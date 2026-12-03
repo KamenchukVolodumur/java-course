@@ -62,11 +62,11 @@ Map<String, Long> byDistrict = stops.stream()
 
 ### 1.1. Route — a Custom Iterable Collection
 
-* `Route implements Iterable<Stop>` is built from a `Line` and a `Map<String, Stop>`; it stores a `Stop[]`.
-* `Route.insertAfter(String stopId, Stop newStop)` changes the route and increments the `modCount` counter.
+* `Route implements Iterable<Stop>` — the stops of one line in travel order. It is built from a `Line` (holding the stop ids) and a `Map<String, Stop>` (id → stop); it stores a `Stop[]`. `for (Stop s : route)` walks the stops from the first to the terminal one.
+* `Route.insertAfter(String stopId, Stop newStop)` inserts `newStop` right after the stop with id `stopId` and increments the `modCount` counter.
 * The iterator is **fail-fast**: changing the route during iteration → `ConcurrentModificationException` on the next `next()`.
 
-📖 **Reading:** [Iterators → A Custom Iterable Collection](#06-iterators/sec-6) · [Iterators → Iterable](#06-iterators/sec-1)
+**Reading:** [Iterators → A Custom Iterable Collection](#06-iterators/sec-6) · [Iterators → Iterable](#06-iterators/sec-1)
 
 ### 1.2. roundTrip — a State Machine
 
@@ -76,25 +76,27 @@ Map<String, Long> byDistrict = stops.stream()
 A B C  →  A B C B A
 ```
 
-📖 **Reading:** [Iterators → An Iterator as a State Machine](#06-iterators/sec-3)
+**Reading:** [Iterators → An Iterator as a State Machine](#06-iterators/sec-3)
 
 ### 1.3. Iterators — Generators and Lazy Composition
 
+All methods are **lazy**: the next element is computed only on `next()`, there are no intermediate lists.
+
 | Method | What it does |
 | --- | --- |
-| `Iterator<LocalTime> schedule(LocalTime first, Duration headway, LocalTime last)` | generates departure times on the fly, with no list |
-| `<T> Iterator<T> filter(Iterator<T> src, Predicate<? super T> p)` | |
-| `<T, R> Iterator<R> map(Iterator<T> src, Function<? super T, ? extends R> f)` | |
-| `<T> Iterator<T> take(Iterator<T> src, int n)` | |
-| `<T> Stream<T> stream(Iterable<T> it)` | `StreamSupport.stream(it.spliterator(), false)` |
+| `Iterator<LocalTime> schedule(LocalTime first, Duration headway, LocalTime last)` | yields departure times `first`, `first + headway`, … while not after `last`: `(06:00, 20 min, 07:00)` → `06:00 06:20 06:40 07:00` |
+| `<T> Iterator<T> filter(Iterator<T> src, Predicate<? super T> p)` | yields only the elements of `src` for which `p` is true |
+| `<T, R> Iterator<R> map(Iterator<T> src, Function<? super T, ? extends R> f)` | yields `f(x)` for each element `x` of `src` |
+| `<T> Iterator<T> take(Iterator<T> src, int n)` | yields the first `n` elements of `src` (or fewer if `src` is shorter) and reads no further from `src` |
+| `<T> Stream<T> stream(Iterable<T> it)` | returns a stream of the elements of `it`: `StreamSupport.stream(it.spliterator(), false)` |
 
-📖 **Reading:** [Iterators → Generators without yield](#06-iterators/sec-4) · [Iterators → Lazy Composition of Iterators](#06-iterators/sec-5)
+**Reading:** [Iterators → Generators without yield](#06-iterators/sec-4) · [Iterators → Lazy Composition of Iterators](#06-iterators/sec-5)
 
 ### 1.4. ListIterator
 
 With a `ListIterator`, insert a service stop `"<id>-X"` after every stop of the `Old Town` district, then walk the list **in reverse order** (`hasPrevious`/`previous`).
 
-📖 **Reading:** [Iterators → ListIterator](#06-iterators/sec-8)
+**Reading:** [Iterators → ListIterator](#06-iterators/sec-8)
 
 ### CollectionsTest: Iterators
 
@@ -107,58 +109,64 @@ Create your own `CollectionsTest`:
 | `lazyPipeline()` | `take(map(schedule(...), f), 3)`, where `f` increments a counter: after iterating, the counter is exactly `3` |
 | `removeWhileIterating()` | removing the `Center` stops with `for-each` + `list.remove` → `ConcurrentModificationException`; with `Iterator.remove()` and with `removeIf` — it works |
 
-📖 **Reading:** [Iterators → Fail-Fast Iterators](#06-iterators/sec-7)
+**Reading:** [Iterators → Fail-Fast Iterators](#06-iterators/sec-7)
 
 ## Stage 2: Collections
 
 ### 2.1. Network
 
-| Structure | Purpose |
-| --- | --- |
-| `HashMap<String, Stop> stopsById` | looking a stop up by id |
-| `Map<String, Set<String>> linesByStop` | which lines pass through a stop (`computeIfAbsent` + `TreeSet`) |
-| `Map<String, List<Connection>> graph` | an adjacency list: `Connection(String to, String line, int minutes)` |
-| `EnumMap<LineType, List<Line>>` | lines by type |
+`Network` is the transport network: stops, lines and links between neighbouring stops. Each query has its own structure:
 
-📖 **Reading:** [Collections → Typical Map Idioms](#06-collections/sec-3-h0) · [Collections → Requirements for Keys](#06-collections/sec-3-h1) · [Collections → Sets: Set](#06-collections/sec-4)
+| Structure | Purpose | Method |
+| --- | --- | --- |
+| `HashMap<String, Stop> stopsById` | looking a stop up by id | `Optional<Stop> stop(String id)` |
+| `Map<String, Set<String>> linesByStop` | which lines pass through a stop (`computeIfAbsent` + `TreeSet`) | `Set<String> linesAt(String stopId)` — line numbers, sorted |
+| `Map<String, List<Connection>> graph` | an adjacency list: `Connection(String to, String line, int minutes)` — to the neighbouring stop `to` by line `line` in `minutes` min | `List<Connection> connections(String stopId)` |
+| `EnumMap<LineType, List<Line>>` | lines by type | `List<Line> linesOfType(LineType type)` |
+
+`void addLine(Line line)` adds a line and updates **all** four structures.
+
+**Reading:** [Collections → Typical Map Idioms](#06-collections/sec-3-h0) · [Collections → Requirements for Keys](#06-collections/sec-3-h1) · [Collections → Sets: Set](#06-collections/sec-4)
 
 ### 2.2. Timetable — Navigating a TreeMap
 
 A `TreeMap<LocalTime, List<Departure>>` for every stop.
 
-| Method | Requirements |
-| --- | --- |
-| `List<Departure> next(String stopId, LocalTime from, int n)` | the n nearest **starting from** `from` (`tailMap(from, true)`); if fewer remain until the end of the day — continue from its start (`headMap`) |
-| `Optional<Departure> lastBefore(String stopId, LocalTime t)` | via `floorEntry`/`lowerEntry` |
+| Method | What it does | Requirements |
+| --- | --- | --- |
+| `List<Departure> next(String stopId, LocalTime from, int n)` | returns the `n` nearest departures from the stop **starting from** `from` inclusive; if fewer remain until the end of the day, it continues from the start of the day (the timetable is daily) | `tailMap(from, true)`, then `headMap` |
+| `Optional<Departure> lastBefore(String stopId, LocalTime t)` | returns the last departure **strictly before** `t`, or `Optional.empty()` | `lowerEntry` (compare with `floorEntry`) |
 
-📖 **Reading:** [Collections → TreeMap and LinkedHashMap](#06-collections/sec-3-h3)
+**Reading:** [Collections → TreeMap and LinkedHashMap](#06-collections/sec-3-h3)
 
 ### 2.3. PathFinder
 
-| Method | Algorithm |
-| --- | --- |
-| `List<String> fewestStops(String from, String to)` | BFS: an `ArrayDeque` as the queue + `HashMap<String, String> previous` to rebuild the path |
-| `List<String> fastest(String from, String to)` | Dijkstra: `PriorityQueue<Node>`, `record Node(String stop, int dist) implements Comparable<Node>`; stale entries are skipped |
+Both methods return a path — stop ids from `from` to `to` inclusive; if `to` is unreachable, an empty list.
 
-📖 **Reading:** [Collections → Other Collections: Queues, Stacks, Heaps](#06-collections/sec-5)
+| Method | What it does | Algorithm |
+| --- | --- | --- |
+| `List<String> fewestStops(String from, String to)` | the path with the fewest hops | BFS: an `ArrayDeque` as the queue + `HashMap<String, String> previous` to rebuild the path |
+| `List<String> fastest(String from, String to)` | the path with the smallest total time (`Connection.minutes`) | Dijkstra: `PriorityQueue<Node>`, `record Node(String stop, int dist) implements Comparable<Node>`; stale entries are skipped |
+
+**Reading:** [Collections → Other Collections: Queues, Stacks, Heaps](#06-collections/sec-5)
 
 ### 2.4. RecentSearches — Sequenced Collections of Java 21
 
-The last 5 route searches in a `LinkedHashMap<String, Route>` (`SequencedMap`):
+Remembers the last 5 route searches (query → the `Route` found) in a `LinkedHashMap<String, Route>` (`SequencedMap`):
 
 * a repeated search moves the entry to the end (`putLast`);
 * the oldest one is removed (`pollFirstEntry`);
-* `List<String> newestFirst()` — via `sequencedKeySet().reversed()`.
+* `List<String> newestFirst()` returns the queries from the newest to the oldest — via `sequencedKeySet().reversed()`.
 
-📖 **Reading:** [Collections → Sequenced Collections (Java 21)](#06-collections/sec-3-h4)
+**Reading:** [Collections → Sequenced Collections (Java 21)](#06-collections/sec-3-h4)
 
 ### 2.5. Immutability and Utilities
 
-* `Network.lines()` → `Collections.unmodifiableList(lines)`.
-* `Network.snapshot()` → `List.copyOf(lines)`.
+* `Network.lines()` returns a live read-only view of the lines: it sees lines added later — `Collections.unmodifiableList(lines)`.
+* `Network.snapshot()` returns an immutable copy of the lines as they are now — `List.copyOf(lines)`.
 * Use `Collections.frequency`, `nCopies`, `shuffle(list, new Random(42))`, `max(coll, comparator)`, `binarySearch`, `disjoint`.
 
-📖 **Reading:** [Collections → Read-Only Views and Immutable Collections](#06-collections/sec-6) · [Collections → Collection Factory Methods](#06-collections/sec-7) · [Collections → The Collections Utility Class](#06-collections/sec-8)
+**Reading:** [Collections → Read-Only Views and Immutable Collections](#06-collections/sec-6) · [Collections → Collection Factory Methods](#06-collections/sec-7) · [Collections → The Collections Utility Class](#06-collections/sec-8)
 
 ### 2.6. ComplexityBench
 
@@ -173,7 +181,7 @@ get(i) in a loop        1 ms      9000 ms            -
 
 For `get(i)` on a `LinkedList`, `N = 20_000` is enough.
 
-📖 **Reading:** [Collections → Operation Complexity](#06-collections/sec-5-h0) · [Collections → How HashMap Works](#06-collections/sec-3-h2)
+**Reading:** [Collections → Operation Complexity](#06-collections/sec-5-h0) · [Collections → How HashMap Works](#06-collections/sec-3-h2)
 
 ### CollectionsTest: Collections
 
@@ -185,7 +193,7 @@ For `get(i)` on a `LinkedList`, `N = 20_000` is enough.
 | `listOfNull()` | `List.of("a", null)` → `NullPointerException` |
 | `recentSearches()` | 6 searches → 5 remain; a repeated search becomes the newest |
 
-📖 **Reading:** [Collections → Requirements for Keys](#06-collections/sec-3-h1) · [Collections → Read-Only Views and Immutable Collections](#06-collections/sec-6)
+**Reading:** [Collections → Requirements for Keys](#06-collections/sec-3-h1) · [Collections → Read-Only Views and Immutable Collections](#06-collections/sec-6)
 
 ## Stage 3: Stream API
 
@@ -195,13 +203,13 @@ The `Reports` class — streams only, no loops.
 
 | Method | Returns | Key operations |
 | --- | --- | --- |
-| `stopsPerDistrict()` | `TreeMap<String, Long>` | `groupingBy` + `counting` |
-| `busiestStops(int n)` | the n stops with the most departures; ties by name | `sorted(comparing(...).reversed().thenComparing(...))`, `limit` |
-| `byType()` | `Map<Boolean, List<String>>` tram / other | `partitioningBy` |
-| `transferStops()` | stops served by ≥ 2 lines | `groupingBy` + `filter` over entries |
-| `lineLengths()` | `Map<String, Integer>` in descending length order | `toMap(..., ..., merge, LinkedHashMap::new)` |
+| `stopsPerDistrict()` | the number of stops in each district, districts alphabetically: `TreeMap<String, Long>` | `groupingBy` + `counting` |
+| `busiestStops(int n)` | the `n` stops with the most departures; ties by name | `sorted(comparing(...).reversed().thenComparing(...))`, `limit` |
+| `byType()` | line numbers split into tram (`true`) and other (`false`): `Map<Boolean, List<String>>` | `partitioningBy` |
+| `transferStops()` | ids of stops served by ≥ 2 lines (transfer stops) | `groupingBy` + `filter` over entries |
+| `lineLengths()` | line number → the number of its stops, in descending order (ties by number): `LinkedHashMap<String, Integer>` | `toMap(..., ..., merge, LinkedHashMap::new)` |
 
-📖 **Reading:** [Stream API → Grouping](#06-streams/sec-3-h4) · [Stream API → Sorting](#06-streams/sec-3-h3)
+**Reading:** [Stream API → Grouping](#06-streams/sec-3-h4) · [Stream API → Sorting](#06-streams/sec-3-h3)
 
 ### 3.2. Projections and Sets
 
@@ -209,22 +217,22 @@ The `Reports` class — streams only, no loops.
 | --- | --- | --- |
 | `stopNamesOfLine(String line)` | the line's stop names in route order | a "join" id → `Stop` through a map |
 | `districtsOfType(LineType t)` | the `Set<String>` of districts a transport type serves | `filter`, `flatMap`, `map`, `toSet` |
-| `commonStops(String a, String b)` | the stops two lines share | an "intersection" |
-| `onlyBus()` | stops with no tram | a set "difference" |
+| `commonStops(String a, String b)` | ids of stops served by both lines `a` and `b` | an "intersection" |
+| `onlyBus()` | ids of stops served by some line but by no tram | a set "difference" |
 
-📖 **Reading:** [Stream API → Projection](#06-streams/sec-3-h1) · [Stream API → Joining](#06-streams/sec-3-h2) · [Stream API → Set Operations](#06-streams/sec-3-h5)
+**Reading:** [Stream API → Projection](#06-streams/sec-3-h1) · [Stream API → Joining](#06-streams/sec-3-h2) · [Stream API → Set Operations](#06-streams/sec-3-h5)
 
 ### 3.3. Aggregation and Generation
 
 | Method | Returns | Key operations |
 | --- | --- | --- |
-| `headwayStats(String line, String stop)` | `IntSummaryStatistics` of the intervals between departures (min) | `IntStream.range` over a sorted list |
-| `firstAfter(String stop, LocalTime t)` | `Optional<Departure>` | `filter` + `min` / `findFirst` |
-| `earliestAndLatest()` | `record Span(LocalTime first, LocalTime last)` | `Collectors.teeing` |
-| `totalMinutes(String line)` | the total travel time along a line | `reduce` / `mapToInt().sum()` |
-| `timeline(LocalTime from, LocalTime to, Duration step)` | `List<LocalTime>` | `Stream.iterate(seed, hasNext, next)` |
+| `headwayStats(String line, String stop)` | statistics (min, max, average, count) of the intervals in minutes between consecutive departures of the line from the stop: `IntSummaryStatistics` | `IntStream.range` over a sorted list |
+| `firstAfter(String stop, LocalTime t)` | the first departure from the stop at `t` or later: `Optional<Departure>` | `filter` + `min` / `findFirst` |
+| `earliestAndLatest()` | the earliest and the latest departure in the whole timetable: `record Span(LocalTime first, LocalTime last)` | `Collectors.teeing` |
+| `totalMinutes(String line)` | the travel time along the line from the first to the terminal stop: number of hops × `LineType.minutesPerHop()` | `reduce` / `mapToInt().sum()` |
+| `timeline(LocalTime from, LocalTime to, Duration step)` | the moments `from`, `from + step`, … while not after `to`: `List<LocalTime>` | `Stream.iterate(seed, hasNext, next)` |
 
-📖 **Reading:** [Stream API → Aggregation](#06-streams/sec-3-h8) · [Stream API → Generation](#06-streams/sec-3-h9)
+**Reading:** [Stream API → Aggregation](#06-streams/sec-3-h8) · [Stream API → Generation](#06-streams/sec-3-h9)
 
 ### CollectionsTest: Streams
 
@@ -236,4 +244,4 @@ The `Reports` class — streams only, no loops.
 
 Commit, tag it `lab18` and push.
 
-📖 **Reading:** [Stream API → Lazy Execution](#06-streams/sec-2) · [Stream API → Good Practices](#06-streams/sec-4)
+**Reading:** [Stream API → Lazy Execution](#06-streams/sec-2) · [Stream API → Good Practices](#06-streams/sec-4)

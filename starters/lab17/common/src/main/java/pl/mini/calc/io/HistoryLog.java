@@ -4,7 +4,8 @@ import java.io.IOException;
 import java.nio.file.Path;
 
 /**
- * Appends lines "2025-03-01 12:00:05 | 2 + 2 = 4" (numbers in Locale.ROOT, whole numbers without ".0").
+ * A calculation log: write(input, result) appends one line with the time, the expression and the result,
+ * "2025-03-01 12:00:05 | 2 + 2 = 4" (numbers in Locale.ROOT, whole numbers without ".0").
  * close() is idempotent; write after close -&gt; IllegalStateException.
  * A Cleaner prints "HistoryLog was not closed!" to stderr if the object became unreachable without close().
  */

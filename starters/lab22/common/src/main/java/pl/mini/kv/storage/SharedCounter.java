@@ -10,11 +10,12 @@ public class SharedCounter implements AutoCloseable {
         throw new UnsupportedOperationException("TODO");
     }
 
-    /** Returns the new value. */
+    /** Atomically increments the counter shared by all processes and returns the new value. */
     public long increment() {
         throw new UnsupportedOperationException("TODO");
     }
 
+    /** The current value of the counter. */
     public long get() {
         throw new UnsupportedOperationException("TODO");
     }

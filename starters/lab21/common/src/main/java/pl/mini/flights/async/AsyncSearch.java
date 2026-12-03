@@ -18,6 +18,8 @@ public class AsyncSearch {
     }
 
     /**
+     * Returns the future result at once, without blocking the caller; once every provider has answered
+     * (or timed out), it holds all the offers sorted by price.
      * supplyAsync per provider on io, completeOnTimeout(List.of(), 1 s), exceptionally -&gt; List.of(),
      * allOf(...).thenApply(...) -&gt; one list sorted by price.
      */
