@@ -10,20 +10,21 @@ You will model the core of a hotel booking system. There are no complex algorith
 ```text
 src/main/java/pl/mini/hotel/
 ├── HotelDemo.java
-├── model/        Money, Guest, DateRange, Stay
+├── model/        Money, Guest, DateRange, GuestCard
 ├── rooms/        Room, SingleRoom, DoubleRoom, Suite
 │   └── family/   FamilyRoom   (another package — to exercise protected)
 ├── pricing/      Season, Amenity, Billable, Discountable, PricingRule, Refundable
-├── booking/      Hotel (with nested types), Booking
+├── booking/      Hotel (with nested types), Booking, RefundableBooking
 └── util/         Interval, Repository, Identifiable, Entity
 src/test/java/pl/mini/hotel/
 ├── HotelTest.java            ← given
-└── DesignTest.java           ← yours
+├── DesignTest.java           ← yours
+└── rooms/RoomsTest.java      ← yours: tests that need access to protected members (2.4)
 ```
 
 ### Rules
 
-* All fields are `private` (or `protected` if a comment justifies it).
+* All fields are `private` (or `protected` if a comment justifies it). The exception is the `label` field in step 2.4: there `protected` is the point of the task.
 * No setters at all: objects are either immutable or change only through domain methods (`checkIn`, `cancel`, ...).
 * `HotelDemo` demonstrates every requirement.
 * Pin down behavior that is easy to break (equality, hiding, the constructor trap, type erasure) with tests in `DesignTest`.
@@ -108,6 +109,8 @@ Create a separate `InitOrder` class (not `Guest`) with a static block, a field i
 | `guestIsImmutable()` | changing the list passed to `notes(...)` does not affect the guest; `g.notes().add(...)` → `UnsupportedOperationException` |
 | `initOrder()` | after two `new InitOrder()` calls `LOG` equals `[static block, field init, instance block, constructor, field init, instance block, constructor]` |
 
+> **Note:** create `InitOrder` only in this test. The static block runs once per JVM run: if another test has already loaded the class, `LOG` will be different.
+
 **Reading:** [Value Objects → Identity and Value](#04-value-semantics/sec-0) · [Classes → Immutable Classes](#04-classes/sec-8)
 
 ## Stage 2: Inheritance and a Sealed Hierarchy
@@ -130,9 +133,22 @@ Room (sealed, abstract)
 
 ### 2.2. protected Across Packages
 
-* `protected String describeExtras()` in `Room` returns `""`; subclasses override it.
-* `FamilyRoom` lives in the `rooms.family` package — allowed because `DoubleRoom` is `non-sealed`.
-* In `FamilyRoom.describeExtras()` call `super.describeExtras()` and append `"cots: 2"`.
+* `protected String describeExtras()` in `Room` returns `""` — the room's extras as text. It is overridden by:
+  * `Suite` — `"butler"` if there is a butler, otherwise `""`;
+  * `FamilyRoom` — calls `super.describeExtras()` and appends `"cots: 2"`.
+
+  `SingleRoom` and `DoubleRoom` do not override it.
+* `FamilyRoom` lives in another package (`rooms.family`). This is allowed because `DoubleRoom` is `non-sealed`.
+
+**Experiment.** A subclass cannot reach a `protected` member declared in another package through just any reference. In `FamilyRoom` add a method that calls `describeExtras()` in three ways:
+
+| Call inside `FamilyRoom` | Compiles? | Why |
+| --- | --- | --- |
+| `super.describeExtras()` or `this.describeExtras()` | yes | a call on the subclass's own object |
+| `new FamilyRoom("402").describeExtras()` | yes | the reference has the subclass's own type, `FamilyRoom` |
+| `Room other = new SingleRoom("101"); other.describeExtras();` | **no** | from another package a `protected` member is reachable only through a reference of the subclass's type, not `Room` |
+
+Leave the line that does not compile commented out, with an explanation.
 
 **Reading:** [Access Modifiers → The Peculiarities of protected](#04-access-modifiers/sec-1)
 
@@ -140,31 +156,59 @@ Room (sealed, abstract)
 
 `Room copyWithNumber(String number)` in `Room` returns a copy of the room of the same type with the same parameters but a different room number (`new Suite("301", true).copyWithNumber("302")` — suite `302` with a butler); `Suite` overrides it with the return type `Suite`. Check: `Suite s2 = suite.copyWithNumber("502");` compiles without a cast.
 
+**All four** classes override the method, each with its own return type: `SingleRoom`, `DoubleRoom`, `FamilyRoom`, `Suite`. The compiler will not force `FamilyRoom` to do it, since it already inherits an implementation from `DoubleRoom`. But without its own version, a copy of a family room becomes a plain `DoubleRoom`.
+
 **Reading:** [Inheritance → Overriding Rules](#04-inheritance/sec-2-h0)
 
 ### 2.4. Hiding
 
-* `public static String kind()` — in `Room` (`"room"`) and in `Suite` (`"suite"`).
-* A `protected String label` field — in both classes.
-* `toString()` — overridden in `Suite`.
+The point of this step is to see that fields and static methods are **not overridden but hidden**. For an ordinary method, the **actual object** picks the version at run time. For a field or a `static` method, the **type of the variable**, known at compile time, picks it.
+
+Add one member of each kind to `Room` and `Suite`:
+
+| Member | In `Room` | In `Suite` | What it is |
+| --- | --- | --- | --- |
+| `public static String kind()` | returns `"room"` | returns `"suite"` | hiding a static method; you cannot put `@Override` on it — that is a compile error |
+| field `protected String label` | initialized to one value, e.g. `"room label"` | its **own** field with the same name and a different value, e.g. `"suite label"` | hiding a field: a `Suite` object now has **two** `label` fields |
+| `toString()` | — (inherited from `Object` or its own) | overridden, e.g. `"Suite 501"` | ordinary overriding — for contrast |
+
+Expected behaviour for `Room r = new Suite("501", true);`:
+
+| Expression | Result | Why |
+| --- | --- | --- |
+| `r.label` | `"room label"` | the field is chosen by the variable's type (`Room`) |
+| `((Suite) r).label` | `"suite label"` | the same object, but the expression has type `Suite` |
+| `r.kind()` | `"room"` | a static method is chosen by the variable's type, not by the object (the compiler warns that a static method should not be called this way) |
+| `r.toString()` | the `Suite` version | an ordinary method is chosen by the actual object |
+
+> **Note:** `label` is `protected`, so `r.label` compiles only in the `pl.mini.hotel.rooms` package or in a subclass. Put the `hiding()` test in `src/test/java/pl/mini/hotel/rooms/RoomsTest.java`.
 
 **Reading:** [Inheritance → Hiding Members](#04-inheritance/sec-4)
 
 ### 2.5. The Constructor Trap
 
-1. Let the `Room` constructor store `describeExtras()` in an `extrasAtCreation` field, while `FamilyRoom.describeExtras()` uses its own `cots` field.
-2. Write a test showing that `extrasAtCreation` contains `cots: 0`, not `cots: 2`.
-3. Fix it: the `Room` constructor calls no overridable methods, and `extrasAtCreation` becomes a method.
-4. Update the test to the correct behavior.
+This step shows why a constructor must not call methods that can be overridden. A `FamilyRoom` object is built top-down: the `Room` constructor runs first, and the fields of `FamilyRoom` are initialized only **after** it. If the `Room` constructor calls an overridden method, that method sees the subclass's fields still at their zero values.
+
+1. **Reproduce the bug.**
+   * In `FamilyRoom` replace the fixed string `"cots: 2"` with a field `private int cots = 2;` and use it in `describeExtras()`: `... + "cots: " + cots`.
+   * In `Room` add a field `private final String extrasAtCreation`, which the constructor fills by calling `describeExtras()`, and a method `String extrasAtCreation()` that returns the field.
+   * Do **not** make `cots` `final`. `private final int cots = 2` is a compile-time constant: the compiler inlines `2`, and the trap does not fire.
+2. **Test the bug.** `new FamilyRoom("401").extrasAtCreation()` contains `cots: 0`, not `cots: 2`. The test passes — it pins down that the bug is real.
+3. **Fix it.** Remove the `extrasAtCreation` field and the `describeExtras()` call from the `Room` constructor. The `extrasAtCreation()` method now simply returns `describeExtras()` at call time, when the object is fully built.
+4. **Update the test.** The same call must now contain `cots: 2`.
 
 **Reading:** [Inheritance → Constructors and Initialization Order](#04-inheritance/sec-6)
 
 ### 2.6. summary(Room)
 
-`String summary(Room r)` in `HotelDemo` returns a short description of the room, a different one for each of the four types; a suite with a butler gets its own description. The format is up to you, e.g. `"suite 501 with butler"`, `"single 101"`. Write the method in two ways:
+`String summary(Room r)` in `HotelDemo` returns a short description of the room, a different one for each of the four types; a suite with a butler gets its own description. The format is up to you, e.g. `"single 101"`, `"family 401"`, `"suite 501 with butler"`.
 
-* `instanceof` with a pattern: `if (r instanceof Suite s && s.hasButler())`;
-* an exhaustive `switch` **without** `default` (thanks to `sealed`).
+Write two methods with the same behavior:
+
+| Method | How | Watch out for |
+| --- | --- | --- |
+| `summaryInstanceof(Room r)` | a chain of `if`s with pattern `instanceof`: `if (r instanceof Suite s && s.hasButler())` | check `FamilyRoom` **before** `DoubleRoom`, because a family room is also a `DoubleRoom`. You need a `throw` at the end: the compiler does not know every case is covered |
+| `summary(Room r)` | a pattern `switch` **without** `default` | `sealed` guarantees exhaustiveness: cases for `SingleRoom`, `DoubleRoom` and `Suite` are enough. A suite with a butler is `case Suite s when s.hasButler()` before `case Suite s`. `case FamilyRoom` must come **before** `case DoubleRoom`, otherwise it is a compile error: the earlier case dominates the later one |
 
 **Reading:** [Pattern Matching → Exhaustiveness and Sealed Hierarchies](#05-pattern-matching/sec-5) · [Inheritance → The instanceof Operator](#04-inheritance/sec-1-h0)
 
@@ -172,9 +216,9 @@ Room (sealed, abstract)
 
 | Test | What to check |
 | --- | --- |
-| `hiding()` | for `Room r = new Suite(...)`: `Room.kind()` and `r.label` are the `Room` versions; `r.toString()` is the `Suite` version |
+| `hiding()` | every row of the table in step 2.4 for `Room r = new Suite(...)`: `r.label` and `r.kind()` are the `Room` versions, `((Suite) r).label` is the `Suite` version, `r.toString()` is the `Suite` version. The test goes in `RoomsTest` (package `pl.mini.hotel.rooms`) |
 | `constructorTrap()` | from step 2.5 |
-| `summaryIsExhaustive()` | `summary` for each of the four room types |
+| `summaryIsExhaustive()` | `summary` and `summaryInstanceof` for each of the four room types and for a suite with a butler; both methods give the same result |
 
 **Reading:** [Inheritance → Polymorphism](#04-inheritance/sec-1) · [Inheritance → Virtual Methods](#04-inheritance/sec-2)
 
@@ -196,7 +240,13 @@ Room (sealed, abstract)
 
 `enum Amenity { WIFI, PARKING, BREAKFAST, SPA }` with an abstract `Money dailyCost()`. Each constant implements it **in its own body** (WIFI — 0, PARKING — 30, BREAKFAST — 45, SPA — 120 PLN a day).
 
-A room has `EnumSet<Amenity> amenities`. Add to `Room`:
+A room has a set of amenities, `EnumSet<Amenity> amenities`. How a room gets it:
+
+* in `Room` — a field `private final EnumSet<Amenity> amenities` and a second constructor `protected Room(String number, int capacity, EnumSet<Amenity> amenities)` that stores a **copy** of the set (`EnumSet.copyOf`). The existing constructor delegates to it with `EnumSet.noneOf(Amenity.class)`;
+* every subclass gets an extra constructor that takes the set, e.g. `new SingleRoom("101", EnumSet.of(WIFI, SPA))`;
+* the `amenities()` getter returns a copy, so the set cannot be changed from outside.
+
+Add to `Room`:
 
 | Method | What it does | Via |
 | --- | --- | --- |
@@ -209,6 +259,9 @@ A room has `EnumSet<Amenity> amenities`. Add to `Room`:
 ### 3.3. Occupancy
 
 `Map<Season, Integer> occupancy()` in `Hotel` returns how many bookings fall in each season (by the arrival day). The result is an `EnumMap<Season, Integer>`.
+
+* It counts the `Hotel.Reservation`s made through `book(...)` (step 4.1).
+* A season with no bookings is **absent** from the result (not `0`): one booking in July → `{HIGH=1}`.
 
 **Reading:** [Enumerations (enum) → EnumMap](#04-enums/sec-6)
 
@@ -249,13 +302,20 @@ interface PricingRule {
 
 Chain the rules "−10% for VIPs" and "−15% for 7+ nights": for a VIP staying a week, a price of 1000 PLN → `765.00 PLN`; for a regular guest staying 2 nights it is unchanged.
 
+* Write the rules as lambdas in `HotelDemo`.
+* "VIP" is `b.guest().vip()`; "7+ nights" is `b.range().nights() >= 7`.
+* When its condition does not hold, a rule returns the price unchanged.
+
 **Reading:** [Interfaces → Marker and Functional Interfaces](#04-interfaces/sec-5) · [Functional Interfaces and Lambdas → Function Composition](#05-functional-interfaces/sec-2)
 
 ### 3.6. Refundable
 
-A marker interface `Refundable`. `Money Booking.cancel()` returns the amount the guest gets back on cancellation: the full `total()` for bookings that implement `Refundable`, and 50% of `total()` for the rest.
+A marker interface `Refundable` in the `pricing` package — it has no methods at all. It only marks a booking for which the guest gets all the money back.
 
-**Reading:** [Interfaces → Static and Private Methods](#04-interfaces/sec-3)
+* Create `RefundableBooking extends Booking implements Refundable` in the `booking` package. It overrides nothing; it only carries the mark.
+* `Money Booking.cancel()` returns the amount the guest gets back on cancellation: the full `total()` if `this instanceof Refundable`, and 50% of `total()` for a plain `Booking`.
+
+**Reading:** [Interfaces → Marker and Functional Interfaces](#04-interfaces/sec-5)
 
 ### DesignTest: Enums
 
@@ -281,7 +341,17 @@ A marker interface `Refundable`. `Money Booking.cancel()` returns the amount the
 
 `Reservation book(Guest guest, String roomNumber, DateRange range)` books a room and returns the reservation. An unknown room → `IllegalArgumentException`; the room is already taken for an overlapping stay → `IllegalStateException`.
 
-In `HotelDemo` create a `Reservation` from outside with `hotel.new Reservation(...)`.
+**Reservation and Booking are different things.** A `Reservation` is an entry in the hotel's register: who, which room, which dates. `book(...)` returns it; room availability is checked against reservations (`book`, `findAvailable`), and `occupancy()` counts them. The `Booking` from stage 3 is a bill: the price, the discount, the refund. It has nothing to do with `Hotel`.
+
+Details:
+
+* `Reservation` has `guest`, `room`, `range` fields and getters. `toString()` → `"Grand: 101 for Ann Smith 2025-07-01..2025-07-04"`, where `Grand` is the hotel's name (`Hotel.this.name`).
+* `addRoom(Room room)` adds a room to the hotel; `book` finds a room by `number()`.
+* A room is free for a stay if none of its reservations overlaps that stay (`DateRange.overlaps`).
+* `findAvailable` sorts rooms by the price `room.priceFor(range, Season.of(range.from()))`. The local class `Candidate` holds a room and computes this price using the captured `range`; `compareTo` compares the prices in cents (`cents()`).
+* The anonymous `Comparator`: write it first and make sure `floors()` works. Then replace it with `Comparator.comparing(Room::number)` and keep the anonymous version next to it in a comment.
+
+In `HotelDemo` create a `Reservation` from outside with `hotel.new Reservation(...)`. `HotelDemo` lives in another package, so the `Reservation` constructor must be `public`. Such a reservation does not go into the hotel's register — it only demonstrates the syntax.
 
 **Reading:** [Nested Types → Static Nested Classes](#04-nested-types/sec-1) · [Nested Types → Inner Classes](#04-nested-types/sec-2) · [Nested Types → Local Classes](#04-nested-types/sec-3) · [Nested Types → Anonymous Classes](#04-nested-types/sec-4)
 
@@ -298,7 +368,14 @@ class Repository<ID extends Comparable<ID>, T extends Identifiable<ID>> {
 }
 ```
 
-An in-memory store of objects with an id. Use it for guests (`Long`) and rooms (`String`).
+An in-memory store of objects with an id. Use it for guests and rooms. For that, both classes must implement `Identifiable`:
+
+| Class | Declaration | `id()` returns |
+| --- | --- | --- |
+| `Guest` | `implements Identifiable<Long>` | the `id` from the counter (stage 1) |
+| `Room` | `implements Identifiable<String>` | `number()` |
+
+> **Trap:** in the starter `Guest.id()` returns `long`, while `Identifiable<Long>.id()` returns `Long`. The primitive `long` is not a subtype of `Long`, so this override does not compile. Change the return type of `Guest.id()` to `Long`.
 
 **Reading:** [Generics → Generic Classes](#04-generics/sec-2) · [Generics → Bounded Types](#04-generics/sec-4)
 
@@ -314,7 +391,13 @@ An in-memory store of objects with an id. Use it for guests (`Long`) and rooms (
 
 ### 4.4. A Recursive Bound
 
-`abstract class Entity<SELF extends Entity<SELF>>` with a `SELF withNote(String note)` method: it adds a note to the entity and returns an entity **of the same concrete type**, so calls can be chained. The chain `guestEntity.withNote("x").withNote("y")` returns the concrete type without casts.
+`abstract class Entity<SELF extends Entity<SELF>>` is a base class for entities with notes:
+
+* a field `private final List<String> notes` and a `notes()` getter that returns an unmodifiable copy;
+* `protected abstract SELF self()` — the subclass returns `this` typed as itself;
+* `SELF withNote(String note)` adds a note to **this same** entity and returns `self()`, i.e. the concrete subtype. That is why calls can be chained.
+
+Create a subclass `GuestCard extends Entity<GuestCard>` in the `model` package — a guest card with a `Guest guest` field and a method that `Entity` does not have, e.g. `boolean isVip()`. The chain `card.withNote("x").withNote("y").isVip()` compiles without casts. That is exactly what the recursive bound shows: without it, `withNote` would return `Entity`, and `isVip()` would not be available.
 
 **Reading:** [Generics → Recursive Bounds](#04-generics/sec-5)
 
@@ -324,8 +407,8 @@ An in-memory store of objects with an id. Use it for guests (`Long`) and rooms (
 | --- | --- |
 | `intervalOfDates()` | `Interval<LocalDate>`: `contains`, `overlaps` |
 | `transferPecs()` | `List<Suite>` → `List<Room>` and → `List<Object>` |
-| `selfType()` | `withNote(...).withNote(...)` returns the concrete subtype |
-| `rawTypeHeapPollution()` | `List raw = new ArrayList<String>(); raw.add(42);` — the add succeeds, while `String s = strings.get(0)` throws `ClassCastException` |
+| `selfType()` | `GuestCard`: `withNote(...).withNote(...)` returns a `GuestCard`, and both notes are in `notes()` |
+| `rawTypeHeapPollution()` | `List<String> strings = new ArrayList<>(); List raw = strings; raw.add(42);` — the add succeeds (only a compiler warning), while `String s = strings.get(0)` throws `ClassCastException` |
 | `erasure()` | `new ArrayList<String>().getClass() == new ArrayList<Integer>().getClass()` |
 
 **Reading:** [Generics → Invariance](#04-generics/sec-6) · [Generics → Type Erasure](#04-generics/sec-8)
@@ -333,6 +416,11 @@ An in-memory store of objects with an id. Use it for guests (`Long`) and rooms (
 ### 4.5. Modules (Bonus)
 
 Add a `module-info.java` that exports only `pl.mini.hotel.booking` and `pl.mini.hotel.model`. Make sure another module cannot see the `public` classes of `pl.mini.hotel.rooms`.
+
+How to check:
+
+* the simplest way — build the jar (`mvn package`) and run `jar --describe-module --file target/<name>.jar`: the `exports` lines must list only two packages;
+* the full check — a separate Maven module that `requires` yours. In it, `import pl.mini.hotel.rooms.Room;` does not compile, even though the class is `public`.
 
 Commit, tag it `lab16` and push.
 

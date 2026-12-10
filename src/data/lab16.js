@@ -11,20 +11,21 @@ export const lab16 = {
 \`\`\`text
 src/main/java/pl/mini/hotel/
 ├── HotelDemo.java
-├── model/        Money, Guest, DateRange, Stay
+├── model/        Money, Guest, DateRange, GuestCard
 ├── rooms/        Room, SingleRoom, DoubleRoom, Suite
 │   └── family/   FamilyRoom   (інший пакет — для перевірки protected)
 ├── pricing/      Season, Amenity, Billable, Discountable, PricingRule, Refundable
-├── booking/      Hotel (з вкладеними типами), Booking
+├── booking/      Hotel (з вкладеними типами), Booking, RefundableBooking
 └── util/         Interval, Repository, Identifiable, Entity
 src/test/java/pl/mini/hotel/
 ├── HotelTest.java            ← надано
-└── DesignTest.java           ← ваш
+├── DesignTest.java           ← ваш
+└── rooms/RoomsTest.java      ← ваш: тести, яким потрібен доступ до protected-членів (2.4)
 \`\`\`
 
 ### Правила
 
-* Усі поля — \`private\` (або \`protected\`, якщо це обґрунтовано в коментарі).
+* Усі поля — \`private\` (або \`protected\`, якщо це обґрунтовано в коментарі). Виняток — поле \`label\` з пункту 2.4: там \`protected\` і є метою завдання.
 * Сеттерів немає взагалі: об'єкти або незмінні, або змінюються лише через методи предметної області (\`checkIn\`, \`cancel\`, ...).
 * \`HotelDemo\` демонструє кожну вимогу.
 * Поведінку, яку легко зламати (рівність, приховування, пастка конструктора, стирання типів), фіксуйте тестами в \`DesignTest\`.
@@ -113,6 +114,8 @@ static <T> void copy(List<? super T> dst, List<? extends T> src) { ... }   // PE
 | \`guestIsImmutable()\` | зміна списку, переданого в \`notes(...)\`, не впливає на гостя; \`g.notes().add(...)\` → \`UnsupportedOperationException\` |
 | \`initOrder()\` | після двох \`new InitOrder()\` \`LOG\` дорівнює \`[static block, field init, instance block, constructor, field init, instance block, constructor]\` |
 
+> **Зверніть увагу:** створюйте \`InitOrder\` лише в цьому тесті. Статичний блок виконується один раз за запуск JVM: якщо клас уже завантажив інший тест, \`LOG\` буде іншим.
+
 **Матеріал:** [Об'єкти-значення → Ідентичність і значення](#04-value-semantics/sec-0) · [Класи → Незмінні класи](#04-classes/sec-8)
 `
     },
@@ -137,9 +140,22 @@ Room (sealed, abstract)
 
 ### 2.2. protected між пакетами
 
-* \`protected String describeExtras()\` у \`Room\` повертає \`""\`; підкласи перевизначають.
-* \`FamilyRoom\` у пакеті \`rooms.family\` — дозволено, бо \`DoubleRoom\` є \`non-sealed\`.
-* У \`FamilyRoom.describeExtras()\` викличте \`super.describeExtras()\` і додайте \`"cots: 2"\`.
+* \`protected String describeExtras()\` у \`Room\` повертає \`""\` — додаткові можливості номера текстом. Перевизначають його:
+  * \`Suite\` — \`"butler"\`, якщо є дворецький, інакше \`""\`;
+  * \`FamilyRoom\` — викликає \`super.describeExtras()\` і дописує \`"cots: 2"\` (дитячі ліжечка).
+
+  \`SingleRoom\` і \`DoubleRoom\` його не перевизначають.
+* \`FamilyRoom\` лежить в іншому пакеті (\`rooms.family\`). Це дозволено, бо \`DoubleRoom\` є \`non-sealed\`.
+
+**Експеримент.** \`protected\`-член, оголошений в іншому пакеті, підклас бачить не через будь-яке посилання. У \`FamilyRoom\` додайте метод, який викликає \`describeExtras()\` трьома способами:
+
+| Виклик всередині \`FamilyRoom\` | Компілюється? | Чому |
+| --- | --- | --- |
+| \`super.describeExtras()\` або \`this.describeExtras()\` | так | виклик на власному об'єкті підкласу |
+| \`new FamilyRoom("402").describeExtras()\` | так | посилання має тип самого підкласу — \`FamilyRoom\` |
+| \`Room other = new SingleRoom("101"); other.describeExtras();\` | **ні** | з іншого пакета \`protected\`-член доступний лише через посилання типу підкласу, а не \`Room\` |
+
+Рядок, що не компілюється, залиште закоментованим з поясненням.
 
 **Матеріал:** [Модифікатори доступу → Особливості protected](#04-access-modifiers/sec-1)
 
@@ -147,31 +163,59 @@ Room (sealed, abstract)
 
 \`Room copyWithNumber(String number)\` у \`Room\` повертає копію номера того самого типу з тими самими параметрами, але з іншим номером кімнати (\`new Suite("301", true).copyWithNumber("302")\` — люкс \`302\` з дворецьким); \`Suite\` перевизначає його з типом повернення \`Suite\`. Перевірка: \`Suite s2 = suite.copyWithNumber("502");\` компілюється без приведення.
 
+Перевизначають метод **усі чотири** класи, кожен зі своїм типом повернення: \`SingleRoom\`, \`DoubleRoom\`, \`FamilyRoom\`, \`Suite\`. Компілятор не змусить це зробити \`FamilyRoom\`: реалізацію вона вже успадковує від \`DoubleRoom\`. Але без власної версії копія сімейного номера стане звичайним \`DoubleRoom\`.
+
 **Матеріал:** [Наслідування → Правила перевизначення](#04-inheritance/sec-2-h0)
 
 ### 2.4. Приховування
 
-* \`public static String kind()\` — у \`Room\` (\`"room"\`) і в \`Suite\` (\`"suite"\`).
-* Поле \`protected String label\` — в обох класах.
-* \`toString()\` — перевизначений у \`Suite\`.
+Мета пункту — побачити, що поля й статичні методи **не перевизначаються, а приховуються**. Для звичайного методу версію обирає **реальний об'єкт** під час виконання. Для поля і \`static\`-методу її обирає **тип змінної**, відомий під час компіляції.
+
+Додайте в \`Room\` і \`Suite\` по члену кожного виду:
+
+| Член | У \`Room\` | У \`Suite\` | Що це |
+| --- | --- | --- | --- |
+| \`public static String kind()\` | повертає \`"room"\` | повертає \`"suite"\` | приховування статичного методу; \`@Override\` поставити не можна — це помилка компіляції |
+| поле \`protected String label\` | ініціалізоване одним значенням, наприклад \`"room label"\` | **власне** поле з тим самим іменем та іншим значенням, наприклад \`"suite label"\` | приховування поля: в об'єкті \`Suite\` тепер **два** поля \`label\` |
+| \`toString()\` | — (успадкований від \`Object\` або свій) | перевизначений, наприклад \`"Suite 501"\` | звичайне перевизначення — для контрасту |
+
+Очікувана поведінка для \`Room r = new Suite("501", true);\`:
+
+| Вираз | Результат | Чому |
+| --- | --- | --- |
+| \`r.label\` | \`"room label"\` | поле обирається за типом змінної (\`Room\`) |
+| \`((Suite) r).label\` | \`"suite label"\` | той самий об'єкт, але вираз має тип \`Suite\` |
+| \`r.kind()\` | \`"room"\` | статичний метод обирається за типом змінної, а не за об'єктом (компілятор попередить, що так викликати статичний метод не варто) |
+| \`r.toString()\` | версія \`Suite\` | звичайний метод обирається за реальним об'єктом |
+
+> **Зверніть увагу:** \`label\` — \`protected\`, тож \`r.label\` компілюється лише в пакеті \`pl.mini.hotel.rooms\` або в підкласі. Тому тест \`hiding()\` розмістіть у \`src/test/java/pl/mini/hotel/rooms/RoomsTest.java\`.
 
 **Матеріал:** [Наслідування → Приховування членів](#04-inheritance/sec-4)
 
 ### 2.5. Пастка конструктора
 
-1. Нехай конструктор \`Room\` записує \`describeExtras()\` у поле \`extrasAtCreation\`, а \`FamilyRoom.describeExtras()\` використовує власне поле \`cots\`.
-2. Напишіть тест, який показує, що \`extrasAtCreation\` містить \`cots: 0\`, а не \`cots: 2\`.
-3. Виправте: конструктор \`Room\` не викликає перевизначуваних методів, а \`extrasAtCreation\` стає методом.
-4. Оновіть тест під правильну поведінку.
+Пункт показує, чому конструктор не повинен викликати методи, які можна перевизначити. Об'єкт \`FamilyRoom\` будується згори донизу: спершу відпрацьовує конструктор \`Room\`, і лише **після** нього ініціалізуються поля \`FamilyRoom\`. Якщо конструктор \`Room\` викличе перевизначений метод, той побачить поля підкласу ще з нульовими значеннями.
+
+1. **Відтворіть баг.**
+   * У \`FamilyRoom\` замініть сталий рядок \`"cots: 2"\` на поле \`private int cots = 2;\` і використовуйте його в \`describeExtras()\`: \`... + "cots: " + cots\`.
+   * У \`Room\` додайте поле \`private final String extrasAtCreation\`, яке конструктор заповнює викликом \`describeExtras()\`, і метод \`String extrasAtCreation()\`, що повертає це поле.
+   * Поле \`cots\` **не** робіть \`final\`. \`private final int cots = 2\` — це константа часу компіляції: компілятор підставить \`2\` напряму, і пастка не спрацює.
+2. **Тест на баг.** \`new FamilyRoom("401").extrasAtCreation()\` містить \`cots: 0\`, а не \`cots: 2\`. Тест проходить — він фіксує, що баг справді є.
+3. **Виправте.** Приберіть поле \`extrasAtCreation\` і виклик \`describeExtras()\` з конструктора \`Room\`. Метод \`extrasAtCreation()\` тепер просто повертає \`describeExtras()\` у момент виклику, коли об'єкт уже повністю створено.
+4. **Оновіть тест.** Той самий виклик тепер має містити \`cots: 2\`.
 
 **Матеріал:** [Наслідування → Конструктори та порядок ініціалізації](#04-inheritance/sec-6)
 
 ### 2.6. summary(Room)
 
-\`String summary(Room r)\` у \`HotelDemo\` повертає короткий опис номера, свій для кожного з чотирьох типів; для люксу з дворецьким — окремий опис. Формат рядків вільний, наприклад \`"suite 501 with butler"\`, \`"single 101"\`. Напишіть метод двома способами:
+\`String summary(Room r)\` у \`HotelDemo\` повертає короткий опис номера, свій для кожного з чотирьох типів; для люксу з дворецьким — окремий опис. Формат рядків вільний, наприклад \`"single 101"\`, \`"family 401"\`, \`"suite 501 with butler"\`.
 
-* \`instanceof\` зі зразком: \`if (r instanceof Suite s && s.hasButler())\`;
-* \`switch\` з вичерпністю **без** \`default\` (завдяки \`sealed\`).
+Напишіть два методи з однаковою поведінкою:
+
+| Метод | Як | На що звернути увагу |
+| --- | --- | --- |
+| \`summaryInstanceof(Room r)\` | ланцюжок \`if\` з \`instanceof\` зі зразком: \`if (r instanceof Suite s && s.hasButler())\` | перевіряйте \`FamilyRoom\` **раніше** за \`DoubleRoom\`, бо сімейний номер теж є \`DoubleRoom\`. Наприкінці потрібен \`throw\`: компілятор не знає, що всі випадки розібрано |
+| \`summary(Room r)\` | \`switch\` зі зразками **без** \`default\` | вичерпність гарантує \`sealed\`: досить випадків для \`SingleRoom\`, \`DoubleRoom\` і \`Suite\`. Люкс з дворецьким — \`case Suite s when s.hasButler()\` перед \`case Suite s\`. \`case FamilyRoom\` має стояти **перед** \`case DoubleRoom\`, інакше помилка компіляції: попередній випадок «поглинає» наступний |
 
 **Матеріал:** [Зіставлення зі зразком → Вичерпність і sealed-ієрархії](#05-pattern-matching/sec-5) · [Наслідування → Оператор instanceof](#04-inheritance/sec-1-h0)
 
@@ -179,9 +223,9 @@ Room (sealed, abstract)
 
 | Тест | Що перевірити |
 | --- | --- |
-| \`hiding()\` | для \`Room r = new Suite(...)\`: \`Room.kind()\` і \`r.label\` — версія \`Room\`; \`r.toString()\` — версія \`Suite\` |
+| \`hiding()\` | усі рядки таблиці з пункту 2.4 для \`Room r = new Suite(...)\`: \`r.label\` і \`r.kind()\` — версія \`Room\`, \`((Suite) r).label\` — версія \`Suite\`, \`r.toString()\` — версія \`Suite\`. Тест — у \`RoomsTest\` (пакет \`pl.mini.hotel.rooms\`) |
 | \`constructorTrap()\` | з пункту 2.5 |
-| \`summaryIsExhaustive()\` | \`summary\` для кожного з чотирьох типів номерів |
+| \`summaryIsExhaustive()\` | \`summary\` і \`summaryInstanceof\` для кожного з чотирьох типів номерів і для люксу з дворецьким; обидва методи дають однаковий результат |
 
 **Матеріал:** [Наслідування → Поліморфізм](#04-inheritance/sec-1) · [Наслідування → Віртуальні методи](#04-inheritance/sec-2)
 `
@@ -205,7 +249,13 @@ Room (sealed, abstract)
 
 \`enum Amenity { WIFI, PARKING, BREAKFAST, SPA }\` з абстрактним \`Money dailyCost()\`. Кожна константа реалізує його **у своєму тілі** (WIFI — 0, PARKING — 30, BREAKFAST — 45, SPA — 120 PLN за день).
 
-Номер має \`EnumSet<Amenity> amenities\`. Додайте до \`Room\`:
+Номер має набір зручностей \`EnumSet<Amenity> amenities\`. Як номер його отримує:
+
+* у \`Room\` — поле \`private final EnumSet<Amenity> amenities\` і другий конструктор \`protected Room(String number, int capacity, EnumSet<Amenity> amenities)\`, який зберігає **копію** набору (\`EnumSet.copyOf\`). Наявний конструктор делегує йому з \`EnumSet.noneOf(Amenity.class)\`;
+* кожен підклас отримує додатковий конструктор із набором, наприклад \`new SingleRoom("101", EnumSet.of(WIFI, SPA))\`;
+* гетер \`amenities()\` повертає копію, щоб набір не змінили ззовні.
+
+Додайте до \`Room\`:
 
 | Метод | Що робить | Через |
 | --- | --- | --- |
@@ -218,6 +268,9 @@ Room (sealed, abstract)
 ### 3.3. Заповненість
 
 \`Map<Season, Integer> occupancy()\` у \`Hotel\` повертає, скільки бронювань припадає на кожен сезон (за днем заїзду). Результат — \`EnumMap<Season, Integer>\`.
+
+* Рахуються бронювання \`Hotel.Reservation\`, зроблені через \`book(...)\` (пункт 4.1).
+* Сезону без бронювань у результаті **немає** (а не \`0\`): одне бронювання в липні → \`{HIGH=1}\`.
 
 **Матеріал:** [Перелічення (enum) → EnumMap](#04-enums/sec-6)
 
@@ -258,13 +311,20 @@ interface PricingRule {
 
 Складіть у ланцюжок правила «−10% для VIP» і «−15% за 7+ ночей»: для VIP на тиждень ціна 1000 PLN → \`765.00 PLN\`, для звичайного гостя на 2 ночі — без змін.
 
+* Правила створіть лямбдами в \`HotelDemo\`.
+* «VIP» — \`b.guest().vip()\`; «7+ ночей» — \`b.range().nights() >= 7\`.
+* Якщо умова правила не виконується, правило повертає ціну без змін.
+
 **Матеріал:** [Інтерфейси → Маркерні та функціональні інтерфейси](#04-interfaces/sec-5) · [Функціональні інтерфейси й лямбди → Композиція функцій](#05-functional-interfaces/sec-2)
 
 ### 3.6. Refundable
 
-Маркерний інтерфейс \`Refundable\`. \`Money Booking.cancel()\` повертає суму, яку отримає гість при скасуванні: повну \`total()\` для бронювань, що реалізують \`Refundable\`, і 50% \`total()\` для решти.
+Маркерний інтерфейс \`Refundable\` у пакеті \`pricing\` — без жодного методу. Він лише позначає бронювання, за яке гостю повертають усі гроші.
 
-**Матеріал:** [Інтерфейси → Статичні та приватні методи](#04-interfaces/sec-3)
+* Створіть \`RefundableBooking extends Booking implements Refundable\` у пакеті \`booking\`. Він нічого не перевизначає, лише має позначку.
+* \`Money Booking.cancel()\` повертає суму, яку отримає гість при скасуванні: повну \`total()\`, якщо \`this instanceof Refundable\`, і 50% \`total()\` для звичайного \`Booking\`.
+
+**Матеріал:** [Інтерфейси → Маркерні та функціональні інтерфейси](#04-interfaces/sec-5)
 
 ### DesignTest: перелічення
 
@@ -292,7 +352,17 @@ interface PricingRule {
 
 \`Reservation book(Guest guest, String roomNumber, DateRange range)\` бронює номер і повертає бронювання. Невідомий номер → \`IllegalArgumentException\`; номер уже зайнятий на період, що перетинається → \`IllegalStateException\`.
 
-У \`HotelDemo\` створіть \`Reservation\` ззовні через \`hotel.new Reservation(...)\`.
+**Reservation і Booking — різні речі.** \`Reservation\` — запис у журналі готелю: хто, який номер, на які дати. Його повертає \`book(...)\`, за ним перевіряється зайнятість номерів (\`book\`, \`findAvailable\`) і рахується \`occupancy()\`. \`Booking\` з етапу 3 — це рахунок: ціна, знижка, повернення коштів. З \`Hotel\` він не пов'язаний.
+
+Деталі:
+
+* \`Reservation\` має поля \`guest\`, \`room\`, \`range\` і гетери. \`toString()\` → \`"Grand: 101 for Ann Smith 2025-07-01..2025-07-04"\`, де \`Grand\` — назва готелю (\`Hotel.this.name\`).
+* \`addRoom(Room room)\` додає номер до готелю; \`book\` шукає номер за \`number()\`.
+* Номер вільний на період, якщо жодне його бронювання не перетинається з цим періодом (\`DateRange.overlaps\`).
+* \`findAvailable\` сортує номери за ціною \`room.priceFor(range, Season.of(range.from()))\`. Локальний клас \`Candidate\` зберігає номер і обчислює цю ціну через захоплений \`range\`; \`compareTo\` порівнює ціни в копійках (\`cents()\`).
+* Анонімний \`Comparator\`: спершу напишіть його й переконайтеся, що \`floors()\` працює. Потім замініть на \`Comparator.comparing(Room::number)\`, а анонімну версію залиште поруч у коментарі.
+
+У \`HotelDemo\` створіть \`Reservation\` ззовні через \`hotel.new Reservation(...)\`. \`HotelDemo\` лежить в іншому пакеті, тож конструктор \`Reservation\` має бути \`public\`. Таке бронювання не потрапляє в журнал готелю — це лише демонстрація синтаксису.
 
 **Матеріал:** [Вкладені типи → Статичні вкладені класи](#04-nested-types/sec-1) · [Вкладені типи → Внутрішні класи](#04-nested-types/sec-2) · [Вкладені типи → Локальні класи](#04-nested-types/sec-3) · [Вкладені типи → Анонімні класи](#04-nested-types/sec-4)
 
@@ -309,7 +379,14 @@ class Repository<ID extends Comparable<ID>, T extends Identifiable<ID>> {
 }
 \`\`\`
 
-Сховище об'єктів з ідентифікатором у пам'яті. Використайте для гостей (\`Long\`) і номерів (\`String\`).
+Сховище об'єктів з ідентифікатором у пам'яті. Використайте його для гостей і номерів. Для цього обидва класи мають реалізувати \`Identifiable\`:
+
+| Клас | Оголошення | \`id()\` повертає |
+| --- | --- | --- |
+| \`Guest\` | \`implements Identifiable<Long>\` | \`id\` з лічильника (етап 1) |
+| \`Room\` | \`implements Identifiable<String>\` | \`number()\` |
+
+> **Пастка:** у стартері \`Guest.id()\` повертає \`long\`, а \`Identifiable<Long>.id()\` — \`Long\`. Примітивний \`long\` не є підтипом \`Long\`, тому таке перевизначення не компілюється. Змініть тип повернення \`Guest.id()\` на \`Long\`.
 
 **Матеріал:** [Generics → Узагальнені класи](#04-generics/sec-2) · [Generics → Обмеження типів](#04-generics/sec-4)
 
@@ -325,7 +402,13 @@ class Repository<ID extends Comparable<ID>, T extends Identifiable<ID>> {
 
 ### 4.4. Рекурсивне обмеження
 
-\`abstract class Entity<SELF extends Entity<SELF>>\` з методом \`SELF withNote(String note)\`: додає примітку до сутності й повертає сутність **того самого конкретного типу**, щоб виклики можна було з'єднувати. Ланцюжок \`guestEntity.withNote("x").withNote("y")\` повертає конкретний тип без приведень.
+\`abstract class Entity<SELF extends Entity<SELF>>\` — базовий клас для сутностей з примітками:
+
+* поле \`private final List<String> notes\` і гетер \`notes()\`, що повертає незмінну копію;
+* \`protected abstract SELF self()\` — підклас повертає \`this\` свого типу;
+* \`SELF withNote(String note)\` додає примітку до **цієї ж** сутності й повертає \`self()\`, тобто конкретний підтип. Тому виклики можна з'єднувати.
+
+Створіть підклас \`GuestCard extends Entity<GuestCard>\` у пакеті \`model\` — картку гостя з полем \`Guest guest\` і методом, якого немає в \`Entity\`, наприклад \`boolean isVip()\`. Ланцюжок \`card.withNote("x").withNote("y").isVip()\` компілюється без приведень. Саме це й показує рекурсивне обмеження: без нього \`withNote\` повертав би \`Entity\`, і \`isVip()\` був би недоступний.
 
 **Матеріал:** [Generics → Рекурсивні обмеження](#04-generics/sec-5)
 
@@ -335,8 +418,8 @@ class Repository<ID extends Comparable<ID>, T extends Identifiable<ID>> {
 | --- | --- |
 | \`intervalOfDates()\` | \`Interval<LocalDate>\`: \`contains\`, \`overlaps\` |
 | \`transferPecs()\` | \`List<Suite>\` → \`List<Room>\` і → \`List<Object>\` |
-| \`selfType()\` | \`withNote(...).withNote(...)\` повертає конкретний підтип |
-| \`rawTypeHeapPollution()\` | \`List raw = new ArrayList<String>(); raw.add(42);\` — додавання проходить, а \`String s = strings.get(0)\` кидає \`ClassCastException\` |
+| \`selfType()\` | \`GuestCard\`: \`withNote(...).withNote(...)\` повертає \`GuestCard\`, обидві примітки є в \`notes()\` |
+| \`rawTypeHeapPollution()\` | \`List<String> strings = new ArrayList<>(); List raw = strings; raw.add(42);\` — додавання проходить (лише попередження компілятора), а \`String s = strings.get(0)\` кидає \`ClassCastException\` |
 | \`erasure()\` | \`new ArrayList<String>().getClass() == new ArrayList<Integer>().getClass()\` |
 
 **Матеріал:** [Generics → Інваріантність](#04-generics/sec-6) · [Generics → Стирання типів](#04-generics/sec-8)
@@ -344,6 +427,11 @@ class Repository<ID extends Comparable<ID>, T extends Identifiable<ID>> {
 ### 4.5. Модулі (бонус)
 
 Додайте \`module-info.java\`, який експортує лише \`pl.mini.hotel.booking\` і \`pl.mini.hotel.model\`. Переконайтеся, що інший модуль не бачить \`public\` класів з \`pl.mini.hotel.rooms\`.
+
+Як перевірити:
+
+* найпростіше — зберіть jar (\`mvn package\`) і виконайте \`jar --describe-module --file target/<назва>.jar\`: у рядках \`exports\` мають бути лише два пакети;
+* повна перевірка — окремий Maven-модуль з \`requires\` на ваш модуль. У ньому \`import pl.mini.hotel.rooms.Room;\` не компілюється, хоча клас \`public\`.
 
 Закомітьте, позначте тегом \`lab16\` і запуште.
 
